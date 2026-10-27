@@ -39,6 +39,7 @@ export function TrainingCarousel() {
   const lightbox = useRef<HTMLDialogElement>(null);
   const [seen, setSeen] = useState(false);
   const [reduce, setReduce] = useState(true);
+  const [compact, setCompact] = useState(false);
   const [phase, setPhase] = useState<"pending" | "enhanced" | "static">(
     "pending",
   );
@@ -55,6 +56,10 @@ export function TrainingCarousel() {
 
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)");
+    const narrow = matchMedia("(max-width: 600px) and (min-height: 601px)");
+    const updateSize = () => setCompact(narrow.matches);
+    updateSize();
+    narrow.addEventListener("change", updateSize);
     const update = () => {
       setReduce(media.matches);
       if (media.matches) {
@@ -76,6 +81,7 @@ export function TrainingCarousel() {
     if (shell.current) observer.observe(shell.current);
     return () => {
       media.removeEventListener("change", update);
+      narrow.removeEventListener("change", updateSize);
       observer.disconnect();
     };
   }, []);
@@ -171,7 +177,7 @@ export function TrainingCarousel() {
                   items={trainingPhotos}
                   preset="liquid"
                   intro="rise"
-                  cardHeight={0.5}
+                  cardHeight={compact ? 0.64 : 0.5}
                   gap={12}
                   squeeze={0.2}
                   focusOnClick

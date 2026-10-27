@@ -11,27 +11,46 @@ const nav = [
 
 export function Header({ notFound = false }: { notFound?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const header = useRef<HTMLElement>(null);
   const [active, setActive] = useState<string | null>(null);
   const base = notFound ? "/" : "";
   useEffect(() => {
     if (notFound) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries)
-          if (entry.isIntersecting)
-            setActive(entry.target.id === "top" ? null : `#${entry.target.id}`);
-      },
-      { rootMargin: "-90px 0px -55% 0px", threshold: 0 },
-    );
-    document
-      .querySelectorAll("#top, #athlete, #programmes, #training")
-      .forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+    let observer: IntersectionObserver | undefined;
+    const observe = () => {
+      observer?.disconnect();
+      const inset = Math.min(
+        header.current?.offsetHeight ?? 90,
+        innerHeight * 0.4,
+      );
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries)
+            if (entry.isIntersecting)
+              setActive(
+                entry.target.id === "top" ? null : `#${entry.target.id}`,
+              );
+        },
+        { rootMargin: `-${inset}px 0px -35% 0px`, threshold: 0 },
+      );
+      document
+        .querySelectorAll("#top, #athlete, #programmes, #training")
+        .forEach((el) => observer?.observe(el));
+    };
+    const resize = new ResizeObserver(observe);
+    if (header.current) resize.observe(header.current);
+    window.addEventListener("resize", observe);
+    observe();
+    return () => {
+      observer?.disconnect();
+      resize.disconnect();
+      window.removeEventListener("resize", observe);
+    };
   }, [notFound]);
   const close = () => dialog.current?.close();
   return (
     <>
-      <header className="site-header">
+      <header className="site-header" ref={header}>
         <a
           className="wordmark"
           href={notFound ? "/" : "#top"}

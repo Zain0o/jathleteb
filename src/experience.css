@@ -28,8 +28,8 @@
   gap: 10px;
 }
 .footer-socials.social-logos a {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-color: transparent;
 }
 .footer-socials.social-logos svg {
@@ -41,7 +41,7 @@
   margin-top: 28px;
 }
 .carousel-stage {
-  height: 560px;
+  height: clamp(360px, 65svh, 560px);
   position: relative;
   isolation: isolate;
 }
@@ -69,7 +69,7 @@
 }
 .carousel-static-photo img {
   width: 100%;
-  height: 365px;
+  height: min(365px, 48svh);
   object-fit: cover;
   background: var(--surface);
 }
@@ -158,7 +158,9 @@
 }
 .photo-dialog {
   max-width: min(90vw, 1000px);
-  max-height: 92dvh;
+  max-height: calc(
+    100dvh - max(16px, var(--safe-top)) - max(16px, var(--safe-bottom))
+  );
   padding: 20px;
   background: var(--bg);
 }
@@ -170,7 +172,9 @@
   border: 1px solid var(--line);
 }
 .photo-dialog img {
-  max-height: 78dvh;
+  max-height: calc(
+    100dvh - max(16px, var(--safe-top)) - max(16px, var(--safe-bottom)) - 100px
+  );
   max-width: 100%;
   width: auto;
   margin-inline: auto;
@@ -190,6 +194,7 @@
   display: flex;
   align-items: center;
   padding: 100px var(--gutter) 120px;
+  padding-inline: var(--frame-left) var(--frame-right);
 }
 .not-found-code {
   position: absolute;
@@ -368,13 +373,17 @@
 }
 @media (max-width: 767px) {
   .carousel-stage {
-    height: 470px;
+    height: clamp(340px, 56svh, 440px);
   }
   .carousel-static-photo img {
-    height: 310px;
+    height: clamp(230px, 44svh, 310px);
   }
   .carousel-engine .flex-carousel__title {
     font-size: 22px;
+  }
+  .carousel-engine .flex-carousel__caption {
+    top: auto;
+    bottom: 8px;
   }
   .carousel-controls {
     gap: 15px;
@@ -431,6 +440,22 @@
   }
   .not-found-actions .text-link {
     font-size: 18px;
+  }
+}
+@media (max-height: 600px) {
+  .carousel-stage {
+    height: clamp(280px, 78svh, 400px);
+  }
+  .carousel-static-photo img {
+    height: 220px;
+  }
+  .carousel-engine .flex-carousel__caption {
+    top: auto;
+    bottom: 8px;
+  }
+  .not-found {
+    min-height: 0;
+    padding-block: 48px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

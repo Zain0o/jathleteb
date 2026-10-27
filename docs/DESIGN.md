@@ -62,3 +62,9 @@ The supplied React Bits FlexCarousel uses the liquid preset, rise intro, 0.5 car
 Motion review verdict: ready. Entry animations use transform/opacity, UI feedback stays under 300ms, reduced motion uses static content, page scrolling remains native, and observers/listeners are cleaned up. The WebGL rail sleeps outside the viewport and when settled. This revision keeps the selected dark-only palette.
 
 The 404 direction was selected after browsing [404s.design](https://www.404s.design/), particularly the [UPCLOSE example](https://www.404s.design/sites/upclose): dark, oversized typography suits this site's condensed type and restrained palette. The implementation uses original copy and composition.
+
+## Responsive sizing
+
+The viewport fills the display while content respects the browser's four safe-area insets. Shared gutter and header variables keep section anchors, navigation, dialogs and the footer clear of cutouts and home indicators. On laptops, hero typography responds to available height as well as width; the portrait, text and primary action remain balanced. Phones use a shorter portrait introduction, and short landscape/cover-screen windows switch to a compact side-by-side hero and menu. Long coaching button labels wrap within their panels. Gallery height follows the viewport, with a larger central photo on tall narrow screens. Resizing the viewport updates the gallery and navigation without reloading the page.
+
+Device coverage uses browser CSS viewports, not raw hardware pixels. Recent foldable screen shapes were checked against [Apple's iPhone Duo specifications](https://www.apple.com/iphone-duo/specs/) and [Samsung's Fold8/Flip8 specifications](https://news.samsung.com/us/samsung-galaxy-z-fold8-ultra-fold8-flip8-foldables-perfected-every-way-of-living/). Browser chrome, display scaling and user settings can change the available viewport, so layouts respond continuously between named device sizes.

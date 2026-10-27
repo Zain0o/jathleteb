@@ -15,10 +15,20 @@
   --accent-text: #121412;
   --display: "Barlow Condensed", Impact, sans-serif;
   --gutter: clamp(22px, 4.2vw, 72px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --page-left: max(var(--gutter), calc(var(--safe-left) + 16px));
+  --page-right: max(var(--gutter), calc(var(--safe-right) + 16px));
+  --frame-left: max(var(--page-left), calc((100vw - 1576px) / 2));
+  --frame-right: max(var(--page-right), calc((100vw - 1576px) / 2));
+  --header-bar: 90px;
+  --header-height: calc(var(--header-bar) + var(--safe-top));
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   color-scheme: dark;
   scroll-behavior: smooth;
-  scroll-padding-top: 100px;
+  scroll-padding-top: calc(var(--header-height) + 16px);
 }
 * {
   box-sizing: border-box;
@@ -131,11 +141,11 @@ input:focus-visible,
   transform: none;
 }
 .site-header {
-  height: 90px;
+  height: var(--header-height);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--gutter);
+  padding: var(--safe-top) var(--frame-right) 0 var(--frame-left);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -350,13 +360,14 @@ input:focus-visible,
   content: "";
   position: absolute;
   bottom: 0;
-  left: var(--gutter);
-  right: var(--gutter);
+  left: var(--frame-left);
+  right: var(--frame-right);
   height: 1px;
   background: var(--line);
 }
 .section {
   padding: 116px var(--gutter);
+  padding-inline: var(--page-left) var(--page-right);
   max-width: 1720px;
   margin-inline: auto;
 }
@@ -572,6 +583,7 @@ input:focus-visible,
   gap: 18px;
   width: 100%;
   padding-inline: 20px;
+  white-space: normal;
 }
 .programme-bottom {
   display: flex;
@@ -726,8 +738,9 @@ input:focus-visible,
   margin-top: 38px;
 }
 .site-footer {
-  margin: 0 var(--gutter);
-  padding: 36px 0;
+  width: min(calc(100% - var(--page-left) - var(--page-right)), 1576px);
+  margin-inline: auto;
+  padding: 36px 0 max(36px, calc(var(--safe-bottom) + 16px));
   border-top: 1px solid var(--line);
   display: flex;
   align-items: center;
@@ -759,16 +772,21 @@ html:has(dialog[open]) {
   inset: 0;
   margin: 0;
   width: 100%;
-  height: 100%;
+  height: 100dvh;
   max-width: 100%;
-  max-height: 100%;
-  padding: 24px;
+  max-height: 100dvh;
+  padding: max(24px, calc(var(--safe-top) + 12px))
+    max(24px, calc(var(--safe-right) + 16px))
+    max(24px, calc(var(--safe-bottom) + 16px))
+    max(24px, calc(var(--safe-left) + 16px));
+  overflow-y: auto;
   flex-direction: column;
 }
 .menu-dialog[open] {
   display: flex;
 }
 .menu-top {
+  flex-shrink: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -776,11 +794,11 @@ html:has(dialog[open]) {
 .menu-dialog nav {
   display: grid;
   gap: 8px;
-  margin: 60px 0;
+  margin: clamp(20px, 7dvh, 60px) 0;
 }
 .menu-dialog nav a {
   font-family: var(--display);
-  font-size: 52px;
+  font-size: clamp(32px, 10vw, 52px);
   font-weight: 700;
   display: flex;
   justify-content: space-between;
@@ -793,11 +811,14 @@ html:has(dialog[open]) {
   width: 30px;
 }
 .menu-dialog > .button {
+  flex-shrink: 0;
   margin-top: auto;
 }
 .finder-dialog {
   width: min(600px, calc(100% - 32px));
-  max-height: calc(100dvh - 40px);
+  max-height: calc(
+    100dvh - max(20px, var(--safe-top)) - max(20px, var(--safe-bottom))
+  );
   padding: 40px;
   overflow: auto;
 }
@@ -827,6 +848,7 @@ html:has(dialog[open]) {
   font-weight: 600;
 }
 .rep-inputs input {
+  min-width: 0;
   width: 100%;
   margin-top: 10px;
   border: 1px solid var(--line);
@@ -840,6 +862,7 @@ html:has(dialog[open]) {
 .finder-dialog form > .button {
   width: 100%;
   font-size: 18px;
+  white-space: normal;
 }
 .finder-result {
   border-top: 1px solid var(--line);
@@ -912,11 +935,13 @@ html:has(dialog[open]) {
 }
 @media (min-width: 768px) {
   .hero {
-    align-items: flex-start;
-    padding-top: 60px;
+    align-items: center;
+    min-height: min(880px, calc(100svh - var(--header-height)));
+    padding: clamp(32px, 5svh, 60px) var(--frame-right) clamp(40px, 6svh, 88px)
+      var(--frame-left);
   }
   .hero h1 {
-    font-size: clamp(150px, 18.7vw, 300px);
+    font-size: clamp(120px, min(18.7vw, 26svh), 300px);
     transform: scaleX(0.77);
     transform-origin: top left;
     width: 130%;
@@ -925,27 +950,22 @@ html:has(dialog[open]) {
     font-size: 36px;
   }
   .desktop-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     font-family: var(--display);
     font-size: 17px;
     letter-spacing: 0.07em;
   }
   .hero-visual img {
-    object-position: 50% 65%;
-    scale: 1.3;
+    object-position: 50% 48%;
+    scale: 1.12;
     transform-origin: 50% 100%;
   }
 }
 @media (min-width: 1720px) {
-  .site-header,
-  .hero {
-    padding-left: max(var(--gutter), calc((100vw - 1576px) / 2));
-    padding-right: max(var(--gutter), calc((100vw - 1576px) / 2));
-  }
   .hero-content {
     width: 75%;
-  }
-  .hero h1 {
-    font-size: 300px;
   }
   .hero-visual {
     right: calc((100vw - 1720px) / 2);
@@ -953,16 +973,8 @@ html:has(dialog[open]) {
   }
 }
 @media (max-width: 1100px) {
-  .site-header {
-    height: 80px;
-  }
-  .hero {
-    min-height: 700px;
-    padding-top: 70px;
-    padding-bottom: 70px;
-  }
-  .hero h1 {
-    font-size: 18.7vw;
+  :root {
+    --header-bar: 80px;
   }
   .hero-visual {
     width: 55%;
@@ -1009,10 +1021,9 @@ html:has(dialog[open]) {
 }
 @media (max-width: 767px) {
   :root {
-    scroll-padding-top: 92px;
+    --header-bar: 76px;
   }
   .site-header {
-    height: 76px;
     gap: 15px;
   }
   .wordmark {
@@ -1030,29 +1041,30 @@ html:has(dialog[open]) {
   }
   .hero {
     min-height: 0;
-    padding: 38px var(--gutter) 45px;
+    padding: 28px var(--page-right) 36px var(--page-left);
     display: block;
     overflow: hidden;
   }
   .hero-content {
     width: 100%;
-    padding-top: 310px;
+    padding-top: clamp(170px, 30svh, 270px);
   }
   .hero h1 {
-    font-size: clamp(58px, 17.9vw, 138px);
+    font-size: clamp(48px, 17.9vw, 138px);
     line-height: 0.86;
     letter-spacing: -0.045em;
   }
   .hero-visual {
     width: 100%;
-    height: 480px;
+    height: clamp(330px, 62svh, 480px);
     bottom: auto;
     top: 0;
   }
   .hero-visual img {
-    object-position: 50% 37%;
+    object-position: 50% 68%;
     height: 100%;
-    scale: 1;
+    scale: 1.18;
+    transform-origin: 50% 65%;
   }
   .hero-fade {
     background:
@@ -1065,15 +1077,15 @@ html:has(dialog[open]) {
     margin-top: 20px;
   }
   .hero-actions {
-    gap: 25px;
-    margin-top: 28px;
+    gap: 16px;
+    margin-top: 24px;
     flex-wrap: wrap;
   }
   .hero-actions > .button {
     min-width: 0;
-    padding: 16px 18px;
-    font-size: 18px;
-    gap: 30px;
+    padding: 16px 14px;
+    font-size: 16px;
+    gap: 12px;
   }
   .hero-actions > .text-link {
     font-size: 16px;
@@ -1084,6 +1096,7 @@ html:has(dialog[open]) {
   }
   .section {
     padding: 68px var(--gutter);
+    padding-inline: var(--page-left) var(--page-right);
   }
   h2 {
     font-size: clamp(44px, 9.5vw, 70px);
@@ -1250,7 +1263,7 @@ html:has(dialog[open]) {
     padding-bottom: 66px;
   }
   .contact-section h2 {
-    font-size: clamp(66px, 14.8vw, 108px);
+    font-size: clamp(46px, 14.8vw, 108px);
   }
   .closing-actions {
     gap: 24px;
@@ -1264,7 +1277,7 @@ html:has(dialog[open]) {
     font-size: 18px;
   }
   .site-footer {
-    padding: 27px 0;
+    padding: 27px 0 max(27px, calc(var(--safe-bottom) + 16px));
     flex-wrap: wrap;
     gap: 20px;
     justify-content: space-between;
@@ -1316,6 +1329,7 @@ html:has(dialog[open]) {
     font-size: 16px;
     gap: 8px;
     padding-inline: 14px;
+    white-space: normal;
   }
   .hero-actions {
     gap: 14px;
@@ -1329,7 +1343,8 @@ html:has(dialog[open]) {
     gap: 8px;
   }
   .level-tabs button {
-    font-size: 19px;
+    font-size: 18px;
+    gap: 4px;
   }
   .offer {
     padding: 22px;
@@ -1350,6 +1365,130 @@ html:has(dialog[open]) {
   }
   .shot-1 .training-frame {
     height: 220px;
+  }
+}
+/* Compact displays include landscape phones and foldable cover windows. */
+@media (max-height: 600px) {
+  .menu-dialog {
+    padding-top: max(12px, calc(var(--safe-top) + 8px));
+    padding-bottom: max(12px, calc(var(--safe-bottom) + 8px));
+  }
+  .menu-dialog nav {
+    margin: 12px 0;
+  }
+  .menu-dialog nav a {
+    font-size: clamp(26px, 7dvh, 40px);
+    padding-block: 6px;
+    min-height: 44px;
+  }
+  .menu-dialog > .button {
+    min-height: 44px;
+    padding-block: 11px;
+  }
+  .menu-top .wordmark {
+    font-size: 28px;
+  }
+}
+@media (max-width: 1023px) and (max-height: 600px) and (pointer: coarse) {
+  :root {
+    --header-bar: 64px;
+  }
+  .desktop-nav,
+  .header-cta {
+    display: none;
+  }
+  .menu-toggle {
+    display: inline-flex;
+  }
+}
+@media (min-width: 440px) and (max-width: 1100px) and (max-height: 600px) {
+  .hero {
+    min-height: calc(100svh - var(--header-height));
+    padding: 28px var(--page-right) 32px var(--page-left);
+    display: flex;
+    align-items: center;
+  }
+  .hero-content {
+    width: 76%;
+    padding-top: 0;
+  }
+  .hero h1 {
+    font-size: clamp(64px, min(13vw, 23svh), 130px);
+    transform: none;
+    width: 100%;
+  }
+  .hero-visual {
+    width: 48%;
+    height: 100%;
+    top: 0;
+    bottom: 0;
+    right: 0;
+  }
+  .hero-visual img {
+    height: 100%;
+    scale: 1.08;
+    object-position: 50% 44%;
+  }
+  .hero-fade {
+    background: linear-gradient(90deg, var(--bg), transparent 60%);
+  }
+  .hero-content > p {
+    font-size: 12px;
+    margin-top: 16px;
+    max-width: 340px;
+  }
+  .hero-actions {
+    gap: 18px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .hero-actions > .button {
+    min-width: 0;
+    min-height: 46px;
+    font-size: 16px;
+    padding: 12px 14px;
+    gap: 12px;
+  }
+  .hero-actions > .text-link {
+    font-size: 16px;
+    gap: 10px;
+  }
+}
+@media (max-width: 359px) {
+  .level-number {
+    display: none;
+  }
+  .level-tabs button {
+    font-size: 17px;
+  }
+  .social-rail {
+    flex-wrap: wrap;
+  }
+}
+@media (min-width: 440px) and (max-width: 1100px) and (max-height: 450px) {
+  .hero {
+    padding-block: 16px 20px;
+  }
+  .hero h1 {
+    font-size: clamp(48px, min(12vw, 18svh), 90px);
+  }
+  .hero-content > p {
+    font-size: 11px;
+    line-height: 1.6;
+    margin-top: 12px;
+  }
+  .hero-actions {
+    margin-top: 14px;
+    gap: 14px;
+  }
+  .hero-actions > .button {
+    min-height: 44px;
+    font-size: 15px;
+    padding-block: 11px;
+  }
+  .hero-actions > .text-link {
+    font-size: 15px;
+    gap: 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
