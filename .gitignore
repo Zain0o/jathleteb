@@ -1,0 +1,10 @@
+accumulated/
+node_modules/
+dist/
+.vercel/
+.env*
+!.env.example
+research/raw/
+design/
+.DS_Store
+*.tsbuildinfo

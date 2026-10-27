@@ -1,0 +1,16 @@
+import React from "react";
+import ReactDOM from "react-dom/client";
+import "@fontsource/barlow-condensed/latin-800.css";
+import "@fontsource/manrope/latin-400.css";
+import "@fontsource/manrope/latin-600.css";
+import { App } from "./App";
+import "./styles.css";
+
+const tree = (
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+const root = document.getElementById("root")!;
+if (root.hasChildNodes()) ReactDOM.hydrateRoot(root, tree);
+else ReactDOM.createRoot(root).render(tree);

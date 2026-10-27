@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#121412" />
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem("jathleteb-theme") ||
+          (matchMedia("(prefers-color-scheme: light)").matches
+            ? "light"
+            : "dark");
+      } catch {}
+    </script>
+    <title>JATHLETEB | Calisthenics coaching with Josh</title>
+    <meta
+      name="description"
+      content="Build strength. Own your bodyweight. Explore Josh's 12-week calisthenics coaching and downloadable programmes for beginner, intermediate and advanced training."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="JATHLETEB | Built by the basics." />
+    <meta
+      property="og:description"
+      content="Calisthenics athlete. Trainer. Your next rep starts here. Explore coaching and programmes with Josh."
+    />
+    <meta property="og:image" content="/images/social.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link
+      rel="preload"
+      as="image"
+      href="/images/hero.avif"
+      imagesrcset="/images/hero-small.avif 640w, /images/hero-medium.avif 800w, /images/hero.avif 1200w"
+      imagesizes="(max-width: 767px) 100vw, 65vw"
+      type="image/avif"
+      fetchpriority="high"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Josh",
+        "alternateName": "JATHLETEB",
+        "jobTitle": "Calisthenics athlete and trainer",
+        "sameAs": [
+          "https://www.instagram.com/jathleteb/",
+          "https://www.tiktok.com/@jathleteb",
+          "https://www.youtube.com/@jathleteb"
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript
+      ><p>
+        JATHLETEB: calisthenics coaching and programmes with Josh.
+        <a href="https://linktr.ee/jathleteb">Browse all training programmes</a
+        >.
+      </p></noscript
+    >
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
