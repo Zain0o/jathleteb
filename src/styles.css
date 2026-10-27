@@ -136,9 +136,12 @@ input:focus-visible,
   align-items: center;
   justify-content: space-between;
   padding: 0 var(--gutter);
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 10;
-  background: var(--bg);
+  background: rgb(18 20 18 / 92%);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 1px 0 rgb(194 237 96 / 9%);
   gap: 24px;
 }
 .wordmark {
@@ -176,6 +179,30 @@ input:focus-visible,
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 220ms var(--ease);
+}
+.nav-label {
+  display: block;
+  height: 1.4em;
+  overflow: hidden;
+  line-height: 1.4;
+}
+.nav-label > span {
+  display: block;
+  transition: transform 260ms var(--ease);
+}
+.nav-label > span + span {
+  color: var(--accent);
+}
+.desktop-nav a[aria-current="location"] {
+  color: var(--accent);
+}
+.desktop-nav a[aria-current="location"]::after {
+  transform: scaleX(1);
+}
+.hero-line-mask {
+  display: block;
+  overflow: hidden;
+  width: fit-content;
 }
 .header-actions {
   display: flex;
@@ -982,7 +1009,7 @@ html:has(dialog[open]) {
 }
 @media (max-width: 767px) {
   :root {
-    scroll-padding-top: 24px;
+    scroll-padding-top: 92px;
   }
   .site-header {
     height: 76px;

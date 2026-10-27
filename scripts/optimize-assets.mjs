@@ -16,6 +16,10 @@ for (const [input, output, width] of [
   ["athlete.jpg", "athlete.webp", 1100],
   ["training-6.jpg", "training-6.webp", 1000],
   ["training-2.jpg", "training-2.webp", 1000],
+  ["training-3.jpg", "training-parallettes.webp", 1000],
+  ["training-1.jpg", "training-foundations.webp", 1000],
+  ["training-4.jpg", "training-bars.webp", 1000],
+  ["josh-profile.jpg", "training-outdoors.webp", 1000],
 ]) {
   await sharp(await original(input))
     .rotate()

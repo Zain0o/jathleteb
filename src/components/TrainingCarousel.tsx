@@ -1,0 +1,252 @@
+import {
+  Component,
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import type { ReactNode } from "react";
+import { ArrowLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowLeft";
+import { ArrowRightIcon } from "@phosphor-icons/react/dist/csr/ArrowRight";
+import { XIcon } from "@phosphor-icons/react/dist/csr/X";
+import type { CarouselApi } from "./react-bits/FlexCarousel";
+import { trainingPhotos } from "../data";
+
+const FlexCarousel = lazy(() => import("./react-bits/FlexCarousel"));
+
+class CarouselBoundary extends Component<
+  { children: ReactNode; onError: () => void },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onError();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+export function TrainingCarousel() {
+  const shell = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const api = useRef<CarouselApi | null>(null);
+  const lightbox = useRef<HTMLDialogElement>(null);
+  const [seen, setSeen] = useState(false);
+  const [reduce, setReduce] = useState(true);
+  const [phase, setPhase] = useState<"pending" | "enhanced" | "static">(
+    "pending",
+  );
+  const [active, setActive] = useState(0);
+  const [viewed, setViewed] = useState(0);
+  const onError = useCallback(() => {
+    api.current = null;
+    setPhase("static");
+  }, []);
+  const onReady = useCallback((handle: CarouselApi) => {
+    api.current = handle;
+  }, []);
+  const onReveal = useCallback(() => setPhase("enhanced"), []);
+
+  useEffect(() => {
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => {
+      setReduce(media.matches);
+      if (media.matches) {
+        api.current = null;
+        setPhase("pending");
+      }
+    };
+    update();
+    media.addEventListener("change", update);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setSeen(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "180px" },
+    );
+    if (shell.current) observer.observe(shell.current);
+    return () => {
+      media.removeEventListener("change", update);
+      observer.disconnect();
+    };
+  }, []);
+
+  const enhanced = !reduce && phase === "enhanced";
+  function goTo(index: number) {
+    const next = (index + trainingPhotos.length) % trainingPhotos.length;
+    if (enhanced && api.current) {
+      api.current.goTo(next);
+      return;
+    }
+    const el = track.current?.children[next] as HTMLElement | undefined;
+    if (el && track.current)
+      track.current.scrollTo({
+        left:
+          el.offsetLeft - track.current.clientWidth / 2 + el.clientWidth / 2,
+        behavior: reduce ? "instant" : "smooth",
+      });
+    setActive(next);
+  }
+
+  return (
+    <div
+      ref={shell}
+      className="carousel-shell"
+      data-enhanced={enhanced ? "true" : "false"}
+    >
+      <div className="carousel-stage">
+        <div
+          className="carousel-static-track"
+          ref={track}
+          role="region"
+          aria-label="Josh’s training photos"
+          aria-roledescription="carousel"
+          aria-hidden={enhanced}
+          inert={enhanced}
+          tabIndex={enhanced ? -1 : 0}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowRight") {
+              e.preventDefault();
+              goTo(active + 1);
+            }
+            if (e.key === "ArrowLeft") {
+              e.preventDefault();
+              goTo(active - 1);
+            }
+          }}
+          onScroll={() => {
+            if (enhanced || !track.current) return;
+            const centre =
+              track.current.scrollLeft + track.current.clientWidth / 2;
+            let closest = 0;
+            let distance = Infinity;
+            Array.from(track.current.children).forEach((child, index) => {
+              const el = child as HTMLElement;
+              const d = Math.abs(el.offsetLeft + el.clientWidth / 2 - centre);
+              if (d < distance) {
+                closest = index;
+                distance = d;
+              }
+            });
+            setActive(closest);
+          }}
+        >
+          {trainingPhotos.map((photo, index) => (
+            <a
+              className="carousel-static-photo"
+              href={photo.src}
+              key={photo.src}
+              aria-label={`View ${photo.title}`}
+              onClick={(e) => {
+                e.preventDefault();
+                setViewed(index);
+                lightbox.current?.showModal();
+              }}
+            >
+              <img
+                src={photo.src}
+                alt={photo.alt}
+                width="900"
+                height="1100"
+                loading="lazy"
+              />
+              <span>{photo.title}</span>
+            </a>
+          ))}
+        </div>
+        {seen && !reduce && phase !== "static" && (
+          <div className="carousel-engine">
+            <CarouselBoundary onError={onError}>
+              <Suspense fallback={null}>
+                <FlexCarousel
+                  items={trainingPhotos}
+                  preset="liquid"
+                  intro="rise"
+                  cardHeight={0.5}
+                  gap={12}
+                  squeeze={0.2}
+                  focusOnClick
+                  captions
+                  captureWheel={false}
+                  onReady={onReady}
+                  onReveal={onReveal}
+                  onError={onError}
+                  onChange={setActive}
+                />
+              </Suspense>
+            </CarouselBoundary>
+          </div>
+        )}
+        <button
+          className="icon-button carousel-close"
+          aria-label="Close expanded photo"
+          onClick={() => api.current?.close()}
+        >
+          <XIcon size={23} />
+        </button>
+      </div>
+      <div className="carousel-controls">
+        <p className="carousel-hint">
+          {enhanced
+            ? "Drag to explore. Click to get closer."
+            : "Swipe through the sessions."}
+        </p>
+        <div className="carousel-buttons">
+          <button
+            className="icon-button"
+            aria-label="Previous training photo"
+            onClick={() => {
+              if (enhanced && api.current) api.current.previous();
+              else goTo(active - 1);
+            }}
+          >
+            <ArrowLeftIcon size={23} />
+          </button>
+          <button
+            className="icon-button"
+            aria-label="Next training photo"
+            onClick={() => {
+              if (enhanced && api.current) api.current.next();
+              else goTo(active + 1);
+            }}
+          >
+            <ArrowRightIcon size={23} />
+          </button>
+        </div>
+      </div>
+      <p className="sr-only" aria-live={enhanced ? "off" : "polite"}>
+        {trainingPhotos[active]?.title}, {active + 1} of {trainingPhotos.length}
+      </p>
+      <dialog
+        ref={lightbox}
+        className="photo-dialog"
+        aria-label={trainingPhotos[viewed].title}
+        onClick={(e) => {
+          if (e.target === lightbox.current) lightbox.current?.close();
+        }}
+      >
+        <button
+          className="icon-button"
+          aria-label="Close training photo"
+          onClick={() => lightbox.current?.close()}
+        >
+          <XIcon size={27} />
+        </button>
+        <img
+          src={trainingPhotos[viewed].src}
+          alt={trainingPhotos[viewed].alt}
+        />
+        <p>{trainingPhotos[viewed].title}</p>
+      </dialog>
+    </div>
+  );
+}

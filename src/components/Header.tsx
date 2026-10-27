@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { ListIcon } from "@phosphor-icons/react/dist/csr/List";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
@@ -9,24 +9,57 @@ const nav = [
   { href: "#training", label: "Training" },
 ];
 
-export function Header() {
+export function Header({ notFound = false }: { notFound?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [active, setActive] = useState<string | null>(null);
+  const base = notFound ? "/" : "";
+  useEffect(() => {
+    if (notFound) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries)
+          if (entry.isIntersecting)
+            setActive(entry.target.id === "top" ? null : `#${entry.target.id}`);
+      },
+      { rootMargin: "-90px 0px -55% 0px", threshold: 0 },
+    );
+    document
+      .querySelectorAll("#top, #athlete, #programmes, #training")
+      .forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [notFound]);
   const close = () => dialog.current?.close();
   return (
     <>
       <header className="site-header">
-        <a className="wordmark" href="#" aria-label="Jathleteb home">
+        <a
+          className="wordmark"
+          href={notFound ? "/" : "#top"}
+          aria-label="Jathleteb home"
+        >
           JATHLETEB<span aria-hidden="true">.</span>
         </a>
         <nav className="desktop-nav" aria-label="Main navigation">
-          {nav.map((n) => (
-            <a key={n.href} href={n.href}>
-              {n.label}
+          {nav.map((n, index) => (
+            <a
+              key={n.href}
+              href={`${base}${n.href}`}
+              aria-current={active === n.href ? "location" : undefined}
+              style={{ animationDelay: `${140 + index * 65}ms` }}
+              onClick={() => setActive(n.href)}
+            >
+              <span className="nav-label">
+                <span>{n.label}</span>
+                <span aria-hidden="true">{n.label}</span>
+              </span>
             </a>
           ))}
         </nav>
         <div className="header-actions">
-          <a href="#programmes" className="button button-outline header-cta">
+          <a
+            href={`${base}#programmes`}
+            className="button button-outline header-cta"
+          >
             Train with Josh <ArrowUpRightIcon size={17} />
           </a>
           <button
@@ -51,13 +84,17 @@ export function Header() {
         </div>
         <nav aria-label="Mobile navigation">
           {nav.map((n) => (
-            <a href={n.href} key={n.href} onClick={close}>
+            <a href={`${base}${n.href}`} key={n.href} onClick={close}>
               {n.label}
               <ArrowUpRightIcon />
             </a>
           ))}
         </nav>
-        <a href="#programmes" className="button button-primary" onClick={close}>
+        <a
+          href={`${base}#programmes`}
+          className="button button-primary"
+          onClick={close}
+        >
           Train with Josh <ArrowUpRightIcon />
         </a>
       </dialog>

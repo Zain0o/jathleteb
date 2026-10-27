@@ -15,3 +15,5 @@ Sites was inspected, but its Cloudflare hosting workflow is not used because the
 Reading this as: a calisthenics athlete and coaching website for people ready to train, with a raw athletic campaign language, leaning toward kinetic typography, original photography and a charcoal/chartreuse palette.
 
 Design variance 8, motion intensity 7, visual density 3. Motion communicates entrance hierarchy, movement through the athlete story and feedback when choosing a programme. There is no scroll hijacking. The user selected a dark-only interface; media remains natural color.
+
+For the requested gallery/navigation/404 revision, Redesign Existing Projects was read in full and used to improve the existing implementation. Review Animations was also read to check purpose, timing, reduced motion, native scrolling and cleanup. Frontend Testing/Debugging and React Best Practices informed browser checks and lazy loading. The user's complete React Bits FlexCarousel source was inspected before integration; the component is used with original client photographs rather than its example assets.

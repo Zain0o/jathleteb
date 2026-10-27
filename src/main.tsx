@@ -5,10 +5,11 @@ import "@fontsource/manrope/latin-400.css";
 import "@fontsource/manrope/latin-600.css";
 import { App } from "./App";
 import "./styles.css";
+import "./experience.css";
 
 const tree = (
   <React.StrictMode>
-    <App />
+    <App notFound={!["/", "/index.html"].includes(window.location.pathname)} />
   </React.StrictMode>
 );
 const root = document.getElementById("root")!;

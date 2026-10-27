@@ -5,16 +5,23 @@ import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
 import { Header } from "./components/Header";
 import { HeroImage, Reveal } from "./components/Motion";
 import { Programmes } from "./components/Programmes";
-import { faqs, socials } from "./data";
+import { faqs } from "./data";
+import { SocialLinks } from "./components/SocialLinks";
+import { TrainingCarousel } from "./components/TrainingCarousel";
+import { NotFound } from "./components/NotFound";
 
 function Hero() {
   return (
-    <section className="hero" aria-labelledby="hero-heading">
+    <section id="top" className="hero" aria-labelledby="hero-heading">
       <HeroImage />
       <div className="hero-content">
         <h1 id="hero-heading">
-          <span className="hero-line">BUILT BY</span>
-          <span className="hero-line accent">THE BASICS.</span>
+          <span className="hero-line-mask">
+            <span className="hero-line">BUILT BY</span>
+          </span>
+          <span className="hero-line-mask">
+            <span className="hero-line accent">THE BASICS.</span>
+          </span>
         </h1>
         <p>
           Build strength. Own your bodyweight.
@@ -102,58 +109,10 @@ function Training() {
           The sessions. The basics. The consistency.
         </p>
       </Reveal>
-      <div className="training-grid">
-        {[
-          {
-            src: "training-6.webp",
-            alt: "Josh training dips on outdoor parallel bars",
-            caption: "Bodyweight strength",
-          },
-          {
-            src: "hero.webp",
-            alt: "Josh standing with his arms crossed at the calisthenics bars",
-            caption: "Built at the bars",
-          },
-          {
-            src: "training-2.webp",
-            alt: "Josh at the outdoor training court",
-            caption: "Training, on repeat",
-          },
-        ].map((photo, i) => (
-          <Reveal
-            key={photo.src}
-            className={`training-shot shot-${i}`}
-            delay={i * 0.07}
-          >
-            <figure>
-              <div className="training-frame">
-                <img
-                  src={`/images/${photo.src}`}
-                  alt={photo.alt}
-                  width="1000"
-                  height="1000"
-                  loading="lazy"
-                />
-              </div>
-              <figcaption>{photo.caption}</figcaption>
-            </figure>
-          </Reveal>
-        ))}
-      </div>
+      <TrainingCarousel />
       <div className="social-rail">
         <p>More of the work.</p>
-        {socials.map((s) => (
-          <a
-            key={s.name}
-            href={s.url}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {s.name}
-            <ArrowUpRightIcon size={20} />
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        ))}
+        <SocialLinks />
       </div>
     </section>
   );
@@ -209,39 +168,34 @@ function Contact() {
         <a href="#" className="wordmark" aria-label="Jathleteb home">
           JATHLETEB<span>.</span>
         </a>
-        <div className="footer-socials">
-          {socials.map((s) => (
-            <a
-              href={s.url}
-              key={s.name}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {s.name}
-            </a>
-          ))}
-        </div>
+        <SocialLinks className="footer-socials" />
         <p>© {new Date().getFullYear()} JATHLETEB</p>
       </footer>
     </>
   );
 }
 
-export function App() {
+export function App({ notFound = false }: { notFound?: boolean }) {
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        <Header />
+        <Header notFound={notFound} />
         <main id="main">
-          <Hero />
-          <Athlete />
-          <Programmes />
-          <Training />
-          <Questions />
-          <Contact />
+          {notFound ? (
+            <NotFound />
+          ) : (
+            <>
+              <Hero />
+              <Athlete />
+              <Programmes />
+              <Training />
+              <Questions />
+              <Contact />
+            </>
+          )}
         </main>
       </MotionConfig>
     </LazyMotion>

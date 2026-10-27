@@ -41,8 +41,24 @@ Concepts were inspected alongside browser renders. The hero concept's native dim
 | Palette             | Charcoal, off-white and chartreuse retained throughout. User requested dark-only mode; toggle and preference storage removed.                                           |
 | Portrait treatment  | Tightened the original portrait's CSS framing and matched the left-edge background fade. Original client likeness intentionally replaces the synthetic concept subject. |
 | Offers              | Matching asymmetric two-offer layout; added verified inclusion details and distinct PDF versus coaching criteria for all three levels.                                  |
-| Gallery             | Original photos retain natural colour, sharp frames and outside captions. Staggered photo heights provide the same visual rhythm.                                       |
+| Gallery             | Original photos retain natural colour and sharp frames. The requested React Bits FlexCarousel now presents eight photographs with captions and explicit controls.       |
 | Navigation and copy | Above-fold wording matches the allowed list. Phosphor arrows are consistent. Mobile menu is a functional responsive adaptation.                                         |
 | Responsive layout   | Corrected a social-link overflow at 320px and preserved readable programme buttons.                                                                                     |
 
 The concept composition, palette, copy, media framing and responsive interpretation have been visually verified. Differences in original photography, expanded factual product details and the level finder are intentional and documented above.
+
+## Requested motion and gallery revision
+
+The supplied React Bits FlexCarousel uses the liquid preset, rise intro, 0.5 card height, 12px gap and 0.2 squeeze. Drag, arrow keys, visible previous/next buttons and click-to-expand work alongside normal vertical page scrolling. Autoplay is disabled. Its renderer is loaded only near the gallery; reduced motion, unavailable WebGL and context loss use an ordinary horizontal photo gallery with a native image dialog. Original source attribution and license are retained in `src/components/react-bits/`.
+
+| Before                      | After                                                                     | Why                                                                                       |
+| --------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Three fixed training photos | Eight original photos in an interactive liquid rail                       | Shows more of Josh's training while keeping the section focused on photography.           |
+| Static navigation labels    | Sticky header, active section underline, 260ms rolling hover labels       | Makes location and navigation feedback visible. Hover motion is limited to fine pointers. |
+| Separate headline fades     | Masked headline rise, portrait entrance and short staggered header reveal | Establishes campaign hierarchy once, without a blocking loading screen.                   |
+| Social channel text         | Accessible platform logos in the training rail and footer                 | Implements the requested compact social treatment without losing link names.              |
+| Generic missing page        | Branded “Lost your form?” page with oversized 404 and home/training links | Recovers navigation within the existing visual language.                                  |
+
+Motion review verdict: ready. Entry animations use transform/opacity, UI feedback stays under 300ms, reduced motion uses static content, page scrolling remains native, and observers/listeners are cleaned up. The WebGL rail sleeps outside the viewport and when settled. This revision keeps the selected dark-only palette.
+
+The 404 direction was selected after browsing [404s.design](https://www.404s.design/), particularly the [UPCLOSE example](https://www.404s.design/sites/upclose): dark, oversized typography suits this site's condensed type and restrained palette. The implementation uses original copy and composition.

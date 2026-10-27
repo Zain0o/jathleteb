@@ -40,6 +40,8 @@ Instagram and TikTok direct pages returned shells to the crawler, so full post h
 
 All production athlete photographs were downloaded from image URLs published on Josh's Linktree or linked Thinkific courses. `research/linktree.json` records original thumbnail URLs. `public/images/training-wide.jpg` came from the advanced course at https://s3.amazonaws.com/thinkific-import/1006092/lDMACt5TR32ZrhxRzEd2__Q5A4295.jpg. Images are optimized for delivery; no synthetic likeness is used in the production site. Design concept mockups are internal references only.
 
+The eight-photo training carousel reuses the hero, athlete and two original training images, plus four more existing Linktree downloads: `training-3.jpg` → `training-parallettes.webp`, `training-1.jpg` → `training-foundations.webp`, `training-4.jpg` → `training-bars.webp`, and `josh-profile.jpg` → `training-outdoors.webp`. These were resized to at most 1000px wide and compressed to WebP; the originals remain in ignored `research/raw/media/`.
+
 ## Content boundaries
 
 No invented certifications, competition wins, training years, client totals, testimonials, body transformations or guaranteed results. No fabricated availability, booking calendar or payment confirmation. Checkout remains with Josh's existing Thinkific and Sellfy stores. The level finder is navigation based on published entry criteria, not a fitness assessment.

@@ -60,6 +60,49 @@ export const socials = [
   { name: "YouTube", url: "https://www.youtube.com/@jathleteb" },
 ];
 
+export const trainingPhotos = [
+  {
+    src: "/images/training-6.webp",
+    alt: "Josh training dips on outdoor parallel bars",
+    title: "Bodyweight strength",
+  },
+  {
+    src: "/images/hero.webp",
+    alt: "Josh with arms crossed at the outdoor calisthenics bars",
+    title: "Built at the bars",
+  },
+  {
+    src: "/images/athlete.webp",
+    alt: "Josh holding a handstand on the parallel bars",
+    title: "Strength meets control",
+  },
+  {
+    src: "/images/training-2.webp",
+    alt: "Josh at the outdoor blue training court",
+    title: "Training, on repeat",
+  },
+  {
+    src: "/images/training-parallettes.webp",
+    alt: "Josh holding parallettes on the outdoor court",
+    title: "Back to the basics",
+  },
+  {
+    src: "/images/training-foundations.webp",
+    alt: "Josh standing beside the outdoor calisthenics rig",
+    title: "Built from the ground up",
+  },
+  {
+    src: "/images/training-bars.webp",
+    alt: "Josh at the blue and green outdoor training bars",
+    title: "Show up. Put in the work.",
+  },
+  {
+    src: "/images/training-outdoors.webp",
+    alt: "Josh at an outdoor beach training area",
+    title: "Take your training outside",
+  },
+];
+
 export const faqs = [
   {
     question: "Can I start as a complete beginner?",

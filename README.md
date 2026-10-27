@@ -24,7 +24,7 @@ npm run preview
 
 Node 24 is used on Vercel. `dist/` is the static deployment output. No runtime secrets or API keys are required.
 
-The build pre-renders the page into HTML and hydrates the interactive controls. Hero images have responsive AVIF variants. Local Lighthouse verification after these optimizations measured 92 performance and 100 accessibility, best practices and SEO (simulated mobile; results vary by run).
+The build pre-renders the homepage and a branded `404.html`, then hydrates the interactive controls. Vercel serves the latter for unknown URLs with HTTP 404. Hero images have responsive AVIF variants. The eight-photo React Bits FlexCarousel loads near the training section and falls back to a native gallery for reduced motion or unavailable WebGL. Its attribution and license are retained beside the component source.
 
 For private-repository deployments, GitHub must attribute the commit author to the Vercel-connected account. This checkout uses the authenticated GitHub account's ID-based noreply email in repository-local Git configuration. No global Git identity settings are changed.
 
@@ -32,8 +32,10 @@ For private-repository deployments, GitHub must attribute the commit author to t
 
 - Product links, prices context, entry requirements, social channels and FAQ: `src/data.ts` and `src/components/Programmes.tsx`.
 - Page sections: `src/App.tsx`.
-- Type, palette, responsive layouts and motion: `src/styles.css`.
+- Type, palette and base responsive layouts: `src/styles.css`; entrance, carousel, social icons and 404 styling: `src/experience.css`.
 - Header and mobile navigation: `src/components/Header.tsx`.
+- Training gallery and native fallback: `src/components/TrainingCarousel.tsx` and `src/components/react-bits/`.
+- Social icons and missing-page content: `src/components/SocialLinks.tsx` and `src/components/NotFound.tsx`.
 - Asset source information and biography evidence: `docs/RESEARCH.md` and `research/linktree.json`.
 - Skill selection and the design specification: `docs/SKILLS.md`, `docs/DESIGN.md`.
 

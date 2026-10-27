@@ -24,6 +24,27 @@ try {
     "dist/index.html",
     html.replace('<div id="root"></div>', `<div id="root">${body}</div>`),
   );
+  const notFoundBody = renderToString(
+    React.createElement(App, { notFound: true }),
+  );
+  let notFoundHtml = html.replace(
+    '<div id="root"></div>',
+    `<div id="root">${notFoundBody}</div>`,
+  );
+  notFoundHtml = notFoundHtml.replace(
+    /<title>[\s\S]*?<\/title>/,
+    "<title>404 | Back to the basics | JATHLETEB</title>",
+  );
+  notFoundHtml = notFoundHtml.replace(/<link\b[^>]*rel="canonical"[^>]*>/g, "");
+  notFoundHtml = notFoundHtml.replace(
+    /<link\b[^>]*rel="preload"[^>]*as="image"[^>]*>/g,
+    "",
+  );
+  notFoundHtml = notFoundHtml.replace(
+    "</head>",
+    '<meta name="robots" content="noindex,follow" /></head>',
+  );
+  await fs.writeFile("dist/404.html", notFoundHtml);
   console.log("Pre-rendered complete page content into dist/index.html.");
 } finally {
   await server.close();
