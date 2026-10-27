@@ -2,6 +2,10 @@
 
 A calisthenics athlete and coaching website for Josh, built with React, TypeScript, Vite and Motion. The site uses original photos and six verified programme destinations from [Josh's Linktree](https://linktr.ee/jathleteb).
 
+Live website: https://jathleteb-site.vercel.app/  
+Private repository: https://github.com/Zain0o/jathleteb  
+Vercel project: `jathleteb-site`. Pushes to `main` deploy through the connected GitHub integration.
+
 ## Run locally
 
 ```sh
@@ -19,6 +23,10 @@ npm run preview
 ```
 
 Node 24 is used on Vercel. `dist/` is the static deployment output. No runtime secrets or API keys are required.
+
+The build pre-renders the page into HTML and hydrates the interactive controls. Hero images have responsive AVIF variants. Local Lighthouse verification after these optimizations measured 92 performance and 100 accessibility, best practices and SEO (simulated mobile; results vary by run).
+
+For private-repository deployments, GitHub must attribute the commit author to the Vercel-connected account. This checkout uses the authenticated GitHub account's ID-based noreply email in repository-local Git configuration. No global Git identity settings are changed.
 
 ## Edit
 
