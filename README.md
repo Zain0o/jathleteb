@@ -25,11 +25,11 @@ Node 24 is used on Vercel. `dist/` is the static deployment output. No runtime s
 - Product links, prices context, entry requirements, social channels and FAQ: `src/data.ts` and `src/components/Programmes.tsx`.
 - Page sections: `src/App.tsx`.
 - Type, palette, responsive layouts and motion: `src/styles.css`.
-- Header, mobile navigation and theme preference: `src/components/Header.tsx`.
+- Header and mobile navigation: `src/components/Header.tsx`.
 - Asset source information and biography evidence: `docs/RESEARCH.md` and `research/linktree.json`.
 - Skill selection and the design specification: `docs/SKILLS.md`, `docs/DESIGN.md`.
 
-Purchases open the existing Thinkific/Sellfy stores. The level finder maps current clean reps to the published coaching thresholds; PDF requirements are displayed separately. It stores no training data. Only the theme preference is saved in local storage. There are no analytics trackers or embedded social widgets.
+Purchases open the existing Thinkific/Sellfy stores. The level finder maps current clean reps to the published coaching thresholds; PDF requirements are displayed separately. It stores no training data. The site uses a dark-only design and does not store preferences. There are no analytics trackers or embedded social widgets.
 
 ## Local archive
 

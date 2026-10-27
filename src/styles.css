@@ -20,18 +20,6 @@
   scroll-behavior: smooth;
   scroll-padding-top: 100px;
 }
-:root[data-theme="light"] {
-  --bg: #f1f1eb;
-  --surface: #e5e8de;
-  --text: #171b14;
-  --muted: #51594a;
-  --line: #a7af9e;
-  --accent: #4f6e16;
-  --accent-text: #f5f6ef;
-  color-scheme: light;
-  background: var(--bg);
-  color: var(--text);
-}
 * {
   box-sizing: border-box;
 }

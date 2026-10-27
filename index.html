@@ -4,15 +4,6 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#121412" />
-    <script>
-      try {
-        document.documentElement.dataset.theme =
-          localStorage.getItem("jathleteb-theme") ||
-          (matchMedia("(prefers-color-scheme: light)").matches
-            ? "light"
-            : "dark");
-      } catch {}
-    </script>
     <title>JATHLETEB | Calisthenics coaching with Josh</title>
     <meta
       name="description"
@@ -24,7 +15,12 @@
       property="og:description"
       content="Calisthenics athlete. Trainer. Your next rep starts here. Explore coaching and programmes with Josh."
     />
-    <meta property="og:image" content="/images/social.jpg" />
+    <meta
+      property="og:image"
+      content="https://jathleteb-site.vercel.app/images/social.jpg"
+    />
+    <meta property="og:url" content="https://jathleteb-site.vercel.app/" />
+    <link rel="canonical" href="https://jathleteb-site.vercel.app/" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link

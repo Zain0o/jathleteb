@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { ListIcon } from "@phosphor-icons/react/dist/csr/List";
-import { MoonIcon } from "@phosphor-icons/react/dist/csr/Moon";
-import { SunIcon } from "@phosphor-icons/react/dist/csr/Sun";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 
 const nav = [
@@ -13,18 +11,6 @@ const nav = [
 
 export function Header() {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [theme, setTheme] = useState("dark");
-  useEffect(() => {
-    setTheme(document.documentElement.dataset.theme || "dark");
-  }, []);
-  function toggleTheme() {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem("jathleteb-theme", next);
-    } catch {}
-  }
   const close = () => dialog.current?.close();
   return (
     <>
@@ -40,13 +26,6 @@ export function Header() {
           ))}
         </nav>
         <div className="header-actions">
-          <button
-            className="icon-button theme-toggle"
-            onClick={toggleTheme}
-            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-          >
-            {theme === "dark" ? <SunIcon size={20} /> : <MoonIcon size={20} />}
-          </button>
           <a href="#programmes" className="button button-outline header-cta">
             Train with Josh <ArrowUpRightIcon size={17} />
           </a>

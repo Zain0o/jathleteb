@@ -14,4 +14,4 @@ Sites was inspected, but its Cloudflare hosting workflow is not used because the
 
 Reading this as: a calisthenics athlete and coaching website for people ready to train, with a raw athletic campaign language, leaning toward kinetic typography, original photography and a charcoal/chartreuse palette.
 
-Design variance 8, motion intensity 7, visual density 3. Motion communicates entrance hierarchy, movement through the athlete story and feedback when choosing a programme. There is no scroll hijacking. Both light and dark interfaces use the same accent and geometry; media remains natural color.
+Design variance 8, motion intensity 7, visual density 3. Motion communicates entrance hierarchy, movement through the athlete story and feedback when choosing a programme. There is no scroll hijacking. The user selected a dark-only interface; media remains natural color.
