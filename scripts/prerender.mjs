@@ -10,15 +10,8 @@ const server = await createServer({
 try {
   const { App } = await server.ssrLoadModule("/src/App.tsx");
   let html = await fs.readFile("dist/index.html", "utf8");
-  // This single-page site has 5 KB of compressed styles. Inline them so the
-  // initial image and content can paint without a blocking CSS round trip.
-  const styles = [
-    ...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g),
-  ];
-  for (const match of styles) {
-    const css = await fs.readFile("dist" + match[1], "utf8");
-    html = html.replace(match[0], `<style>${css}</style>`);
-  }
+  // Keep Vite's same-origin stylesheet links. This lets the production CSP
+  // reject injected style blocks while retaining element styles for Motion.
   const body = renderToString(React.createElement(App));
   await fs.writeFile(
     "dist/index.html",

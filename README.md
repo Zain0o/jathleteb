@@ -26,6 +26,8 @@ Node 24 is used on Vercel. `dist/` is the static deployment output. No runtime s
 
 The build pre-renders the homepage and a branded `404.html`, then hydrates the interactive controls. Vercel serves the latter for unknown URLs with HTTP 404. Hero images have responsive AVIF variants. The eight-photo React Bits FlexCarousel loads near the training section and falls back to a native gallery for reduced motion or unavailable WebGL. Its attribution and license are retained beside the component source.
 
+Production uses a restrictive content-security policy and same-origin stylesheet files. Security boundaries, the element-style exception required by animation, platform DDoS coverage and remaining account/firewall checks are documented in `SECURITY.md`. The build enforces artifact and metadata checks; `npm run verify:security` can verify an existing build independently. CI audits all dependencies at high severity or above.
+
 For private-repository deployments, GitHub must attribute the commit author to the Vercel-connected account. This checkout uses the authenticated GitHub account's ID-based noreply email in repository-local Git configuration. No global Git identity settings are changed.
 
 ## Edit
