@@ -6,6 +6,7 @@ import "@fontsource/manrope/latin-600.css";
 import { App } from "./App";
 import "./styles.css";
 import "./experience.css";
+import "./mobile-menu.css";
 
 const tree = (
   <React.StrictMode>

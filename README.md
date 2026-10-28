@@ -34,6 +34,7 @@ For private-repository deployments, GitHub must attribute the commit author to t
 - Page sections: `src/App.tsx`.
 - Type, palette and base responsive layouts: `src/styles.css`; entrance, carousel, social icons and 404 styling: `src/experience.css`.
 - Header and mobile navigation: `src/components/Header.tsx`.
+- Phone menu control, numbered panel and responsive menu motion: `src/mobile-menu.css`.
 - Training gallery and native fallback: `src/components/TrainingCarousel.tsx` and `src/components/react-bits/`.
 - Social icons and missing-page content: `src/components/SocialLinks.tsx` and `src/components/NotFound.tsx`.
 - Asset source information and biography evidence: `docs/RESEARCH.md` and `research/linktree.json`.

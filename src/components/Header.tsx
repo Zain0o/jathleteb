@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
-import { ListIcon } from "@phosphor-icons/react/dist/csr/List";
-import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 
 const nav = [
   { href: "#athlete", label: "The athlete" },
@@ -12,7 +10,10 @@ const nav = [
 export function Header({ notFound = false }: { notFound?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const header = useRef<HTMLElement>(null);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
   const [active, setActive] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const dismissAnimation = useRef<Animation | null>(null);
   const base = notFound ? "/" : "";
   useEffect(() => {
     if (notFound) return;
@@ -47,7 +48,36 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
       window.removeEventListener("resize", observe);
     };
   }, [notFound]);
-  const close = () => dialog.current?.close();
+  useEffect(() => () => dismissAnimation.current?.cancel(), []);
+  const close = (restoreFocus = true) => {
+    dismissAnimation.current?.cancel();
+    dismissAnimation.current = null;
+    dialog.current?.close();
+    setMenuOpen(false);
+    if (restoreFocus) menuTrigger.current?.focus({ preventScroll: true });
+  };
+  const dismiss = () => {
+    const panel = dialog.current;
+    if (!panel?.open || dismissAnimation.current) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      close();
+      return;
+    }
+    const current = getComputedStyle(panel);
+    const animation = panel.animate(
+      [
+        { opacity: current.opacity, transform: current.transform },
+        { opacity: 0, transform: "translateX(24px)" },
+      ],
+      {
+        duration: 160,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+        fill: "forwards",
+      },
+    );
+    dismissAnimation.current = animation;
+    void animation.finished.then(() => close()).catch(() => {});
+  };
   return (
     <>
       <header className="site-header" ref={header}>
@@ -82,40 +112,115 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
             Train with Josh <ArrowUpRightIcon size={17} />
           </a>
           <button
-            className="icon-button menu-toggle"
+            ref={menuTrigger}
+            className="menu-control menu-toggle"
             aria-label="Open navigation"
-            onClick={() => dialog.current?.showModal()}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-navigation"
+            onClick={() => {
+              dialog.current?.showModal();
+              dialog.current
+                ?.querySelector<HTMLButtonElement>(".menu-dismiss")
+                ?.focus({ preventScroll: true });
+              setMenuOpen(true);
+            }}
           >
-            <ListIcon size={25} />
+            <span>Menu</span>
+            <span className="menu-control-mark" aria-hidden="true">
+              <i />
+              <i />
+            </span>
           </button>
         </div>
       </header>
-      <dialog ref={dialog} className="menu-dialog" aria-label="Navigation">
+      <dialog
+        ref={dialog}
+        id="mobile-navigation"
+        className="menu-dialog"
+        aria-label="Navigation"
+        onClose={() => setMenuOpen(false)}
+        onKeyDown={(e) => {
+          if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
+          const controls = Array.from(
+            e.currentTarget.querySelectorAll<
+              HTMLAnchorElement | HTMLButtonElement
+            >("a[href], button:not([disabled])"),
+          ).filter((el) => el.getClientRects().length > 0 && el.tabIndex >= 0);
+          if (!controls.length) return;
+          const current = controls.indexOf(
+            document.activeElement as HTMLButtonElement,
+          );
+          const next =
+            current < 0
+              ? e.shiftKey
+                ? controls.length - 1
+                : 0
+              : (current + (e.shiftKey ? -1 : 1) + controls.length) %
+                controls.length;
+          e.preventDefault();
+          controls[next].focus();
+        }}
+        onCancel={(e) => {
+          e.preventDefault();
+          dismiss();
+        }}
+      >
         <div className="menu-top">
-          <span className="wordmark">JATHLETEB.</span>
+          <span className="wordmark">
+            JATHLETEB<span>.</span>
+          </span>
           <button
-            className="icon-button"
-            onClick={close}
+            className="menu-control menu-dismiss"
+            onClick={dismiss}
             aria-label="Close navigation"
           >
-            <XIcon size={28} />
+            <span>Close</span>
+            <span className="menu-control-mark" aria-hidden="true">
+              <i />
+              <i />
+            </span>
           </button>
         </div>
+        <p className="menu-eyebrow">Your next rep starts here.</p>
         <nav aria-label="Mobile navigation">
-          {nav.map((n) => (
-            <a href={`${base}${n.href}`} key={n.href} onClick={close}>
-              {n.label}
-              <ArrowUpRightIcon />
+          {nav.map((n, index) => (
+            <a
+              href={`${base}${n.href}`}
+              key={n.href}
+              aria-label={n.label}
+              aria-current={active === n.href ? "location" : undefined}
+              style={{ "--item": index } as React.CSSProperties}
+              onClick={() => {
+                setActive(n.href);
+                close(false);
+              }}
+            >
+              <span className="menu-item-number" aria-hidden="true">
+                0{index + 1}
+              </span>
+              <span className="menu-item-mask">
+                <span className="menu-item-label">{n.label}</span>
+              </span>
+              <ArrowUpRightIcon aria-hidden="true" />
             </a>
           ))}
         </nav>
+        <div className="menu-note" aria-hidden="true">
+          <span>
+            Built by
+            <br />
+            <b>the basics.</b>
+          </span>
+          <span className="menu-stamp">J.</span>
+        </div>
         <a
           href={`${base}#programmes`}
           className="button button-primary"
-          onClick={close}
+          onClick={() => close(false)}
         >
           Train with Josh <ArrowUpRightIcon />
         </a>
+        <p className="menu-meta">Calisthenics coaching with Josh.</p>
       </dialog>
     </>
   );
