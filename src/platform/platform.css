@@ -12,6 +12,7 @@
   grid-template-columns: 240px minmax(0, 1fr);
   font-size: 14px;
   line-height: 1.65;
+  overflow-wrap: anywhere;
 }
 .academy * {
   min-width: 0;
@@ -25,7 +26,7 @@
 .academy h1,
 .academy h2,
 .academy h3 {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--display);
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.015em;
