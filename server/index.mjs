@@ -1,0 +1,67 @@
+import path from "node:path";
+import { openDatabase } from "./db.mjs";
+import { buildApp } from "./app.mjs";
+import { seedCourses } from "./seed.mjs";
+const production = process.env.NODE_ENV === "production";
+const origin = process.env.APP_ORIGIN ?? "http://127.0.0.1:5173";
+const parsed = new URL(origin);
+if (parsed.origin !== origin)
+  throw new Error(
+    "APP_ORIGIN must be an origin without a trailing slash or path.",
+  );
+if (
+  production &&
+  (parsed.protocol !== "https:" ||
+    !process.env.DATABASE_URL ||
+    !process.env.RESEND_API_KEY ||
+    !process.env.MAIL_FROM)
+)
+  throw new Error(
+    "Production requires HTTPS APP_ORIGIN, PostgreSQL and account email delivery.",
+  );
+const stripeKey = process.env.STRIPE_SECRET_KEY;
+if (stripeKey && !/^(sk|rk)_(test|live)_/.test(stripeKey))
+  throw new Error("Use a Stripe server-side test or restricted test key.");
+if (
+  stripeKey &&
+  /^(sk|rk)_live_/.test(stripeKey) &&
+  (!production || process.env.ALLOW_LIVE_PAYMENTS !== "1")
+)
+  throw new Error("Live payments are disabled. Use a Stripe test key.");
+const config = {
+  production,
+  origin,
+  serveWebsite: process.env.SERVE_WEBSITE === "1",
+  trustedProxy: process.env.TRUSTED_PROXY_CIDR
+    ? process.env.TRUSTED_PROXY_CIDR.split(",")
+        .map((value) => value.trim())
+        .filter(Boolean)
+    : false,
+  devMail: !production && ["localhost", "127.0.0.1"].includes(parsed.hostname),
+  mediaDirectory: path.resolve(
+    process.env.MEDIA_DIRECTORY ?? ".platform-data/media",
+  ),
+  stripeKey: process.env.STRIPE_SECRET_KEY,
+  stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+  mailKey: process.env.RESEND_API_KEY,
+  mailFrom: process.env.MAIL_FROM,
+};
+const db = await openDatabase({ url: process.env.DATABASE_URL });
+await db.query("DELETE FROM sessions WHERE expires_at<now()");
+await db.query("DELETE FROM account_tokens WHERE expires_at<now()");
+if (!production || process.env.SEED_SAMPLE_COURSES === "1")
+  await seedCourses(db);
+const app = await buildApp({ db, config });
+await app.listen({
+  host: process.env.HOST ?? "127.0.0.1",
+  port: Number(process.env.API_PORT ?? 3001),
+});
+console.log(
+  `JATHLETEB API listening on ${app.server.address().port}. ${production ? "Production" : "Local sample workspace; no live sales."}`,
+);
+for (const signal of ["SIGTERM", "SIGINT"])
+  process.on(signal, async () => {
+    await app.close();
+    await db.close();
+    process.exit(0);
+  });

@@ -1,0 +1,518 @@
+import { useEffect, useState } from "react";
+import { api, setCsrf } from "./api";
+import type {
+  Course,
+  Dashboard as Data,
+  Lesson,
+  User,
+  Workout,
+  Skill,
+  Checkin,
+} from "./types";
+import { emptyDashboard } from "./types";
+import { sampleCourses, sampleLessons } from "./sample";
+import { Shell } from "./Shell";
+import { Dashboard } from "./Dashboard";
+import { Courses } from "./Courses";
+import { CoursePlayer } from "./CoursePlayer";
+import { Workouts, Progress, Checkins } from "./Tracking";
+import { Auth, Account } from "./Auth";
+import { Admin } from "./Admin";
+import "./platform.css";
+const sampleUser: User = {
+  id: "sample",
+  name: "Alex",
+  email: "alex@example.invalid",
+  role: "student",
+  verified: false,
+};
+export function Platform() {
+  const [path, setPath] = useState(location.pathname.replace(/\/$/, "")),
+    [query, setQuery] = useState(location.search),
+    [user, setUser] = useState<User | null>(null),
+    [ready, setReady] = useState(false),
+    [courses, setCourses] = useState<Course[]>(sampleCourses),
+    [data, setData] = useState<Data>(emptyDashboard),
+    [error, setError] = useState(""),
+    [message, setMessage] = useState(""),
+    [devLink, setDevLink] = useState<string | undefined>(),
+    [busy, setBusy] = useState(false);
+  const demo = path.startsWith("/learn/demo"),
+    prefix = demo ? "/learn/demo" : "/learn";
+  const [demoData, setDemoData] = useState<Data>({
+      ...emptyDashboard,
+      courses: [{ ...sampleCourses[0], total: 4, completed: 0 }],
+    }),
+    [demoComplete, setDemoComplete] = useState<string[]>([]);
+  const [courseData, setCourseData] = useState<{
+    course: Course;
+    lessons: Lesson[];
+  } | null>(null);
+  const workspace = demo ? demoData : data;
+  const mode = path.slice(prefix.length).split("/").filter(Boolean)[0] ?? "";
+  const navigate = (url: string) => {
+    history.pushState({}, "", url);
+    setPath(location.pathname.replace(/\/$/, ""));
+    setQuery(location.search);
+  };
+  useEffect(() => {
+    const pop = () => {
+      setPath(location.pathname.replace(/\/$/, ""));
+      setQuery(location.search);
+    };
+    const click = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>("a[href]");
+      if (
+        !a ||
+        e.defaultPrevented ||
+        e.button !== 0 ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.shiftKey ||
+        e.altKey ||
+        a.target ||
+        a.hasAttribute("download")
+      )
+        return;
+      const url = new URL(a.href);
+      if (url.origin === location.origin && url.pathname.startsWith("/learn")) {
+        e.preventDefault();
+        navigate(url.pathname + url.search);
+      }
+    };
+    window.addEventListener("popstate", pop);
+    document.addEventListener("click", click);
+    void api<{ user: User | null; csrf: string | null }>("/session")
+      .then((s) => {
+        setUser(s.user);
+        setCsrf(s.csrf);
+      })
+      .catch(() => {})
+      .finally(() => setReady(true));
+    return () => {
+      window.removeEventListener("popstate", pop);
+      document.removeEventListener("click", click);
+    };
+  }, []);
+  useEffect(() => {
+    document.title = "Learning & coaching | JATHLETEB";
+    setError("");
+    document
+      .querySelector<HTMLElement>("#academy-main")
+      ?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [path]);
+  async function refresh() {
+    const catalogue = await api<{ courses: Course[] }>("/courses");
+    setCourses(catalogue.courses);
+    if (user) setData(await api<Data>("/dashboard"));
+  }
+  useEffect(() => {
+    if (!ready) return;
+    if (demo) return;
+    let cancelled = false;
+    void api<{ courses: Course[] }>("/courses")
+      .then((c) => {
+        if (!cancelled) setCourses(c.courses);
+      })
+      .catch(() => {});
+    if (user)
+      void api<Data>("/dashboard")
+        .then((d) => {
+          if (!cancelled) setData(d);
+        })
+        .catch((e) => {
+          if (!cancelled) setError(e.message);
+        });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, ready, demo]);
+  const courseId = mode === "course" ? path.split("/").at(-1) : undefined;
+  useEffect(() => {
+    if (!courseId) {
+      setCourseData(null);
+      return;
+    }
+    if (demo) {
+      const course = sampleCourses.find((c) => c.id === courseId);
+      if (!course) setError("Sample programme not found.");
+      setCourseData(
+        course
+          ? {
+              course,
+              lessons: sampleLessons(course.id).map((l) => ({
+                ...l,
+                completed: demoComplete.includes(l.id),
+              })),
+            }
+          : null,
+      );
+      return;
+    }
+    let cancelled = false;
+    setCourseData(null);
+    if (user)
+      void api<{ course: Course; lessons: Lesson[] }>(`/courses/${courseId}`)
+        .then((c) => {
+          if (!cancelled) setCourseData(c);
+        })
+        .catch((e) => {
+          if (!cancelled) setError(e.message);
+        });
+    return () => {
+      cancelled = true;
+    };
+  }, [courseId, user, demo, demoComplete]);
+  async function run(fn: () => Promise<void>, success?: string) {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await fn();
+      if (success) setMessage(success);
+      return true;
+    } catch (e) {
+      setError((e as Error).message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function join(course: Course) {
+    await run(async () => {
+      if (demo) {
+        setDemoData((d) => ({
+          ...d,
+          courses: d.courses.some((c) => c.id === course.id)
+            ? d.courses
+            : [...d.courses, { ...course, total: 4, completed: 0 }],
+        }));
+        navigate(`${prefix}/course/${course.id}`);
+        return;
+      }
+      if (!user) {
+        navigate("/learn/register");
+        return;
+      }
+      if (!course.enrolled) {
+        if (course.sample) await api(`/courses/${course.id}/enrol`, "POST", {});
+        else {
+          const checkout = await api<{ url: string }>("/checkout", "POST", {
+            courseId: course.id,
+          });
+          if (new URL(checkout.url).hostname !== "checkout.stripe.com")
+            throw new Error("Unexpected checkout destination.");
+          location.assign(checkout.url);
+          return;
+        }
+      }
+      await refresh();
+      navigate(`${prefix}/course/${course.id}`);
+    });
+  }
+  async function complete(lesson: Lesson) {
+    await run(
+      async () => {
+        if (demo) {
+          const updated = demoComplete.includes(lesson.id)
+            ? demoComplete.filter((id) => id !== lesson.id)
+            : [...demoComplete, lesson.id];
+          setDemoComplete(updated);
+          setDemoData((d) => ({
+            ...d,
+            courses: d.courses.map((c) => ({
+              ...c,
+              completed: updated.filter((id) => id.startsWith(`${c.id}-`))
+                .length,
+            })),
+          }));
+        } else {
+          await api(`/lessons/${lesson.id}/progress`, "PUT", {
+            completed: !lesson.completed,
+          });
+          setCourseData(await api(`/courses/${courseId}`));
+          await refresh();
+        }
+      },
+      lesson.completed
+        ? "Lesson marked incomplete."
+        : "Lesson completed. Keep going.",
+    );
+  }
+  const authModes = ["login", "register", "forgot", "reset", "verify"];
+  const feedback = (
+    <>
+      {error && (
+        <p className="academy-error" role="alert">
+          {error}
+        </p>
+      )}
+      {message && (
+        <p className="academy-success" role="status">
+          {message}
+        </p>
+      )}
+      {devLink && (
+        <p className="academy-notice">
+          Local email preview:{" "}
+          <a href={new URL(devLink).pathname + new URL(devLink).search}>
+            {devLink.includes("/reset") ? "Reset password" : "Verify email"} →
+          </a>
+        </p>
+      )}
+    </>
+  );
+  if (authModes.includes(mode))
+    return (
+      <div className="academy auth-page">
+        {feedback}
+        <Auth
+          mode={mode}
+          busy={busy}
+          onSubmit={async (action, body) => {
+            await run(async () => {
+              const result = await api<{
+                user?: User;
+                csrf?: string;
+                message?: string;
+                devLink?: string;
+              }>(`/auth/${action}`, "POST", body);
+              if (result.user) {
+                setUser(result.user);
+                setCsrf(result.csrf ?? null);
+              }
+              if (action === "login") navigate("/learn");
+              else if (action === "register") {
+                navigate("/learn");
+                setDevLink(result.devLink);
+                setMessage(result.message ?? "Account created.");
+              } else {
+                setMessage(result.message ?? "Saved.");
+                setDevLink(result.devLink);
+                if (action === "verify") {
+                  const session = await api<{ user: User; csrf: string }>(
+                    "/session",
+                  );
+                  setUser(session.user);
+                  setCsrf(session.csrf);
+                }
+                if (action === "reset") {
+                  setUser(null);
+                  setCsrf(null);
+                }
+              }
+            });
+          }}
+        />
+      </div>
+    );
+  const logged = demo ? sampleUser : user;
+  return (
+    <Shell
+      path={path}
+      user={user}
+      demo={demo}
+      onExit={() =>
+        void run(async () => {
+          await api("/auth/logout", "POST", {});
+          setUser(null);
+          setCsrf(null);
+          setData(emptyDashboard);
+          navigate("/learn/login");
+        })
+      }
+    >
+      {feedback}
+      {!ready ? (
+        <p role="status">Opening your workspace…</p>
+      ) : !logged ? (
+        <>
+          <div className="academy-heading">
+            <h1>
+              YOUR TRAINING. YOUR SPACE<span>.</span>
+            </h1>
+            <p>Learn the skills. Log the work. Stay connected to your coach.</p>
+          </div>
+          <div className="academy-actions">
+            <a className="academy-button" href="/learn/register">
+              Create an account →
+            </a>
+            <a className="academy-secondary" href="/learn/demo">
+              Explore sample workspace ↗
+            </a>
+          </div>
+          <Courses courses={courses} onJoin={join} busy={busy} />
+        </>
+      ) : mode === "" ? (
+        <Dashboard data={workspace} prefix={prefix} />
+      ) : mode === "courses" ? (
+        <Courses
+          courses={
+            demo
+              ? sampleCourses.map((c) => ({
+                  ...c,
+                  enrolled: demoData.courses.some((d) => d.id === c.id),
+                }))
+              : courses
+          }
+          onJoin={join}
+          busy={busy}
+        />
+      ) : mode === "course" ? (
+        courseData ? (
+          <CoursePlayer
+            {...courseData}
+            prefix={prefix}
+            selected={new URLSearchParams(query).get("lesson") ?? ""}
+            onSelect={(id) => {
+              const next = `${prefix}/course/${courseId}?lesson=${id}`;
+              history.replaceState({}, "", next);
+              setQuery(location.search);
+            }}
+            onComplete={(l) => void complete(l)}
+            busy={busy}
+          />
+        ) : !error ? (
+          <p>Loading your lessons…</p>
+        ) : (
+          <a href={`${prefix}/courses`} className="academy-button">
+            Back to programmes →
+          </a>
+        )
+      ) : mode === "workouts" ? (
+        <Workouts
+          workouts={workspace.workouts}
+          busy={busy}
+          onSave={(b) =>
+            run(async () => {
+              if (demo)
+                setDemoData((d) => ({
+                  ...d,
+                  workouts: [
+                    { ...(b as Workout), id: crypto.randomUUID() },
+                    ...d.workouts,
+                  ],
+                }));
+              else {
+                await api("/workouts", "POST", b);
+                await refresh();
+              }
+            }, "Workout saved.")
+          }
+          onDelete={(id) =>
+            void run(async () => {
+              if (demo)
+                setDemoData((d) => ({
+                  ...d,
+                  workouts: d.workouts.filter((w) => w.id !== id),
+                }));
+              else {
+                await api(`/workouts/${id}`, "DELETE");
+                await refresh();
+              }
+            }, "Workout deleted.")
+          }
+        />
+      ) : mode === "progress" ? (
+        <Progress
+          skills={workspace.skills}
+          workouts={workspace.workouts}
+          completed={workspace.courses.reduce(
+            (n, c) => n + (c.completed ?? 0),
+            0,
+          )}
+          total={workspace.courses.reduce((n, c) => n + (c.total ?? 0), 0)}
+          busy={busy}
+          onSave={(b) =>
+            run(async () => {
+              if (demo)
+                setDemoData((d) => ({
+                  ...d,
+                  skills: [
+                    { ...(b as Skill), id: crypto.randomUUID() },
+                    ...d.skills,
+                  ],
+                }));
+              else {
+                await api("/skills", "POST", b);
+                await refresh();
+              }
+            }, "Skill record saved.")
+          }
+        />
+      ) : mode === "checkins" ? (
+        <Checkins
+          checkins={workspace.checkins}
+          busy={busy}
+          demo={demo}
+          onSend={(b) =>
+            run(
+              async () => {
+                if (demo)
+                  setDemoData((d) => ({
+                    ...d,
+                    checkins: [
+                      {
+                        ...(b as Checkin),
+                        id: crypto.randomUUID(),
+                        feedback: "",
+                      },
+                      ...d.checkins,
+                    ],
+                  }));
+                else {
+                  await api("/checkins", "POST", b);
+                  await refresh();
+                }
+              },
+              demo
+                ? "Sample check-in saved. It was not sent to Josh."
+                : "Check-in sent.",
+            )
+          }
+        />
+      ) : mode === "account" ? (
+        <Account
+          user={logged}
+          orders={workspace.orders}
+          demo={demo}
+          busy={busy}
+          onResend={() =>
+            void run(async () => {
+              const response = await api<{ message: string; devLink?: string }>(
+                "/auth/resend",
+                "POST",
+                {},
+              );
+              setMessage(response.message);
+              setDevLink(response.devLink);
+            })
+          }
+          onSave={(name) =>
+            void run(async () => {
+              const result = await api<{ user: User }>("/profile", "PATCH", {
+                name,
+              });
+              setUser(result.user);
+            }, "Profile updated.")
+          }
+        />
+      ) : mode === "admin" ? (
+        user?.role === "coach" ? (
+          <Admin />
+        ) : (
+          <div className="academy-empty">
+            <h1>COACH ACCESS REQUIRED.</h1>
+            <p>This workspace is only available to Josh’s coach account.</p>
+          </div>
+        )
+      ) : (
+        <div className="academy-empty">
+          <h1>BACK TO THE BASICS.</h1>
+          <a href={prefix}>Return to dashboard →</a>
+        </div>
+      )}
+    </Shell>
+  );
+}

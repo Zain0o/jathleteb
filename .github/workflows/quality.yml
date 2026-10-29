@@ -1,7 +1,7 @@
 name: Website checks
 on:
   push:
-    branches: [main]
+    branches: [main, feature-course-branch]
   pull_request:
 permissions:
   contents: read
@@ -18,5 +18,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run verify:content
+      - run: npm run test:platform
       - run: npm run build
       - run: npm audit --audit-level=high

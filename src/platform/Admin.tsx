@@ -1,0 +1,611 @@
+import { useEffect, useState } from "react";
+import { api } from "./api";
+import type { Checkin, Course, Lesson, Order } from "./types";
+import { displayDate } from "./types";
+type Media = { id: string; original_name: string; mime: string; size: number };
+type Student = {
+  id: string;
+  name: string;
+  email: string;
+  courses: number;
+  completed: number;
+  workouts: number;
+  verified: boolean;
+};
+type AdminData = {
+  courses: Course[];
+  students: Student[];
+  checkins: Checkin[];
+  orders: Order[];
+  media: Media[];
+};
+const blankCourse = {
+  title: "",
+  level: "beginner",
+  description: "",
+  image: "/images/training-parallettes.webp",
+  sample: true,
+  coaching: true,
+  published: false,
+  price_id: null,
+};
+export function Admin() {
+  const [data, setData] = useState<AdminData | null>(null),
+    [tab, setTab] = useState("Courses"),
+    [error, setError] = useState(""),
+    [status, setStatus] = useState(""),
+    [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState<Course | null>(null),
+    [creating, setCreating] = useState(false),
+    [lessons, setLessons] = useState<Lesson[]>([]),
+    [editingLesson, setEditingLesson] = useState<Lesson | null>(null);
+  const load = async () => setData(await api<AdminData>("/admin"));
+  useEffect(() => {
+    void load().catch((e) => setError(e.message));
+  }, []);
+  async function run(fn: () => Promise<void>) {
+    setBusy(true);
+    setError("");
+    setStatus("");
+    try {
+      await fn();
+      await load();
+      setStatus("Saved.");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function editCourse(course: Course) {
+    setEditing(course);
+    setCreating(false);
+    setEditingLesson(null);
+    try {
+      setLessons(
+        (await api<{ lessons: Lesson[] }>(`/courses/${course.id}`)).lessons,
+      );
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  return (
+    <>
+      <div className="academy-heading">
+        <h1>
+          THE COACH STUDIO<span>.</span>
+        </h1>
+        <p>Build the programmes. Support the people doing the work.</p>
+      </div>
+      <div className="academy-filters" aria-label="Coach studio sections">
+        {["Courses", "Students", "Check-ins", "Purchases", "Media"].map((t) => (
+          <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t}>
+            {t}
+          </button>
+        ))}
+      </div>
+      {error && (
+        <p role="alert" className="academy-error">
+          {error}
+        </p>
+      )}
+      {status && (
+        <p role="status" className="academy-success">
+          {status}
+        </p>
+      )}
+      {!data ? (
+        <p>Loading the coach studio…</p>
+      ) : (
+        <>
+          {tab === "Courses" && (
+            <>
+              <div className="academy-row">
+                <h2>YOUR PROGRAMMES</h2>
+                <button
+                  className="academy-button"
+                  onClick={() => {
+                    setEditing(null);
+                    setCreating(true);
+                    setEditingLesson(null);
+                  }}
+                >
+                  + New programme
+                </button>
+              </div>
+              <div className="admin-course-list">
+                {data.courses.map((c) => (
+                  <button key={c.id} onClick={() => void editCourse(c)}>
+                    <span>
+                      <strong>{c.title}</strong>
+                      <small>
+                        {c.level} · {c.published ? "Published" : "Draft"} ·{" "}
+                        {c.sample ? "Sample" : "Paid"}
+                      </small>
+                    </span>
+                    <span>Edit programme →</span>
+                  </button>
+                ))}
+              </div>
+              {(editing || creating) && (
+                <div className="academy-two-columns admin-editor">
+                  <form
+                    className="academy-form"
+                    key={editing?.id ?? "new"}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const f = new FormData(e.currentTarget);
+                      void run(async () => {
+                        const body = {
+                          title: f.get("title"),
+                          level: f.get("level"),
+                          description: f.get("description"),
+                          image: f.get("image"),
+                          sample: f.has("sample"),
+                          coaching: f.has("coaching"),
+                          published: f.has("published"),
+                          price_id: f.get("price_id") || null,
+                        };
+                        const result = await api<{ id?: string }>(
+                          editing
+                            ? `/admin/courses/${editing.id}`
+                            : "/admin/courses",
+                          editing ? "PUT" : "POST",
+                          body,
+                        );
+                        setCreating(false);
+                        await editCourse({
+                          ...body,
+                          id: editing?.id ?? result.id!,
+                        } as Course);
+                      });
+                    }}
+                  >
+                    <h2>{editing ? "EDIT PROGRAMME" : "NEW PROGRAMME"}</h2>
+                    <label>
+                      Title
+                      <input
+                        name="title"
+                        defaultValue={editing?.title}
+                        required
+                        maxLength={120}
+                      />
+                    </label>
+                    <label>
+                      Level
+                      <select
+                        name="level"
+                        defaultValue={editing?.level ?? blankCourse.level}
+                      >
+                        {["beginner", "intermediate", "advanced"].map((l) => (
+                          <option key={l}>{l}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Description
+                      <textarea
+                        name="description"
+                        defaultValue={editing?.description}
+                        minLength={10}
+                        maxLength={5000}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Cover
+                      <select
+                        name="image"
+                        defaultValue={editing?.image ?? blankCourse.image}
+                      >
+                        <option value="/images/training-parallettes.webp">
+                          Parallel bars
+                        </option>
+                        <option value="/images/training-bars.webp">
+                          Training bars
+                        </option>
+                        <option value="/images/athlete.webp">Handstand</option>
+                      </select>
+                    </label>
+                    <label>
+                      Stripe Price ID
+                      <input
+                        name="price_id"
+                        defaultValue={editing?.price_id ?? ""}
+                        placeholder="Only needed for paid programmes"
+                        pattern="price_[A-Za-z0-9]+"
+                      />
+                    </label>
+                    <label className="academy-checkbox">
+                      <input
+                        name="sample"
+                        type="checkbox"
+                        defaultChecked={editing?.sample ?? true}
+                      />
+                      Sample programme (free enrolment)
+                    </label>
+                    <label className="academy-checkbox">
+                      <input
+                        name="coaching"
+                        type="checkbox"
+                        defaultChecked={editing?.coaching ?? true}
+                      />
+                      Include coaching check-ins
+                    </label>
+                    <label className="academy-checkbox">
+                      <input
+                        name="published"
+                        type="checkbox"
+                        defaultChecked={editing?.published ?? false}
+                      />
+                      Published
+                    </label>
+                    <button disabled={busy} className="academy-button">
+                      Save programme →
+                    </button>
+                  </form>
+                  <section>
+                    <h2>LESSONS</h2>
+                    {editing ? (
+                      <>
+                        <div className="admin-course-list">
+                          {lessons.map((l) => (
+                            <button
+                              key={l.id}
+                              onClick={() => setEditingLesson(l)}
+                            >
+                              <strong>
+                                {l.position + 1}. {l.title}
+                              </strong>
+                              <span>Edit →</span>
+                            </button>
+                          ))}
+                        </div>
+                        <button
+                          className="academy-secondary"
+                          onClick={() =>
+                            setEditingLesson({
+                              id: "",
+                              course_id: editing.id,
+                              title: "",
+                              position: lessons.length,
+                              body: "",
+                              video_id: null,
+                              resource_id: null,
+                              completed: false,
+                            })
+                          }
+                        >
+                          + Add lesson
+                        </button>
+                        {editingLesson && (
+                          <form
+                            className="academy-form"
+                            key={editingLesson.id || "new-lesson"}
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              const f = new FormData(e.currentTarget);
+                              void run(async () => {
+                                await api(
+                                  editingLesson.id
+                                    ? `/admin/lessons/${editingLesson.id}`
+                                    : `/admin/courses/${editing.id}/lessons`,
+                                  editingLesson.id ? "PUT" : "POST",
+                                  {
+                                    title: f.get("title"),
+                                    body: f.get("body"),
+                                    position: Number(f.get("position")),
+                                    video_id: f.get("video_id") || null,
+                                    resource_id: f.get("resource_id") || null,
+                                  },
+                                );
+                                await editCourse(editing);
+                                setEditingLesson(null);
+                              });
+                            }}
+                          >
+                            <h3>LESSON EDITOR</h3>
+                            <label>
+                              Title
+                              <input
+                                name="title"
+                                defaultValue={editingLesson.title}
+                                required
+                                maxLength={120}
+                              />
+                            </label>
+                            <label>
+                              Order (starts at 0)
+                              <input
+                                name="position"
+                                type="number"
+                                min="0"
+                                max="1000"
+                                defaultValue={editingLesson.position}
+                                required
+                              />
+                            </label>
+                            <label>
+                              Lesson notes
+                              <textarea
+                                name="body"
+                                rows={8}
+                                defaultValue={editingLesson.body}
+                                required
+                                maxLength={30000}
+                              />
+                            </label>
+                            <label>
+                              Video
+                              <select
+                                name="video_id"
+                                defaultValue={editingLesson.video_id ?? ""}
+                              >
+                                <option value="">No video</option>
+                                {data.media
+                                  .filter((m) => m.mime.startsWith("video/"))
+                                  .map((m) => (
+                                    <option key={m.id} value={m.id}>
+                                      {m.original_name}
+                                    </option>
+                                  ))}
+                              </select>
+                            </label>
+                            <label>
+                              PDF resource
+                              <select
+                                name="resource_id"
+                                defaultValue={editingLesson.resource_id ?? ""}
+                              >
+                                <option value="">No PDF</option>
+                                {data.media
+                                  .filter((m) => m.mime === "application/pdf")
+                                  .map((m) => (
+                                    <option key={m.id} value={m.id}>
+                                      {m.original_name}
+                                    </option>
+                                  ))}
+                              </select>
+                            </label>
+                            <button disabled={busy} className="academy-button">
+                              Save lesson →
+                            </button>
+                          </form>
+                        )}
+                      </>
+                    ) : (
+                      <p>Save the programme first, then add lessons.</p>
+                    )}
+                  </section>
+                </div>
+              )}
+            </>
+          )}
+          {tab === "Students" && (
+            <>
+              <h2>STUDENTS</h2>
+              <div className="academy-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Email</th>
+                      <th>Programmes</th>
+                      <th>Lessons completed</th>
+                      <th>Workouts</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.students.map((s) => (
+                      <tr key={s.id}>
+                        <th>{s.name}</th>
+                        <td>
+                          {s.email}
+                          {!s.verified && " · unverified"}
+                        </td>
+                        <td>{s.courses}</td>
+                        <td>{s.completed}</td>
+                        <td>{s.workouts}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {!data.students.length && <p>No students have registered yet.</p>}
+              <form
+                className="academy-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const f = new FormData(e.currentTarget);
+                  void run(async () => {
+                    await api("/admin/enrolments", "PATCH", {
+                      userId: f.get("userId"),
+                      courseId: f.get("courseId"),
+                      active: f.get("active") === "true",
+                    });
+                  });
+                }}
+              >
+                <h3>MANAGE EXISTING ACCESS</h3>
+                <label>
+                  Student
+                  <select name="userId" required>
+                    {data.students.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} — {s.email}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Programme
+                  <select name="courseId">
+                    {data.courses.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Access
+                  <select name="active">
+                    <option value="false">Suspend existing enrolment</option>
+                    <option value="true">Resume existing enrolment</option>
+                  </select>
+                </label>
+                <button
+                  disabled={busy || !data.students.length}
+                  className="academy-button"
+                >
+                  Update access →
+                </button>
+              </form>
+            </>
+          )}
+          {tab === "Check-ins" && (
+            <section className="academy-history">
+              <h2>STUDENT CHECK-INS</h2>
+              {data.checkins.length ? (
+                data.checkins.map((c) => (
+                  <article key={c.id}>
+                    <h3>{c.name}</h3>
+                    <time>Week of {displayDate(c.week)}</time>
+                    <p className="preserve-lines">{c.message}</p>
+                    <form
+                      className="academy-form"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const f = new FormData(e.currentTarget);
+                        void run(async () => {
+                          await api(`/admin/checkins/${c.id}`, "PUT", {
+                            feedback: f.get("feedback"),
+                          });
+                        });
+                      }}
+                    >
+                      <label>
+                        Your feedback
+                        <textarea
+                          name="feedback"
+                          defaultValue={c.feedback}
+                          required
+                          maxLength={5000}
+                        />
+                      </label>
+                      <button disabled={busy} className="academy-button">
+                        Save feedback →
+                      </button>
+                    </form>
+                  </article>
+                ))
+              ) : (
+                <p>No check-ins to review yet.</p>
+              )}
+            </section>
+          )}
+          {tab === "Purchases" && (
+            <>
+              <h2>PURCHASES</h2>
+              <p>
+                Payments are confirmed by Stripe webhooks. Refunds and disputes
+                are managed in Stripe and reflected here.
+              </p>
+              <div className="academy-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Student</th>
+                      <th>Programme</th>
+                      <th>Amount</th>
+                      <th>Status</th>
+                      <th>Date</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.orders.map((o) => (
+                      <tr key={o.id}>
+                        <td>{o.name}</td>
+                        <td>{o.title}</td>
+                        <td>
+                          {o.amount === null
+                            ? "Pending"
+                            : new Intl.NumberFormat("en-GB", {
+                                style: "currency",
+                                currency: o.currency ?? "GBP",
+                              }).format(o.amount / 100)}
+                        </td>
+                        <td>{o.status}</td>
+                        <td>{displayDate(o.created_at)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {!data.orders.length && (
+                <p>No purchases yet. Sample enrolments are not purchases.</p>
+              )}
+            </>
+          )}
+          {tab === "Media" && (
+            <>
+              <form
+                className="academy-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const form = e.currentTarget;
+                  void run(async () => {
+                    await api("/admin/media", "POST", new FormData(form));
+                    form.reset();
+                  });
+                }}
+              >
+                <h2>PRIVATE MEDIA LIBRARY</h2>
+                <p>
+                  Upload an MP4, WebM or PDF, then attach it in the lesson
+                  editor. Files require an active enrolment to access.
+                </p>
+                <label>
+                  Video or PDF
+                  <input
+                    type="file"
+                    name="file"
+                    accept="video/mp4,video/webm,application/pdf"
+                    required
+                  />
+                </label>
+                <p className="academy-help">
+                  Maximum 500 MB per file. Only upload content you have
+                  permission to publish.
+                </p>
+                <button disabled={busy} className="academy-button">
+                  {busy ? "Uploading…" : "Upload file →"}
+                </button>
+              </form>
+              <div className="academy-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>File</th>
+                      <th>Type</th>
+                      <th>Size</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.media.map((m) => (
+                      <tr key={m.id}>
+                        <th>{m.original_name}</th>
+                        <td>{m.mime}</td>
+                        <td>{(Number(m.size) / 1024 / 1024).toFixed(1)} MB</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </>
+  );
+}

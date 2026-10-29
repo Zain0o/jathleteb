@@ -1,6 +1,8 @@
 # JATHLETEB
 
-A calisthenics athlete and coaching website for Josh, built with React, TypeScript, Vite and Motion. The site uses original photos and six verified programme destinations from [Josh's Linktree](https://linktr.ee/jathleteb).
+A calisthenics website and original course-platform preview for Josh, built with React, TypeScript, Vite and Motion. Original photos and published programme context come from [Josh's Linktree](https://linktr.ee/jathleteb).
+
+**`feature-course-branch`:** see [Course platform setup and boundaries](docs/COURSE_PLATFORM.md). `/learn/demo` is an interactive sample workspace; `/learn` uses the persistent local API. Production still runs the separate `main` release. No real Stripe account or final teaching content has been connected.
 
 Live website: https://jathleteb-site.vercel.app/  
 Private repository: https://github.com/Zain0o/jathleteb  
@@ -11,6 +13,8 @@ Vercel project: `jathleteb-site`. Pushes to `main` deploy through the connected 
 ```sh
 npm ci
 npm run dev
+# In a second terminal, for persistent learning/account flows:
+npm run dev:api
 ```
 
 ## Validate and build
@@ -18,11 +22,12 @@ npm run dev
 ```sh
 npm run check
 npm run verify:content
+npm run test:platform
 npm run build
 npm run preview
 ```
 
-Node 24 is used on Vercel. `dist/` is the static deployment output. No runtime secrets or API keys are required.
+Node 24 is used on Vercel. `dist/` is the static deployment output. The static preview requires no secrets; the full hosted account/payment platform requires the separately configured backend described in `docs/COURSE_PLATFORM.md`.
 
 The build pre-renders the homepage and a branded `404.html`, then hydrates the interactive controls. Vercel serves the latter for unknown URLs with HTTP 404. Hero images have responsive AVIF variants. The eight-photo React Bits FlexCarousel loads near the training section and falls back to a native gallery for reduced motion or unavailable WebGL. Its attribution and license are retained beside the component source.
 
@@ -42,7 +47,7 @@ For private-repository deployments, GitHub must attribute the commit author to t
 - Asset source information and biography evidence: `docs/RESEARCH.md` and `research/linktree.json`.
 - Skill selection and the design specification: `docs/SKILLS.md`, `docs/DESIGN.md`.
 
-Purchases open the existing Thinkific/Sellfy stores. The level finder maps current clean reps to the published coaching thresholds; PDF requirements are displayed separately. It stores no training data. The site uses a dark-only design and does not store preferences. There are no analytics trackers or embedded social widgets.
+This branch routes programme actions into the JATHLETEB learning preview. Published prices and programme details remain reference content; sample lessons are not Josh's final paid instruction. The level finder maps clean reps to published coaching thresholds and stores nothing. The learning API stores only records the signed-in student submits. The site uses a dark-only design, no analytics trackers and no social embeds.
 
 ## Local archive
 

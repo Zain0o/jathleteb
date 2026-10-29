@@ -1,0 +1,408 @@
+import { useState } from "react";
+import type { Checkin, Exercise, Skill, Workout } from "./types";
+import { today, displayDate } from "./types";
+export function Workouts({
+  workouts,
+  onSave,
+  onDelete,
+  busy,
+}: {
+  workouts: Workout[];
+  onSave: (b: unknown) => Promise<boolean>;
+  onDelete: (id: string) => void;
+  busy: boolean;
+}) {
+  const [exercises, setExercises] = useState<Exercise[]>([
+    { name: "", sets: 3, reps: 8 },
+  ]);
+  return (
+    <>
+      <div className="academy-heading">
+        <h1>
+          DO THE WORK<span>.</span>
+        </h1>
+        <p>Record your sessions. Build your consistency.</p>
+      </div>
+      <div className="academy-two-columns">
+        <form
+          className="academy-form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            const f = new FormData(form);
+            if (
+              await onSave({
+                title: f.get("title"),
+                day: f.get("day"),
+                notes: f.get("notes"),
+                exercises,
+              })
+            ) {
+              form.reset();
+              setExercises([{ name: "", sets: 3, reps: 8 }]);
+            }
+          }}
+        >
+          <h2>LOG A WORKOUT</h2>
+          <label>
+            Session name
+            <input
+              name="title"
+              required
+              maxLength={120}
+              placeholder="e.g. Upper body session"
+            />
+          </label>
+          <label>
+            Date
+            <input type="date" name="day" defaultValue={today()} required />
+          </label>
+          <fieldset>
+            <legend>Exercises</legend>
+            {exercises.map((exercise, i) => (
+              <div className="exercise-inputs" key={i}>
+                <label>
+                  Exercise {i + 1}
+                  <input
+                    required
+                    maxLength={100}
+                    value={exercise.name}
+                    onChange={(e) =>
+                      setExercises(
+                        exercises.map((x, j) =>
+                          i === j ? { ...x, name: e.target.value } : x,
+                        ),
+                      )
+                    }
+                  />
+                </label>
+                <label>
+                  Sets
+                  <input
+                    type="number"
+                    min="1"
+                    max="100"
+                    required
+                    value={exercise.sets}
+                    onChange={(e) =>
+                      setExercises(
+                        exercises.map((x, j) =>
+                          i === j ? { ...x, sets: Number(e.target.value) } : x,
+                        ),
+                      )
+                    }
+                  />
+                </label>
+                <label>
+                  Reps
+                  <input
+                    type="number"
+                    min="0"
+                    max="1000"
+                    required
+                    value={exercise.reps}
+                    onChange={(e) =>
+                      setExercises(
+                        exercises.map((x, j) =>
+                          i === j ? { ...x, reps: Number(e.target.value) } : x,
+                        ),
+                      )
+                    }
+                  />
+                </label>
+                {exercises.length > 1 && (
+                  <button
+                    type="button"
+                    aria-label={`Remove exercise ${i + 1}`}
+                    onClick={() =>
+                      setExercises(exercises.filter((_, j) => i !== j))
+                    }
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            ))}
+          </fieldset>
+          <button
+            type="button"
+            className="academy-quiet"
+            disabled={exercises.length >= 30}
+            onClick={() =>
+              setExercises([...exercises, { name: "", sets: 3, reps: 8 }])
+            }
+          >
+            + Add exercise
+          </button>
+          <label>
+            Session notes
+            <textarea
+              name="notes"
+              maxLength={2000}
+              placeholder="How did the session feel?"
+            />
+          </label>
+          <button disabled={busy} className="academy-button">
+            Save workout →
+          </button>
+        </form>
+        <section className="academy-history">
+          <h2>YOUR SESSIONS</h2>
+          {workouts.length ? (
+            workouts.map((w) => (
+              <article key={w.id}>
+                <div className="academy-row">
+                  <h3>{w.title}</h3>
+                  <button
+                    className="academy-quiet"
+                    disabled={busy}
+                    onClick={() => onDelete(w.id)}
+                    aria-label={`Delete ${w.title}`}
+                  >
+                    Delete
+                  </button>
+                </div>
+                <time>{displayDate(w.day)}</time>
+                <ul>
+                  {w.exercises.map((x, i) => (
+                    <li key={i}>
+                      <span>{x.name}</span>
+                      <strong>
+                        {x.sets} × {x.reps}
+                      </strong>
+                    </li>
+                  ))}
+                </ul>
+                {w.notes && <p>{w.notes}</p>}
+              </article>
+            ))
+          ) : (
+            <div className="academy-empty">
+              <p>No sessions yet. Your first workout is the starting point.</p>
+            </div>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+export function Progress({
+  skills,
+  workouts,
+  completed,
+  total,
+  onSave,
+  busy,
+}: {
+  skills: Skill[];
+  workouts: Workout[];
+  completed: number;
+  total: number;
+  onSave: (b: unknown) => Promise<boolean>;
+  busy: boolean;
+}) {
+  return (
+    <>
+      <div className="academy-heading">
+        <h1>
+          PROGRESS IS PERSONAL<span>.</span>
+        </h1>
+        <p>Track what you do. See how far you have come.</p>
+      </div>
+      <div className="progress-summary">
+        <div>
+          <strong>{workouts.length}</strong>
+          <span>workouts recorded</span>
+        </div>
+        <div>
+          <strong>
+            {completed} / {total}
+          </strong>
+          <span>lessons completed</span>
+        </div>
+        <div>
+          <strong>{skills.length}</strong>
+          <span>skill records</span>
+        </div>
+      </div>
+      <div className="academy-two-columns">
+        <form
+          className="academy-form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const form = e.currentTarget,
+              f = new FormData(form);
+            if (
+              await onSave({
+                name: f.get("name"),
+                value: Number(f.get("value")),
+                unit: f.get("unit"),
+                day: f.get("day"),
+              })
+            )
+              form.reset();
+          }}
+        >
+          <h2>RECORD A SKILL</h2>
+          <label>
+            Skill
+            <input
+              name="name"
+              maxLength={80}
+              placeholder="e.g. Pull-ups or handstand hold"
+              required
+            />
+          </label>
+          <div className="academy-form-row">
+            <label>
+              Result
+              <input
+                name="value"
+                type="number"
+                min="0"
+                max="100000"
+                step="0.1"
+                required
+              />
+            </label>
+            <label>
+              Unit
+              <select name="unit">
+                <option value="reps">Repetitions</option>
+                <option value="seconds">Seconds</option>
+                <option value="kg">Kilograms</option>
+              </select>
+            </label>
+          </div>
+          <label>
+            Date
+            <input name="day" type="date" defaultValue={today()} required />
+          </label>
+          <button className="academy-button" disabled={busy}>
+            Save skill record →
+          </button>
+          <p className="academy-help">
+            Records are self-reported. Compare the same skill, unit and
+            technique over time.
+          </p>
+        </form>
+        <section className="academy-history">
+          <h2>YOUR SKILL HISTORY</h2>
+          {skills.length ? (
+            skills.map((s) => (
+              <article key={s.id}>
+                <div className="academy-row">
+                  <h3>{s.name}</h3>
+                  <strong className="skill-value">
+                    {s.value} {s.unit}
+                  </strong>
+                </div>
+                <time>{displayDate(s.day)}</time>
+              </article>
+            ))
+          ) : (
+            <div className="academy-empty">
+              <p>Add your starting point. Your records will appear here.</p>
+            </div>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+export function Checkins({
+  checkins,
+  onSend,
+  busy,
+  demo,
+}: {
+  checkins: Checkin[];
+  onSend: (b: unknown) => Promise<boolean>;
+  busy: boolean;
+  demo: boolean;
+}) {
+  const week = new Date();
+  week.setDate(week.getDate() - ((week.getDay() + 6) % 7));
+  return (
+    <>
+      <div className="academy-heading">
+        <h1>
+          KEEP THE CONVERSATION GOING<span>.</span>
+        </h1>
+        <p>Your week. Your wins. Your next step.</p>
+      </div>
+      <div className="academy-two-columns">
+        <form
+          className="academy-form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const form = e.currentTarget,
+              f = new FormData(form);
+            if (
+              await onSend({ week: f.get("week"), message: f.get("message") })
+            )
+              form.reset();
+          }}
+        >
+          <h2>WEEKLY CHECK-IN</h2>
+          <p>
+            {demo
+              ? "Sample only: these messages are not sent to Josh."
+              : "Available with an active programme that includes coaching. Josh can respond in the coach studio."}
+          </p>
+          <label>
+            Week starting
+            <input
+              type="date"
+              name="week"
+              defaultValue={week.toLocaleDateString("en-CA")}
+              required
+            />
+          </label>
+          <label>
+            Your update
+            <textarea
+              name="message"
+              required
+              minLength={10}
+              maxLength={5000}
+              placeholder="What went well? What felt difficult? What would you like help with?"
+            />
+          </label>
+          <p className="academy-help">
+            Share training feedback only. Avoid sending medical details or other
+            sensitive personal information.
+          </p>
+          <button className="academy-button" disabled={busy}>
+            {demo ? "Save sample check-in" : "Send check-in"} →
+          </button>
+        </form>
+        <section className="academy-history">
+          <h2>YOUR CONVERSATIONS</h2>
+          {checkins.length ? (
+            checkins.map((c) => (
+              <article key={c.id}>
+                <time>Week of {displayDate(c.week)}</time>
+                <h3>Your update</h3>
+                <p className="preserve-lines">{c.message}</p>
+                <div className="coach-response">
+                  <h3>
+                    {c.feedback ? "Josh’s feedback" : "Awaiting feedback"}
+                  </h3>
+                  <p className="preserve-lines">
+                    {c.feedback ||
+                      "Your update is ready for the coach to review."}
+                  </p>
+                </div>
+              </article>
+            ))
+          ) : (
+            <div className="academy-empty">
+              <p>Your check-ins and coach feedback will appear here.</p>
+            </div>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}

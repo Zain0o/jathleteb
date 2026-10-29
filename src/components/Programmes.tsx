@@ -195,14 +195,8 @@ export function Programmes() {
               <span>Starting point</span>
               <p>{p.entry}</p>
             </div>
-            <a
-              className="button button-primary"
-              href={p.coaching}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Explore {level} coaching <ArrowUpRightIcon size={22} />
-              <span className="sr-only"> (opens Thinkific in a new tab)</span>
+            <a className="button button-primary" href="/learn/courses">
+              Preview {level} course <ArrowUpRightIcon size={22} />
             </a>
           </article>
           <article className="offer offer-pdf">
@@ -228,14 +222,8 @@ export function Programmes() {
               <span>Starting point</span>
               <p>{p.pdfEntry}</p>
             </div>
-            <a
-              className="button button-outline"
-              href={p.pdf}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Get {level} PDF <ArrowUpRightIcon size={22} />
-              <span className="sr-only"> (opens Sellfy in a new tab)</span>
+            <a className="button button-outline" href="/learn/courses">
+              Preview learning platform <ArrowUpRightIcon size={22} />
             </a>
           </article>
         </div>
@@ -245,7 +233,9 @@ export function Programmes() {
         <LevelFinder onChoose={setLevel} />
       </div>
       <p className="small-print price-note">
-        Prices in GBP. Check the current price and full details at checkout.
+        Platform preview: the published programme details above are for
+        reference. Sample courses are free to explore. Final content and direct
+        checkout will be connected before launch.
       </p>
     </section>
   );

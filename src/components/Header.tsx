@@ -105,11 +105,8 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
           ))}
         </nav>
         <div className="header-actions">
-          <a
-            href={`${base}#programmes`}
-            className="button button-outline header-cta"
-          >
-            Train with Josh <ArrowUpRightIcon size={17} />
+          <a href="/learn" className="button button-outline header-cta">
+            My training <ArrowUpRightIcon size={17} />
           </a>
           <button
             ref={menuTrigger}
@@ -214,11 +211,11 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
           <span className="menu-stamp">J.</span>
         </div>
         <a
-          href={`${base}#programmes`}
+          href="/learn"
           className="button button-primary"
           onClick={() => close(false)}
         >
-          Train with Josh <ArrowUpRightIcon />
+          My training <ArrowUpRightIcon />
         </a>
         <p className="menu-meta">Calisthenics coaching with Josh.</p>
       </dialog>

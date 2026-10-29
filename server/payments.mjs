@@ -1,0 +1,209 @@
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { fail } from "./security.mjs";
+
+export async function paymentRoutes(app, { db, config, stripe }) {
+  app.post(
+    "/api/checkout",
+    { preHandler: app.requireUser },
+    async (request) => {
+      if (!stripe || !config.stripeWebhookSecret)
+        fail(
+          503,
+          "Stripe test payments are not connected yet. No payment has been taken.",
+        );
+      if (!request.user.verified)
+        fail(403, "Verify your email before purchasing.");
+      const { courseId } = z
+        .object({ courseId: z.string().max(100) })
+        .parse(request.body);
+      const course = (
+        await db.query(
+          "SELECT * FROM courses WHERE id=$1 AND published AND NOT sample",
+          [courseId],
+        )
+      ).rows[0];
+      if (!course?.price_id)
+        fail(409, "This programme is not available for purchase yet.");
+      if (
+        (
+          await db.query(
+            "SELECT 1 FROM enrolments WHERE user_id=$1 AND course_id=$2 AND active",
+            [request.user.id, courseId],
+          )
+        ).rows[0]
+      )
+        fail(409, "You already have access to this programme.");
+      const pending = (
+        await db.query(
+          "SELECT session_id FROM orders WHERE user_id=$1 AND course_id=$2 AND status='pending'",
+          [request.user.id, courseId],
+        )
+      ).rows[0];
+      if (pending?.session_id) {
+        const previous = await stripe.checkout.sessions.retrieve(
+          pending.session_id,
+        );
+        if (previous.status === "open" && previous.url)
+          return { url: previous.url };
+        if (previous.status === "expired")
+          await db.query(
+            "UPDATE orders SET status='failed' WHERE session_id=$1 AND status='pending'",
+            [pending.session_id],
+          );
+        else
+          fail(
+            409,
+            "Your payment is still being confirmed. Please check your account shortly.",
+          );
+      }
+      const id = randomUUID();
+      await db.query(
+        "INSERT INTO orders(id,user_id,course_id,status) VALUES($1,$2,$3,'pending')",
+        [id, request.user.id, courseId],
+      );
+      try {
+        const session = await stripe.checkout.sessions.create(
+          {
+            mode: "payment",
+            customer_email: request.user.email,
+            line_items: [{ price: course.price_id, quantity: 1 }],
+            client_reference_id: id,
+            metadata: { orderId: id },
+            success_url: `${config.origin}/learn/account?checkout=success`,
+            cancel_url: `${config.origin}/learn/courses?checkout=cancelled`,
+          },
+          { idempotencyKey: id },
+        );
+        await db.query("UPDATE orders SET session_id=$1 WHERE id=$2", [
+          session.id,
+          id,
+        ]);
+        return { url: session.url };
+      } catch (error) {
+        await db.query("UPDATE orders SET status='failed' WHERE id=$1", [id]);
+        throw error;
+      }
+    },
+  );
+  app.post(
+    "/api/stripe/webhook",
+    { config: { rateLimit: { max: 1000, timeWindow: "1 minute" } } },
+    async (request) => {
+      if (!stripe || !config.stripeWebhookSecret)
+        fail(503, "Payments are not configured.");
+      let event;
+      try {
+        event = stripe.webhooks.constructEvent(
+          request.rawBody,
+          request.headers["stripe-signature"],
+          config.stripeWebhookSecret,
+        );
+      } catch {
+        fail(400, "Invalid webhook signature.");
+      }
+      await db.transaction(async (tx) => {
+        const inserted = await tx.query(
+          "INSERT INTO stripe_events(id) VALUES($1) ON CONFLICT DO NOTHING RETURNING id",
+          [event.id],
+        );
+        if (!inserted.rows[0]) return;
+        const object = event.data.object;
+        if (
+          [
+            "checkout.session.completed",
+            "checkout.session.async_payment_succeeded",
+          ].includes(event.type) &&
+          object.payment_status === "paid"
+        ) {
+          if (!object.metadata?.orderId) return;
+          const paymentIntent =
+            typeof object.payment_intent === "string"
+              ? object.payment_intent
+              : object.payment_intent?.id;
+          if (!paymentIntent) fail(400, "The payment reference is missing.");
+          // Lock payment state before order state in both handlers. Refund and
+          // fulfilment events may arrive in either order or concurrently.
+          await tx.query(
+            "INSERT INTO stripe_payment_states(payment_intent,status) VALUES($1,'paid') ON CONFLICT DO NOTHING",
+            [paymentIntent],
+          );
+          const paymentState = (
+            await tx.query(
+              "SELECT status FROM stripe_payment_states WHERE payment_intent=$1 FOR UPDATE",
+              [paymentIntent],
+            )
+          ).rows[0];
+          const order = (
+            await tx.query(
+              "SELECT * FROM orders WHERE id=$1 AND session_id=$2 FOR UPDATE",
+              [object.metadata?.orderId ?? "", object.id],
+            )
+          ).rows[0];
+          if (!order)
+            fail(409, "The matching order is not ready. Retry this event.");
+          // A late checkout replay must not reactivate a refunded/disputed order.
+          if (order.status !== "pending") return;
+          const revoked = paymentState.status !== "paid";
+          await tx.query(
+            "UPDATE orders SET status=$5,amount=$1,currency=$2,payment_intent=$3 WHERE id=$4",
+            [
+              object.amount_total,
+              object.currency,
+              typeof object.payment_intent === "string"
+                ? object.payment_intent
+                : object.payment_intent?.id,
+              order.id,
+              paymentState.status,
+            ],
+          );
+          if (revoked) return;
+          await tx.query(
+            "INSERT INTO enrolments(user_id,course_id,source,session_id) VALUES($1,$2,'stripe',$3) ON CONFLICT(user_id,course_id) DO UPDATE SET active=true,source='stripe',session_id=EXCLUDED.session_id",
+            [order.user_id, order.course_id, object.id],
+          );
+        }
+        if (
+          event.type === "checkout.session.async_payment_failed" ||
+          event.type === "checkout.session.expired"
+        )
+          await tx.query(
+            "UPDATE orders SET status='failed' WHERE session_id=$1 AND status='pending'",
+            [object.id],
+          );
+        if (
+          (event.type === "charge.refunded" && object.refunded) ||
+          event.type === "charge.dispute.created"
+        ) {
+          const intent =
+            typeof object.payment_intent === "string"
+              ? object.payment_intent
+              : object.payment_intent?.id;
+          if (!intent) fail(400, "The payment reference is missing.");
+          await tx.query(
+            "INSERT INTO stripe_payment_states(payment_intent,status) VALUES($1,$2) ON CONFLICT(payment_intent) DO UPDATE SET status=EXCLUDED.status",
+            [
+              intent,
+              event.type === "charge.refunded" ? "refunded" : "disputed",
+            ],
+          );
+          const order = (
+            await tx.query(
+              "UPDATE orders SET status=$1 WHERE payment_intent=$2 RETURNING *",
+              [
+                event.type === "charge.refunded" ? "refunded" : "disputed",
+                intent,
+              ],
+            )
+          ).rows[0];
+          if (order)
+            await tx.query(
+              "UPDATE enrolments SET active=false WHERE user_id=$1 AND course_id=$2 AND session_id=$3",
+              [order.user_id, order.course_id, order.session_id],
+            );
+        }
+      });
+      return { received: true };
+    },
+  );
+}

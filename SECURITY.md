@@ -1,6 +1,14 @@
 # Security and deployment boundaries
 
-This is a public static website. Vercel serves generated HTML, JavaScript, CSS, fonts and optimized photographs. There are no application APIs, accounts, session cookies, uploads, database connections or payment handlers. Thinkific and Sellfy handle checkout on their own sites.
+The live `main` release remains a static website. **This feature branch introduces a new account, learning, upload and payment backend and is not certified by the earlier static-site audit.** Vercel branch previews serve only static assets and a clearly labelled sample workspace. Persistent account flows require the separate Node API described in [the platform setup guide](docs/COURSE_PLATFORM.md).
+
+## Course platform boundaries
+
+The Node API uses opaque, hashed, seven-day database sessions in HttpOnly/SameSite cookies (Secure and `__Host-` prefixed in production); exact Origin plus per-session CSRF validation protects mutations. Scrypt hashes passwords. Single-use, expiring verification/reset tokens are hashed; password reset revokes sessions. PostgreSQL is accessible only to the server. Enrolments, student ownership, coach roles and private media access are checked server-side. SQL values are parameterised and payloads validated. Auth and API routes are rate limited; only explicitly configured proxy CIDRs are trusted. Coach mutations record actor/method/route without private bodies.
+
+Stripe Checkout uses a server-stored Price ID, not a browser-supplied price. Only verified signed payment events grant access; event handling and enrolment changes are transactional and idempotent. Samples have a separate free-enrolment path. Full refunds and disputes revoke access. Live keys require an explicit opt-in and no provider connection has been verified yet. Uploaded PDFs are attachments; video files stream through authenticated, enrolment-checked routes. Private media never enters `dist`.
+
+Local PGlite data and media are ignored by Git, Vercel and Docker build context. Do not use ephemeral serverless disks for accounts or uploaded lessons. Production startup requires PostgreSQL, HTTPS origin and email configuration. Sample/demo UI state confers no server permissions. Before public account rollout, verify deployed provider services, backups/restore, operational monitoring, privacy/retention and business policies, coach access/MFA and abuse controls. Horizontal scaling additionally requires distributed limits and shared object storage. These remain launch gates. The API introduces resource-exhaustion paths beyond the static site; application rate limits do not replace ingress controls or capacity validation.
 
 ## Browser protection
 
@@ -22,7 +30,7 @@ This does not anonymize the photographs: recognizable people and places can stil
 
 The firewall configuration and attack-status APIs returned `404 / Seawall Config not found` during the audit. The dashboard required sign-in. No custom WAF, managed-bot setting, bypass list or live attack status was confirmed, and no firewall rules were changed. The owner should review [this project's firewall](https://vercel.com/zainalshammari0o-7829s-projects/jathleteb-site/firewall), bot settings and usage alerts before claiming those controls are enabled. Do not add blanket country blocks or aggressive shared-IP limits without evidence of abuse.
 
-If APIs, forms, login, file uploads or server functions are introduced later, add server-side validation, authorization and endpoint-specific abuse controls before deployment. For an active attack, review firewall traffic and use Vercel's documented incident response controls; avoid disabling platform mitigations.
+The feature-branch API adds validation, authorisation and endpoint rate limits, but its ingress and capacity controls still need verification on the chosen backend host. For an active attack, review firewall traffic and use the hosting provider's documented incident response controls; avoid disabling platform mitigations.
 
 ## Maintenance and verification
 

@@ -1,0 +1,235 @@
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { fail } from "./security.mjs";
+const date = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine(
+    (value) =>
+      !isNaN(Date.parse(value)) &&
+      value === new Date(value).toISOString().slice(0, 10),
+    "Use a valid date.",
+  );
+export async function learningRoutes(app, { db }) {
+  async function courseAccess(request, id) {
+    if (request.user?.role === "coach") return;
+    if (!request.user) fail(401, "Please sign in to open your course.");
+    const row = (
+      await db.query(
+        "SELECT e.course_id FROM enrolments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=$1 AND e.course_id=$2 AND e.active AND c.published",
+        [request.user.id, id],
+      )
+    ).rows[0];
+    if (!row) fail(403, "An active enrolment is required.");
+  }
+  app.decorate("courseAccess", courseAccess);
+  app.get("/api/courses", async (request) => {
+    const rows = (
+      await db.query(
+        "SELECT c.id,c.title,c.level,c.description,c.image,c.sample,c.coaching,(SELECT count(*)::int FROM lessons l WHERE l.course_id=c.id) AS lesson_count,EXISTS(SELECT 1 FROM enrolments e WHERE e.course_id=c.id AND e.user_id=$1 AND e.active) AS enrolled FROM courses c WHERE published ORDER BY CASE level WHEN 'beginner' THEN 0 WHEN 'intermediate' THEN 1 ELSE 2 END",
+        [request.user?.id ?? null],
+      )
+    ).rows;
+    return { courses: rows };
+  });
+  app.post(
+    "/api/courses/:id/enrol",
+    { preHandler: app.requireUser },
+    async (request) => {
+      const course = (
+        await db.query(
+          "SELECT * FROM courses WHERE id=$1 AND published AND sample",
+          [request.params.id],
+        )
+      ).rows[0];
+      if (!course)
+        fail(403, "Only sample courses can be joined without payment.");
+      await db.query(
+        "INSERT INTO enrolments(user_id,course_id,source) VALUES($1,$2,'sample') ON CONFLICT(user_id,course_id) DO UPDATE SET active=true",
+        [request.user.id, course.id],
+      );
+      return { ok: true };
+    },
+  );
+  app.get(
+    "/api/courses/:id",
+    { preHandler: app.requireUser },
+    async (request) => {
+      await courseAccess(request, request.params.id);
+      const course = (
+        await db.query(
+          "SELECT id,title,level,description,image,sample FROM courses WHERE id=$1",
+          [request.params.id],
+        )
+      ).rows[0];
+      if (!course) fail(404, "Course not found.");
+      const lessons = (
+        await db.query(
+          "SELECT l.*,EXISTS(SELECT 1 FROM lesson_progress p WHERE p.lesson_id=l.id AND p.user_id=$2) AS completed FROM lessons l WHERE course_id=$1 ORDER BY position",
+          [course.id, request.user.id],
+        )
+      ).rows;
+      return { course, lessons };
+    },
+  );
+  app.put(
+    "/api/lessons/:id/progress",
+    { preHandler: app.requireUser },
+    async (request) => {
+      const { completed } = z
+        .object({ completed: z.boolean() })
+        .parse(request.body);
+      const lesson = (
+        await db.query("SELECT course_id FROM lessons WHERE id=$1", [
+          request.params.id,
+        ])
+      ).rows[0];
+      if (!lesson) fail(404, "Lesson not found.");
+      await courseAccess(request, lesson.course_id);
+      if (completed)
+        await db.query(
+          "INSERT INTO lesson_progress(user_id,lesson_id) VALUES($1,$2) ON CONFLICT DO NOTHING",
+          [request.user.id, request.params.id],
+        );
+      else
+        await db.query(
+          "DELETE FROM lesson_progress WHERE user_id=$1 AND lesson_id=$2",
+          [request.user.id, request.params.id],
+        );
+      return { ok: true };
+    },
+  );
+  app.get(
+    "/api/dashboard",
+    { preHandler: app.requireUser },
+    async (request) => {
+      const id = request.user.id;
+      const [courses, workouts, skills, checkins, orders] = await Promise.all([
+        db.query(
+          "SELECT c.id,c.title,c.image,c.level,c.sample,COALESCE((SELECT json_agg(json_build_object('id',l.id,'title',l.title) ORDER BY l.position) FROM lessons l WHERE l.course_id=c.id),'[]') AS outline,(SELECT count(*)::int FROM lessons l WHERE l.course_id=c.id) AS total,(SELECT count(*)::int FROM lesson_progress p JOIN lessons l ON l.id=p.lesson_id WHERE l.course_id=c.id AND p.user_id=$1) AS completed FROM enrolments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=$1 AND e.active AND c.published ORDER BY e.created_at",
+          [id],
+        ),
+        db.query(
+          "SELECT * FROM workouts WHERE user_id=$1 ORDER BY day DESC,created_at DESC LIMIT 200",
+          [id],
+        ),
+        db.query(
+          "SELECT * FROM skills WHERE user_id=$1 ORDER BY day DESC LIMIT 200",
+          [id],
+        ),
+        db.query(
+          "SELECT * FROM checkins WHERE user_id=$1 ORDER BY week DESC LIMIT 100",
+          [id],
+        ),
+        db.query(
+          "SELECT id,course_id,amount,currency,status,created_at FROM orders WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100",
+          [id],
+        ),
+      ]);
+      return {
+        courses: courses.rows,
+        workouts: workouts.rows,
+        skills: skills.rows,
+        checkins: checkins.rows,
+        orders: orders.rows,
+      };
+    },
+  );
+  const workoutSchema = z.object({
+    title: z.string().trim().min(1).max(120),
+    day: date,
+    notes: z.string().trim().max(2000).default(""),
+    exercises: z
+      .array(
+        z.object({
+          name: z.string().trim().min(1).max(100),
+          sets: z.number().int().min(1).max(100),
+          reps: z.number().int().min(0).max(1000),
+        }),
+      )
+      .min(1)
+      .max(30),
+  });
+  app.post(
+    "/api/workouts",
+    { preHandler: app.requireUser },
+    async (request) => {
+      const b = workoutSchema.parse(request.body);
+      const id = randomUUID();
+      await db.query(
+        "INSERT INTO workouts(id,user_id,title,day,exercises,notes) VALUES($1,$2,$3,$4,$5,$6)",
+        [
+          id,
+          request.user.id,
+          b.title,
+          b.day,
+          JSON.stringify(b.exercises),
+          b.notes,
+        ],
+      );
+      return { id };
+    },
+  );
+  app.delete(
+    "/api/workouts/:id",
+    { preHandler: app.requireUser },
+    async (request) => {
+      await db.query("DELETE FROM workouts WHERE id=$1 AND user_id=$2", [
+        request.params.id,
+        request.user.id,
+      ]);
+      return { ok: true };
+    },
+  );
+  app.post("/api/skills", { preHandler: app.requireUser }, async (request) => {
+    const b = z
+      .object({
+        name: z.string().trim().min(1).max(80),
+        value: z.number().min(0).max(100000),
+        unit: z.enum(["reps", "seconds", "kg"]),
+        day: date,
+      })
+      .parse(request.body);
+    const id = randomUUID();
+    await db.query(
+      "INSERT INTO skills(id,user_id,name,value,unit,day) VALUES($1,$2,$3,$4,$5,$6)",
+      [id, request.user.id, b.name, b.value, b.unit, b.day],
+    );
+    return { id };
+  });
+  app.post(
+    "/api/checkins",
+    { preHandler: app.requireUser },
+    async (request) => {
+      const b = z
+        .object({ week: date, message: z.string().trim().min(10).max(5000) })
+        .parse(request.body);
+      const access = (
+        await db.query(
+          "SELECT 1 FROM enrolments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=$1 AND e.active AND c.published AND c.coaching",
+          [request.user.id],
+        )
+      ).rows[0];
+      if (!access)
+        fail(403, "Join a programme with coaching before sending a check-in.");
+      const week = new Date(b.week);
+      week.setUTCDate(week.getUTCDate() - ((week.getUTCDay() + 6) % 7));
+      try {
+        await db.query(
+          "INSERT INTO checkins(id,user_id,week,message) VALUES($1,$2,$3,$4)",
+          [
+            randomUUID(),
+            request.user.id,
+            week.toISOString().slice(0, 10),
+            b.message,
+          ],
+        );
+      } catch (error) {
+        if (error.code === "23505")
+          fail(409, "You have already submitted a check-in for that week.");
+        throw error;
+      }
+      return { ok: true };
+    },
+  );
+}

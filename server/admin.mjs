@@ -1,0 +1,202 @@
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { fail } from "./security.mjs";
+const courseSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  level: z.enum(["beginner", "intermediate", "advanced"]),
+  description: z.string().trim().min(10).max(5000),
+  image: z.enum([
+    "/images/training-parallettes.webp",
+    "/images/training-bars.webp",
+    "/images/athlete.webp",
+  ]),
+  sample: z.boolean(),
+  coaching: z.boolean(),
+  published: z.boolean(),
+  price_id: z
+    .string()
+    .regex(/^price_[A-Za-z0-9]+$/)
+    .nullable(),
+});
+const lessonSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  body: z.string().trim().min(1).max(30000),
+  position: z.number().int().min(0).max(1000),
+  video_id: z.string().uuid().nullable(),
+  resource_id: z.string().uuid().nullable(),
+});
+export async function adminRoutes(app, { db }) {
+  app.get("/api/admin", { preHandler: app.requireCoach }, async () => {
+    const [courses, students, checkins, orders, media] = await Promise.all([
+      db.query(
+        "SELECT c.*,(SELECT count(*)::int FROM enrolments e WHERE e.course_id=c.id AND e.active) AS students FROM courses c ORDER BY CASE level WHEN 'beginner' THEN 0 WHEN 'intermediate' THEN 1 ELSE 2 END,created_at DESC",
+      ),
+      db.query(
+        "SELECT u.id,u.email,u.name,u.verified,u.created_at,(SELECT count(*)::int FROM enrolments e WHERE e.user_id=u.id AND e.active) AS courses,(SELECT count(*)::int FROM lesson_progress p WHERE p.user_id=u.id) AS completed,(SELECT count(*)::int FROM workouts w WHERE w.user_id=u.id) AS workouts FROM users u WHERE role='student' ORDER BY created_at DESC LIMIT 500",
+      ),
+      db.query(
+        "SELECT c.*,u.name,u.email FROM checkins c JOIN users u ON u.id=c.user_id ORDER BY c.created_at DESC LIMIT 200",
+      ),
+      db.query(
+        "SELECT o.*,u.name,c.title FROM orders o JOIN users u ON u.id=o.user_id JOIN courses c ON c.id=o.course_id ORDER BY o.created_at DESC LIMIT 200",
+      ),
+      db.query(
+        "SELECT id,original_name,mime,size FROM media ORDER BY created_at DESC LIMIT 500",
+      ),
+    ]);
+    return {
+      courses: courses.rows,
+      students: students.rows,
+      checkins: checkins.rows,
+      orders: orders.rows,
+      media: media.rows,
+    };
+  });
+  function validatePublish(b) {
+    if (b.published && !b.sample && !b.price_id)
+      fail(400, "A paid programme needs a Stripe Price ID before publication.");
+  }
+  app.post(
+    "/api/admin/courses",
+    { preHandler: app.requireCoach },
+    async (request) => {
+      const b = courseSchema.parse(request.body);
+      validatePublish(b);
+      const id = randomUUID();
+      await db.query(
+        "INSERT INTO courses(id,title,level,description,image,sample,coaching,published,price_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+        [
+          id,
+          b.title,
+          b.level,
+          b.description,
+          b.image,
+          b.sample,
+          b.coaching,
+          b.published,
+          b.price_id,
+        ],
+      );
+      return { id };
+    },
+  );
+  app.put(
+    "/api/admin/courses/:id",
+    { preHandler: app.requireCoach },
+    async (request) => {
+      const b = courseSchema.parse(request.body);
+      validatePublish(b);
+      await db.query(
+        "UPDATE courses SET title=$1,level=$2,description=$3,image=$4,sample=$5,coaching=$6,published=$7,price_id=$8 WHERE id=$9",
+        [
+          b.title,
+          b.level,
+          b.description,
+          b.image,
+          b.sample,
+          b.coaching,
+          b.published,
+          b.price_id,
+          request.params.id,
+        ],
+      );
+      return { ok: true };
+    },
+  );
+  async function validateMedia(b) {
+    for (const [id, mime] of [
+      [b.video_id, "video/"],
+      [b.resource_id, "application/pdf"],
+    ])
+      if (
+        id &&
+        !(
+          await db.query("SELECT 1 FROM media WHERE id=$1 AND mime LIKE $2", [
+            id,
+            `${mime}%`,
+          ])
+        ).rows[0]
+      )
+        fail(400, "Choose an uploaded file with the correct media type.");
+  }
+  app.post(
+    "/api/admin/courses/:id/lessons",
+    { preHandler: app.requireCoach },
+    async (request) => {
+      const b = lessonSchema.parse(request.body);
+      await validateMedia(b);
+      const id = randomUUID();
+      await db.query(
+        "INSERT INTO lessons(id,course_id,title,body,position,video_id,resource_id) VALUES($1,$2,$3,$4,$5,$6,$7)",
+        [
+          id,
+          request.params.id,
+          b.title,
+          b.body,
+          b.position,
+          b.video_id,
+          b.resource_id,
+        ],
+      );
+      return { id };
+    },
+  );
+  app.put(
+    "/api/admin/lessons/:id",
+    { preHandler: app.requireCoach },
+    async (request) => {
+      const b = lessonSchema.parse(request.body);
+      await validateMedia(b);
+      await db.query(
+        "UPDATE lessons SET title=$1,body=$2,position=$3,video_id=$4,resource_id=$5 WHERE id=$6",
+        [
+          b.title,
+          b.body,
+          b.position,
+          b.video_id,
+          b.resource_id,
+          request.params.id,
+        ],
+      );
+      return { ok: true };
+    },
+  );
+  app.put(
+    "/api/admin/checkins/:id",
+    { preHandler: app.requireCoach },
+    async (request) => {
+      const { feedback } = z
+        .object({ feedback: z.string().trim().min(1).max(5000) })
+        .parse(request.body);
+      await db.query(
+        "UPDATE checkins SET feedback=$1,replied_at=now() WHERE id=$2",
+        [feedback, request.params.id],
+      );
+      return { ok: true };
+    },
+  );
+  app.patch(
+    "/api/admin/enrolments",
+    { preHandler: app.requireCoach },
+    async (request) => {
+      const { userId, courseId, active } = z
+        .object({
+          userId: z.string().uuid(),
+          courseId: z.string().max(100),
+          active: z.boolean(),
+        })
+        .parse(request.body);
+      // Coaches can suspend/resume existing enrolments; payment records remain immutable.
+      const updated = await db.query(
+        "UPDATE enrolments SET active=$1 WHERE user_id=$2 AND course_id=$3 RETURNING course_id",
+        [active, userId, courseId],
+      );
+      if (!updated.rows[0])
+        fail(
+          404,
+          "That student does not have an enrolment for this programme.",
+        );
+      return { ok: true };
+    },
+  );
+}

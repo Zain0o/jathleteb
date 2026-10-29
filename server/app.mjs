@@ -1,0 +1,155 @@
+import Fastify from "fastify";
+import cookie from "@fastify/cookie";
+import rateLimit from "@fastify/rate-limit";
+import multipart from "@fastify/multipart";
+import staticPlugin from "@fastify/static";
+import helmet from "@fastify/helmet";
+import Stripe from "stripe";
+import path from "node:path";
+import { readFile } from "node:fs/promises";
+import { authRoutes } from "./auth.mjs";
+import { learningRoutes } from "./learning.mjs";
+import { adminRoutes } from "./admin.mjs";
+import { mediaRoutes } from "./media.mjs";
+import { paymentRoutes } from "./payments.mjs";
+import { fail } from "./security.mjs";
+
+export async function buildApp({
+  db,
+  config,
+  stripe: stripeOverride,
+  sendMail: mailOverride,
+}) {
+  const app = Fastify({
+    logger: false,
+    bodyLimit: 1024 * 1024,
+    trustProxy: config.trustedProxy ?? false,
+  });
+  await app.register(helmet, { contentSecurityPolicy: false });
+  await app.register(cookie);
+  await app.register(rateLimit, { max: 180, timeWindow: "1 minute" });
+  await app.register(multipart, {
+    limits: { fileSize: 500 * 1024 * 1024, files: 1, fields: 0, parts: 1 },
+  });
+  await app.register(staticPlugin, {
+    root: path.resolve("dist"),
+    serve: config.serveWebsite ?? false,
+  });
+  const websiteConfig = JSON.parse(
+    await readFile(new URL("../vercel.json", import.meta.url), "utf8"),
+  );
+  const websiteHeaders = websiteConfig.headers.find(
+    (rule) => rule.source === "/(.*)",
+  ).headers;
+  app.removeContentTypeParser("application/json");
+  app.addContentTypeParser(
+    "application/json",
+    { parseAs: "buffer" },
+    (request, body, done) => {
+      request.rawBody = body;
+      try {
+        done(null, JSON.parse(body.toString()));
+      } catch {
+        done(Object.assign(new Error("Invalid JSON."), { statusCode: 400 }));
+      }
+    },
+  );
+  app.addHook("onRequest", async (request, reply) => {
+    reply.header("Cache-Control", "private, no-store");
+    reply.header("Referrer-Policy", "no-referrer");
+    if (config.production)
+      for (const { key, value } of websiteHeaders) reply.header(key, value);
+    if (
+      request.url.startsWith("/api/") &&
+      request.headers["sec-fetch-site"] === "cross-site" &&
+      request.url !== "/api/stripe/webhook"
+    )
+      fail(403, "Cross-site requests are not allowed.");
+  });
+  app.setErrorHandler((error, _request, reply) => {
+    const paymentProviderError = String(error.type ?? "").startsWith("Stripe");
+    const status = paymentProviderError
+      ? 503
+      : error.name === "ZodError"
+        ? 400
+        : (error.statusCode ?? (error.code === "23505" ? 409 : 500));
+    reply.code(status).send({
+      error:
+        status >= 500
+          ? "The service could not complete this request. Please try again."
+          : error.name === "ZodError"
+            ? error.issues
+                .map((i) => `${i.path.join(".")}: ${i.message}`)
+                .join("; ")
+            : status === 409
+              ? "That record already exists."
+              : error.message,
+    });
+  });
+  const sendMail =
+    mailOverride ??
+    (async (email, purpose, url) => {
+      if (config.devMail) return;
+      if (!config.mailKey || !config.mailFrom)
+        fail(503, "Account email delivery is not configured.");
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${config.mailKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: config.mailFrom,
+          to: [email],
+          subject:
+            purpose === "verify"
+              ? "Verify your JATHLETEB account"
+              : "Reset your JATHLETEB password",
+          text: `${purpose === "verify" ? "Verify your email" : "Reset your password"} using this link (expires in 30 minutes):\n${url}\n\nIf you did not request this, ignore this email.`,
+        }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok)
+        fail(
+          503,
+          "Account email could not be delivered. Please try again later.",
+        );
+    });
+  await authRoutes(app, { db, config, sendMail });
+  app.addHook("onResponse", async (request, reply) => {
+    if (
+      request.user?.role === "coach" &&
+      request.url.startsWith("/api/admin/") &&
+      !["GET", "HEAD"].includes(request.method) &&
+      reply.statusCode < 400
+    )
+      await db.query(
+        "INSERT INTO coach_audit(user_id,action,route) VALUES($1,$2,$3)",
+        [request.user.id, request.method, request.routeOptions.url],
+      );
+  });
+  await learningRoutes(app, { db, config });
+  await adminRoutes(app, { db, config });
+  await mediaRoutes(app, { db, config });
+  const stripe =
+    stripeOverride ?? (config.stripeKey ? new Stripe(config.stripeKey) : null);
+  await paymentRoutes(app, { db, config, stripe });
+  if (config.serveWebsite)
+    app.setNotFoundHandler(async (request, reply) => {
+      if (request.method === "GET" && /^\/learn(?:\/|$)/.test(request.url))
+        return reply.sendFile("learn/index.html");
+      if (request.url.startsWith("/api/"))
+        return reply.code(404).send({ error: "Route not found." });
+      return reply.code(404).sendFile("404.html");
+    });
+  app.get("/api/health", async () => ({
+    ok: true,
+    mode: config.production ? "production" : "local-preview",
+    payments: stripe
+      ? /^(sk|rk)_live_/.test(config.stripeKey ?? "")
+        ? "live-enabled"
+        : "test-configured"
+      : "not-connected",
+  }));
+  return app;
+}

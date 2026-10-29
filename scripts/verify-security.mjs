@@ -39,6 +39,7 @@ for (const directive of [
   "font-src",
   "img-src",
   "connect-src",
+  "media-src",
 ]) {
   assert.deepEqual(
     csp.get(directive),
@@ -96,7 +97,7 @@ for (const name of output) {
     );
   }
 }
-for (const name of ["dist/index.html", "dist/404.html"]) {
+for (const name of output.filter((name) => name.endsWith(".html"))) {
   const html = await fs.readFile(name, "utf8");
   assert.ok(!/<style\b/i.test(html), `${name} must use external stylesheets`);
   assert.match(html, /<link[^>]*rel="stylesheet"[^>]*href="\/assets\//);

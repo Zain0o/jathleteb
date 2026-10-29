@@ -8,3 +8,4 @@ research/raw/
 design/
 .DS_Store
 *.tsbuildinfo
+.platform-data/

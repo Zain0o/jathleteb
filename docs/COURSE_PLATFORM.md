@@ -1,0 +1,42 @@
+# Course platform branch
+
+This branch adds an original JATHLETEB student and coach application at `/learn`. It uses LearnHouse as a product reference, not as copied code or an Enterprise dependency. The existing live site and `V1-WEBSITE` snapshot are separate from this branch.
+
+## Run locally
+
+Run `npm ci`, then start `npm run dev:api` and `npm run dev` in separate terminals. Open `http://127.0.0.1:5173/learn` for real local account creation, or `/learn/demo` for an explicitly fictional, in-memory sample workspace. Local accounts, lessons, enrolments and training records persist in the ignored `.platform-data/` directory. Demo changes do not persist or reach Josh.
+
+Local email verification and reset links appear in the interface; no email is sent. This behaviour is permitted only for non-production loopback origins. The backend has no default admin/password. Stop the local API before running `npm run coach:create` with `COACH_EMAIL`, `COACH_NAME` and a unique `COACH_PASSWORD` (minimum 16 characters) supplied securely through the environment; restart the API, sign in, and visit `/learn/admin`. Do not put credentials in shell history or Git.
+
+## Implemented flows
+
+- Register, sign in/out, verify email, resend verification, reset password, update profile. Reset tokens are single-use and password reset revokes sessions.
+- Public programme catalogue, server-authorised enrolments, ordered lessons, completion/uncompletion and dashboard totals. Samples are labelled and free; paid programmes cannot use the sample enrolment route.
+- Private lesson videos and PDF downloads. Coach uploads are restricted to PDF/MP4/WebM, checked for file signatures, limited to 500 MB, stored with generated names outside public output, and delivered only after an enrolment/coach check. Video streaming supports byte ranges through the static delivery helper.
+- Student workout entries with multiple exercises, sets and reps; owned deletion; dated skill records; weekly check-ins; private coach feedback.
+- Coach programme creation/editing/publication, lesson editing, media library, student progress summary, suspension/resumption of existing enrolments, purchase status and check-in responses. Coach mutations have a body-free audit trail.
+- Server-created Stripe Checkout sessions using stored Price IDs, signed raw-body webhooks, idempotent events, delayed-payment handling, and access revocation on full refund/dispute. A return URL never grants access. Card details never pass through this app.
+
+## Test payments
+
+No Stripe account/key has been connected and no actual Stripe Checkout payment has been performed. Automated tests use a local Checkout adapter and Stripe's real signature verification helper. They prove the application's access/webhook rules, not a live provider connection.
+
+To connect a Stripe sandbox, set server-only `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`; create a test Price in Stripe, add its ID to a non-sample programme in the coach studio, and forward Stripe test events to `/api/stripe/webhook`. Subscribe to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded` and `charge.dispute.created`. Test purchase, delayed payment, retries, expiry, full refund, dispute, and the exact deployed HTTPS return URLs before enabling sales. Hosted Checkout returns customers to JATHLETEB; there is no Thinkific/Sellfy fulfilment dependency in the new app.
+
+Live Stripe keys are refused unless `ALLOW_LIVE_PAYMENTS=1` is separately set. This opt-in is not a substitute for release verification.
+
+## Hosting and production boundaries
+
+Vercel branch deployments contain the static marketing site and interactive sample workspace. They do **not** host the persistent Node API in this implementation. Accounts/coach changes on an unconnected Vercel preview fail with an explanatory message. Use the local API to exercise persistent flows.
+
+For a full hosted platform, provision a persistent Node 24 host, PostgreSQL and a private media volume, then route the website and `/api/*` through the same HTTPS origin. `SERVE_WEBSITE=1` lets the Node host serve the built website and learning routes itself. Alternatively keep Vercel for frontend assets and configure a same-origin reverse proxy for the API after the host is available. Never run PGlite or private uploads on ephemeral Vercel storage. Configure `APP_ORIGIN` to the exact HTTPS origin without a trailing slash, `DATABASE_URL`, `MEDIA_DIRECTORY`, `RESEND_API_KEY` and `MAIL_FROM`. Production refuses to boot without HTTPS, PostgreSQL and configured account email. Confirm sender ownership/delivery separately.
+
+The Dockerfile builds/tests the application and runs it as a non-root user; container execution has not been validated on this Mac because Docker's daemon is not running. Mount a persistent writable private media volume and use managed Postgres with TLS. Database TLS must be specified with the provider's connection string/certificate settings; the application does not disable certificate verification. Bootstrap the coach through the one-time environment-based command. Never expose the database to browser clients.
+
+This first implementation targets one backend instance with PostgreSQL and one persistent media volume. Before horizontal scaling, use shared object storage with signed/range-capable delivery, distributed rate-limit storage and multiple-instance tests. Authentication/session/ownership authority lives in PostgreSQL; it does not depend on browser storage. Configure only the exact trusted proxy CIDRs, TLS termination and WAF at the chosen ingress; do not enable blanket proxy trust.
+
+Before real students or sales: supply and approve Josh's actual course videos, PDFs and programme prices; deploy/verify the backend, private storage, backups and restore; connect and test Stripe and email; review business terms, refunds, privacy, retention/export/deletion processes and coaching support expectations; establish coach MFA/access controls, monitoring, ingress abuse protection and operational runbooks. The previous static-site audit does not certify this new account/payment backend. These are launch gates, not claims that platform accounts are already configured.
+
+## Checks
+
+`npm run check`, `npm run test:platform`, `npm run verify:content`, `npm run build`, `npm audit --audit-level=high`. The build's artifact guard continues to exclude secrets, private/source files and image location metadata. Backend tests exercise real PostgreSQL semantics through PGlite, not the production Postgres network/TLS connection.

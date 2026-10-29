@@ -10,6 +10,19 @@ const server = await createServer({
 try {
   const { App } = await server.ssrLoadModule("/src/App.tsx");
   let html = await fs.readFile("dist/index.html", "utf8");
+  await fs.mkdir("dist/learn", { recursive: true });
+  const learningHtml = html
+    .replace(
+      /<title>[\s\S]*?<\/title>/,
+      "<title>Learning & coaching | JATHLETEB</title>",
+    )
+    .replace(/<link\b[^>]*rel="canonical"[^>]*>/g, "")
+    .replace(/<link\b[^>]*rel="preload"[^>]*as="image"[^>]*>/g, "")
+    .replace(
+      "</head>",
+      '<meta name="robots" content="noindex,nofollow" /></head>',
+    );
+  await fs.writeFile("dist/learn/index.html", learningHtml);
   // Keep Vite's same-origin stylesheet links. This lets the production CSP
   // reject injected style blocks while retaining element styles for Motion.
   const body = renderToString(React.createElement(App));
