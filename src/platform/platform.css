@@ -835,6 +835,12 @@
     padding-right: max(48px, calc((100vw - 1680px) / 2));
   }
 }
+@media (min-width: 801px) {
+  .academy-rail {
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
 @media (max-width: 1150px) {
   .academy {
     grid-template-columns: 205px minmax(0, 1fr);
