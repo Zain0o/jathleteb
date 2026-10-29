@@ -4,7 +4,7 @@ import { ArrowRightIcon } from "@phosphor-icons/react/dist/csr/ArrowRight";
 import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
-import { levels, programmes, onlineCoaching } from "../data";
+import { levels, programmes, coursePrice } from "../data";
 import type { Level } from "../data";
 import { Reveal } from "./Motion";
 
@@ -169,30 +169,22 @@ export function Programmes() {
         className="programme-panel"
       >
         <div className="offer-grid">
-          <article className="offer offer-coaching">
+          <article className="offer offer-course">
             <div className="offer-title">
-              <h3>Online coaching</h3>
-              <span>Personalised to you</span>
+              <h3>{p.name} course</h3>
+              <span>{p.lessons} video lessons</span>
             </div>
-            <div
-              className="coaching-prices"
-              aria-label="Online coaching prices"
-            >
-              <div className="price">
-                £{onlineCoaching.monthlyPrice}
-                <span>per month</span>
-              </div>
-              <div className="price">
-                £{onlineCoaching.twelveWeekPrice}
-                <span>for 12 weeks</span>
-              </div>
+            <div className="price">
+              £{coursePrice}
+              <span> / course</span>
             </div>
-            <p className="offer-description">
-              {onlineCoaching.focus} A plan built around your goals, level and
-              lifestyle.
-            </p>
+            <p className="offer-description">{p.coachingCopy}</p>
             <ul className="offer-features">
-              {onlineCoaching.includes.map((s) => (
+              {[
+                "12 weeks of structured progression",
+                "Exercise video demonstrations",
+                "Course resources and nutrition guide",
+              ].map((s) => (
                 <li key={s}>
                   <CheckIcon size={17} />
                   {s}
@@ -200,24 +192,11 @@ export function Programmes() {
               ))}
             </ul>
             <div className="entry">
-              <span>Who it is for</span>
-              <p>
-                Beginners through advanced athletes. Build muscle and strength,
-                learn calisthenics skills, improve endurance and work towards
-                sustainable results.
-              </p>
+              <span>Starting point</span>
+              <p>{p.entry}</p>
             </div>
-            <a
-              className="button button-primary"
-              href={onlineCoaching.enquiryUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              DM COACHING <ArrowUpRightIcon size={22} />
-              <span className="sr-only">
-                {" "}
-                on Instagram (opens in a new tab)
-              </span>
+            <a className="button button-primary" href="/learn/courses">
+              Preview {level} course <ArrowUpRightIcon size={22} />
             </a>
           </article>
           <article className="offer offer-pdf">
@@ -254,9 +233,11 @@ export function Programmes() {
         <LevelFinder onChoose={setLevel} />
       </div>
       <p className="small-print price-note">
-        Coaching enquiries go directly to Josh. The learning platform uses free,
-        labelled sample courses while final content and direct checkout are
-        prepared. No live payments are taken in the platform preview.
+        Courses are £{coursePrice} each. The learning platform currently uses
+        free, labelled sample lessons while final content and checkout are
+        prepared. No live payments are taken in the preview. For a plan built
+        around you, explore <a href="#coaching">personalised online coaching</a>
+        .
       </p>
     </section>
   );

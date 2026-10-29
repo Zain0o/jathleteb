@@ -90,7 +90,7 @@ export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
           <a href={`${prefix}/checkins`} className="academy-button">
             Write a check-in →
           </a>
-          <a href="/#programmes" className="coach-service-link">
+          <a href="/#coaching" className="coach-service-link">
             Online coaching: £{onlineCoaching.monthlyPrice}/month or £
             {onlineCoaching.twelveWeekPrice}/12 weeks ↗
           </a>

@@ -493,7 +493,8 @@ input:focus-visible,
   flex-direction: column;
   min-width: 0;
 }
-.offer-coaching {
+.offer-coaching,
+.offer-course {
   background: var(--surface);
   border: 1px solid var(--surface);
 }

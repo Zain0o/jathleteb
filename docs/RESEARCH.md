@@ -2,7 +2,7 @@
 
 Checked 27 October 2026. Original Linktree: https://linktr.ee/jathleteb
 
-Client update, 29 October 2026: the supplied coaching poster supersedes the historical coaching prices below. The current personalised service is £200/month or £500/12 weeks; see [client brand and coaching information](CLIENT_BRAND_AND_COACHING.md). Keep the original research below as dated evidence, not current pricing.
+Client clarification, 29 October 2026: the supplied poster describes a separate personalised online coaching service at £200/month or £500/12 weeks. It does not replace the Beginner, Intermediate and Advanced courses; the client confirmed keeping each course at £250. See [client brand and coaching information](CLIENT_BRAND_AND_COACHING.md). The original research below retains the older product terminology as dated evidence.
 
 ## Verified first-party information
 

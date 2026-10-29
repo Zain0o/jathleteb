@@ -1,5 +1,6 @@
 export type Level = "beginner" | "intermediate" | "advanced";
 export const levels: Level[] = ["beginner", "intermediate", "advanced"];
+export const coursePrice = 250;
 export const onlineCoaching = {
   monthlyPrice: 200,
   twelveWeekPrice: 500,
@@ -129,9 +130,13 @@ export const faqs = [
       "A personalised training programme, flexible nutrition guidance, weekly check-ins, form analysis, direct WhatsApp support and progressive overload tracking. The focus can include calisthenics, strength, body transformation and endurance.",
   },
   {
-    question: "What is the difference between coaching and a PDF?",
+    question: "What is the difference between a course, coaching and a PDF?",
     answer:
-      "Online coaching includes personalised training, ongoing support and feedback from Josh. A PDF is a standalone training plan. The learning platform currently contains labelled sample lessons while the finished course content is prepared.",
+      "Beginner, Intermediate and Advanced courses each follow a structured curriculum for that level. Personalised online coaching is a separate service with a plan built around you, ongoing support and feedback from Josh. A PDF is a standalone training plan. The learning platform currently contains labelled sample lessons while the finished course content is prepared.",
+  },
+  {
+    question: "How much are the courses?",
+    answer: `The Beginner, Intermediate and Advanced courses are £${coursePrice} each. Personalised online coaching is a separate service. The current platform preview contains free sample lessons; course checkout is not yet live.`,
   },
   {
     question: "How much is online coaching?",

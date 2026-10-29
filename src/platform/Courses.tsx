@@ -70,8 +70,8 @@ export function Courses({
         <div>
           <h2 id="online-coaching-title">ONLINE COACHING WITH JOSH</h2>
           <p>
-            A personalised service for beginners through advanced athletes.{" "}
-            {onlineCoaching.focus}
+            A separate personalised service for beginners through advanced
+            athletes. {onlineCoaching.focus}
           </p>
           <ul>
             {onlineCoaching.includes.map((item) => (
@@ -96,8 +96,8 @@ export function Courses({
             <span className="sr-only"> on Instagram (opens in a new tab)</span>
           </a>
           <p className="academy-help">
-            Contact Josh for coaching enquiries. Sample courses above are
-            separate, free platform previews.
+            Course purchases do not include this personalised coaching service.
+            Sample courses above are free platform previews.
           </p>
         </div>
       </section>

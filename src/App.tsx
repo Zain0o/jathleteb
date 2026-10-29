@@ -5,6 +5,7 @@ import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
 import { Header } from "./components/Header";
 import { HeroImage, Reveal } from "./components/Motion";
 import { Programmes } from "./components/Programmes";
+import { OnlineCoaching } from "./components/OnlineCoaching";
 import { faqs } from "./data";
 import { SocialLinks } from "./components/SocialLinks";
 import { TrainingCarousel } from "./components/TrainingCarousel";
@@ -87,7 +88,7 @@ function Athlete() {
             </a>
           </Reveal>
         </div>
-        <a href="#programmes" className="text-link">
+        <a href="#coaching" className="text-link">
           Train with Josh <ArrowRightIcon size={22} />
         </a>
       </div>
@@ -192,6 +193,7 @@ export function App({ notFound = false }: { notFound?: boolean }) {
               <Hero />
               <Athlete />
               <Programmes />
+              <OnlineCoaching />
               <Training />
               <Questions />
               <Contact />
