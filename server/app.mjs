@@ -27,7 +27,11 @@ export async function buildApp({
   });
   await app.register(helmet, { contentSecurityPolicy: false });
   await app.register(cookie);
-  await app.register(rateLimit, { max: 180, timeWindow: "1 minute" });
+  await app.register(rateLimit, {
+    max: 180,
+    timeWindow: "1 minute",
+    allowList: (request) => !request.url.startsWith("/api/"),
+  });
   await app.register(multipart, {
     limits: { fileSize: 500 * 1024 * 1024, files: 1, fields: 0, parts: 1 },
   });

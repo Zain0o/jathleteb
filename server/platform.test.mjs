@@ -34,6 +34,32 @@ test("startup rejects missing production services and live keys in local preview
   assert.match(live.stderr, /Live payments are disabled/);
 });
 
+test("API limits stay active without rate-limiting public page assets", async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "jathleteb-limits-"));
+  const db = await openDatabase({ directory: "memory://" });
+  const app = await buildApp({
+    db,
+    config: {
+      origin: "http://127.0.0.1:5173",
+      production: false,
+      devMail: true,
+      mediaDirectory: directory,
+    },
+  });
+  app.get("/public-fixture", async () => ({ ok: true }));
+  t.after(async () => {
+    await app.close();
+    await db.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+  for (let i = 0; i < 185; i++)
+    assert.equal((await app.inject("/public-fixture")).statusCode, 200);
+  let limited = false;
+  for (let i = 0; i < 185; i++)
+    if ((await app.inject("/api/health")).statusCode === 429) limited = true;
+  assert.equal(limited, true);
+});
+
 test("accounts, access, coaching, private media and payment fulfilment", async (t) => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "jathleteb-test-"));
   const db = await openDatabase({ directory: "memory://" });
