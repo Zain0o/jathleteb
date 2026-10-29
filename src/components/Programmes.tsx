@@ -7,6 +7,7 @@ import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { levels, programmes, coursePrice } from "../data";
 import type { Level } from "../data";
 import { Reveal } from "./Motion";
+import { OnlineCoaching } from "./OnlineCoaching";
 
 function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -139,94 +140,97 @@ export function Programmes() {
         </h2>
         <p className="section-intro">Your starting point. Your next level.</p>
       </Reveal>
-      <div className="level-tabs" role="tablist" aria-label="Programme level">
-        {levels.map((l, i) => (
-          <button
-            key={l}
-            id={`tab-${l}`}
-            ref={(el) => {
-              refs.current[i] = el;
-            }}
-            role="tab"
-            aria-selected={l === level}
-            aria-controls="programme-panel"
-            tabIndex={l === level ? 0 : -1}
-            onClick={() => setLevel(l)}
-            onKeyDown={(e) => handleKey(e, i)}
-          >
-            {programmes[l].name}
-            <span className="level-number" aria-hidden="true">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-          </button>
-        ))}
-      </div>
-      <div
-        id="programme-panel"
-        role="tabpanel"
-        aria-labelledby={`tab-${level}`}
-        tabIndex={0}
-        className="programme-panel"
-      >
-        <div className="offer-grid">
-          <article className="offer offer-course">
-            <div className="offer-title">
-              <h3>{p.name} course</h3>
-              <span>{p.lessons} video lessons</span>
-            </div>
-            <div className="price">
-              £{coursePrice}
-              <span> / course</span>
-            </div>
-            <p className="offer-description">{p.coachingCopy}</p>
-            <ul className="offer-features">
-              {[
-                "12 weeks of structured progression",
-                "Exercise video demonstrations",
-                "Course resources and nutrition guide",
-              ].map((s) => (
-                <li key={s}>
-                  <CheckIcon size={17} />
-                  {s}
-                </li>
-              ))}
-            </ul>
-            <div className="entry">
-              <span>Starting point</span>
-              <p>{p.entry}</p>
-            </div>
-            <a className="button button-primary" href="/learn/courses">
-              Preview {level} course <ArrowUpRightIcon size={22} />
-            </a>
-          </article>
-          <article className="offer offer-pdf">
-            <div className="offer-title">
-              <h3>PDF programme</h3>
-              <span>Train at your own pace</span>
-            </div>
-            <div className="price">
-              £25<span> / from</span>
-            </div>
-            <p className="offer-description">{p.pdfCopy}</p>
-            <ul className="offer-features">
-              <li>
-                <CheckIcon size={17} />
-                Downloadable training plan
-              </li>
-              <li>
-                <CheckIcon size={17} />
-                Standalone PDF
-              </li>
-            </ul>
-            <div className="entry">
-              <span>Starting point</span>
-              <p>{p.pdfEntry}</p>
-            </div>
-            <a className="button button-outline" href="/learn/courses">
-              Preview learning platform <ArrowUpRightIcon size={22} />
-            </a>
-          </article>
+      <div className="offers-layout">
+        <div className="level-tabs" role="tablist" aria-label="Programme level">
+          {levels.map((l, i) => (
+            <button
+              key={l}
+              id={`tab-${l}`}
+              ref={(el) => {
+                refs.current[i] = el;
+              }}
+              role="tab"
+              aria-selected={l === level}
+              aria-controls="programme-panel"
+              tabIndex={l === level ? 0 : -1}
+              onClick={() => setLevel(l)}
+              onKeyDown={(e) => handleKey(e, i)}
+            >
+              {programmes[l].name}
+              <span className="level-number" aria-hidden="true">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+            </button>
+          ))}
         </div>
+        <div
+          id="programme-panel"
+          role="tabpanel"
+          aria-labelledby={`tab-${level}`}
+          tabIndex={0}
+          className="programme-panel"
+        >
+          <div className="offer-grid">
+            <article className="offer offer-course">
+              <div className="offer-title">
+                <h3>{p.name} course</h3>
+                <span>{p.lessons} video lessons</span>
+              </div>
+              <div className="price">
+                £{coursePrice}
+                <span> / course</span>
+              </div>
+              <p className="offer-description">{p.coachingCopy}</p>
+              <ul className="offer-features">
+                {[
+                  "12 weeks of structured progression",
+                  "Exercise video demonstrations",
+                  "Course resources and nutrition guide",
+                ].map((s) => (
+                  <li key={s}>
+                    <CheckIcon size={17} />
+                    {s}
+                  </li>
+                ))}
+              </ul>
+              <div className="entry">
+                <span>Starting point</span>
+                <p>{p.entry}</p>
+              </div>
+              <a className="button button-primary" href="/learn/courses">
+                Preview {level} course <ArrowUpRightIcon size={22} />
+              </a>
+            </article>
+            <article className="offer offer-pdf">
+              <div className="offer-title">
+                <h3>PDF programme</h3>
+                <span>Train at your own pace</span>
+              </div>
+              <div className="price">
+                £25<span> / from</span>
+              </div>
+              <p className="offer-description">{p.pdfCopy}</p>
+              <ul className="offer-features">
+                <li>
+                  <CheckIcon size={17} />
+                  Downloadable training plan
+                </li>
+                <li>
+                  <CheckIcon size={17} />
+                  Standalone PDF
+                </li>
+              </ul>
+              <div className="entry">
+                <span>Starting point</span>
+                <p>{p.pdfEntry}</p>
+              </div>
+              <a className="button button-outline" href="/learn/courses">
+                Preview learning platform <ArrowUpRightIcon size={22} />
+              </a>
+            </article>
+          </div>
+        </div>
+        <OnlineCoaching />
       </div>
       <div className="programme-bottom">
         <p>Not sure where to start?</p>

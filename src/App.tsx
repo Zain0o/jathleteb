@@ -5,7 +5,6 @@ import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
 import { Header } from "./components/Header";
 import { HeroImage, Reveal } from "./components/Motion";
 import { Programmes } from "./components/Programmes";
-import { OnlineCoaching } from "./components/OnlineCoaching";
 import { faqs } from "./data";
 import { SocialLinks } from "./components/SocialLinks";
 import { TrainingCarousel } from "./components/TrainingCarousel";
@@ -193,7 +192,6 @@ export function App({ notFound = false }: { notFound?: boolean }) {
               <Hero />
               <Athlete />
               <Programmes />
-              <OnlineCoaching />
               <Training />
               <Questions />
               <Contact />

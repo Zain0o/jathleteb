@@ -1,54 +1,94 @@
-.coaching-section {
-  border-bottom: 1px solid var(--line);
-}
-.coaching-layout {
+.offers-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: clamp(28px, 5vw, 76px);
-  align-items: start;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 20px;
 }
-.coaching-eyebrow {
-  color: var(--accent);
-  text-transform: uppercase;
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  margin-bottom: 20px;
+.offers-layout .level-tabs {
+  grid-column: 1 / span 2;
 }
-.coaching-intro h2 {
-  font-size: clamp(48px, 6.5vw, 98px);
+.offers-layout .programme-panel {
+  grid-column: 1 / span 2;
+  min-width: 0;
 }
-.coaching-intro .section-intro {
-  margin-block: 24px;
+.offers-layout .offer-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  height: 100%;
 }
-.coaching-description {
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.8;
-  margin-bottom: 20px;
-  max-width: 480px;
+.offers-layout > .offer-coaching {
+  grid-column: 3;
+  grid-row: 2;
 }
-.coaching-section .offer-features {
+.offers-layout .offer {
+  padding: 28px;
+}
+.offers-layout .offer-title {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+.offers-layout .offer-features {
   grid-template-columns: 1fr;
-  margin-top: 12px;
 }
-.coaching-section .offer-features svg {
+.offers-layout .offer-features svg {
   flex-shrink: 0;
 }
-.coaching-section .offer-title {
-  flex-wrap: wrap;
-  gap: 10px;
+.offers-layout .offer > .button {
+  font-size: 17px;
+  min-height: 60px;
 }
-.coaching-enquiry-note {
-  margin-top: 16px;
+.offer-coaching .coaching-prices {
+  margin-top: 22px;
+  margin-bottom: 0;
+  gap: 12px;
+}
+.offer-coaching .coaching-prices > .price + .price {
+  padding-left: 12px;
+}
+.offer-coaching .coaching-prices .price {
+  font-size: clamp(40px, 4.5vw, 64px);
+}
+.offer-coaching .coaching-prices .price span {
+  font-size: 11px;
+  margin-left: 0;
+}
+.offer-coaching > .button {
+  margin-top: auto;
+}
+@media (max-width: 1100px) and (min-width: 1000px) {
+  .offers-layout .offer {
+    padding: 22px;
+  }
+  .offer-coaching .coaching-prices {
+    gap: 10px;
+  }
+  .offer-coaching .coaching-prices > .price + .price {
+    padding-left: 12px;
+  }
+}
+@media (max-width: 999px) {
+  .offers-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .offers-layout .level-tabs,
+  .offers-layout .programme-panel,
+  .offers-layout > .offer-coaching {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .offers-layout > .offer-coaching {
+    margin-top: 20px;
+  }
 }
 @media (max-width: 767px) {
-  .coaching-layout {
-    grid-template-columns: 1fr;
+  .offers-layout .offer-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .coaching-intro h2 {
-    font-size: clamp(48px, 10.5vw, 78px);
+  .offers-layout .offer {
+    padding: 26px;
   }
-  .coaching-description {
-    font-size: 13px;
+}
+@media (max-width: 350px) {
+  .offers-layout .offer {
+    padding: 20px;
   }
 }
