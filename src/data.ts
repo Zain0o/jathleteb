@@ -117,11 +117,11 @@ export const faqs = [
   {
     question: "What is the difference between coaching and a PDF?",
     answer:
-      "The £250 coaching programme includes the 12-week structure, video demonstrations, nutrition guide and weekly check-ups. The basic PDF is a standalone downloadable training plan, listed from £25 on Sellfy.",
+      "Josh’s published coaching offer includes the 12-week structure, video demonstrations, nutrition guide and weekly check-ups. The PDF is a standalone training plan. This platform preview uses sample lessons; final content and purchase options will be confirmed before launch.",
   },
   {
     question: "Where do I buy my programme?",
     answer:
-      "The programme buttons take you to Josh’s existing stores: Thinkific for coaching and Sellfy for PDFs. You can read the full details, check the current price and complete your purchase there.",
+      "The programme buttons open the JATHLETEB learning platform. Explore the labelled sample courses in the preview. Direct Stripe checkout and the finished programme content will be connected before launch; no live payments are taken in this preview.",
   },
 ];
