@@ -4,7 +4,7 @@ import { ArrowRightIcon } from "@phosphor-icons/react/dist/csr/ArrowRight";
 import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
-import { levels, programmes } from "../data";
+import { levels, programmes, onlineCoaching } from "../data";
 import type { Level } from "../data";
 import { Reveal } from "./Motion";
 
@@ -88,7 +88,7 @@ function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
         </form>
         {result && (
           <div className="finder-result" role="status">
-            <p>Your coaching starting point</p>
+            <p>Your programme starting point</p>
             <h3>{programmes[result].name}</h3>
             <p>{programmes[result].entry}</p>
             <button
@@ -103,8 +103,8 @@ function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
           </div>
         )}
         <p className="small-print">
-          Based on the published coaching entry requirements. PDF guidelines
-          differ. For help choosing,{" "}
+          A guide to choosing your programme level. Personalised online coaching
+          is available at every level. For help choosing,{" "}
           <a href="mailto:jathleteb@gmail.com">ask Josh</a>.
         </p>
       </dialog>
@@ -171,20 +171,28 @@ export function Programmes() {
         <div className="offer-grid">
           <article className="offer offer-coaching">
             <div className="offer-title">
-              <h3>12-week coaching</h3>
-              <span>{p.lessons} video lessons</span>
+              <h3>Online coaching</h3>
+              <span>Personalised to you</span>
             </div>
-            <div className="price">
-              £250<span> / programme</span>
+            <div
+              className="coaching-prices"
+              aria-label="Online coaching prices"
+            >
+              <div className="price">
+                £{onlineCoaching.monthlyPrice}
+                <span>per month</span>
+              </div>
+              <div className="price">
+                £{onlineCoaching.twelveWeekPrice}
+                <span>for 12 weeks</span>
+              </div>
             </div>
-            <p className="offer-description">{p.coachingCopy}</p>
+            <p className="offer-description">
+              {onlineCoaching.focus} A plan built around your goals, level and
+              lifestyle.
+            </p>
             <ul className="offer-features">
-              {[
-                "12 weeks of structured progression",
-                "Exercise video demonstrations",
-                "Nutrition guide",
-                "Weekly check-ups",
-              ].map((s) => (
+              {onlineCoaching.includes.map((s) => (
                 <li key={s}>
                   <CheckIcon size={17} />
                   {s}
@@ -192,11 +200,24 @@ export function Programmes() {
               ))}
             </ul>
             <div className="entry">
-              <span>Starting point</span>
-              <p>{p.entry}</p>
+              <span>Who it is for</span>
+              <p>
+                Beginners through advanced athletes. Build muscle and strength,
+                learn calisthenics skills, improve endurance and work towards
+                sustainable results.
+              </p>
             </div>
-            <a className="button button-primary" href="/learn/courses">
-              Preview {level} course <ArrowUpRightIcon size={22} />
+            <a
+              className="button button-primary"
+              href={onlineCoaching.enquiryUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              DM COACHING <ArrowUpRightIcon size={22} />
+              <span className="sr-only">
+                {" "}
+                on Instagram (opens in a new tab)
+              </span>
             </a>
           </article>
           <article className="offer offer-pdf">
@@ -233,9 +254,9 @@ export function Programmes() {
         <LevelFinder onChoose={setLevel} />
       </div>
       <p className="small-print price-note">
-        Platform preview: the published programme details above are for
-        reference. Sample courses are free to explore. Final content and direct
-        checkout will be connected before launch.
+        Coaching enquiries go directly to Josh. The learning platform uses free,
+        labelled sample courses while final content and direct checkout are
+        prepared. No live payments are taken in the platform preview.
       </p>
     </section>
   );

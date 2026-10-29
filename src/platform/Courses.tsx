@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Course } from "./types";
+import { onlineCoaching } from "../data";
 export function Courses({
   courses,
   onJoin,
@@ -62,6 +63,44 @@ export function Courses({
             </article>
           ))}
       </div>
+      <section
+        className="coaching-service-band"
+        aria-labelledby="online-coaching-title"
+      >
+        <div>
+          <h2 id="online-coaching-title">ONLINE COACHING WITH JOSH</h2>
+          <p>
+            A personalised service for beginners through advanced athletes.{" "}
+            {onlineCoaching.focus}
+          </p>
+          <ul>
+            {onlineCoaching.includes.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+        <div className="coaching-service-options">
+          <p>
+            <strong>£{onlineCoaching.monthlyPrice}</strong> per month
+          </p>
+          <p>
+            <strong>£{onlineCoaching.twelveWeekPrice}</strong> for 12 weeks
+          </p>
+          <a
+            className="academy-button"
+            href={onlineCoaching.enquiryUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            DM COACHING ↗
+            <span className="sr-only"> on Instagram (opens in a new tab)</span>
+          </a>
+          <p className="academy-help">
+            Contact Josh for coaching enquiries. Sample courses above are
+            separate, free platform previews.
+          </p>
+        </div>
+      </section>
     </>
   );
 }

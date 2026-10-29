@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Checkin, Exercise, Skill, Workout } from "./types";
 import { today, displayDate } from "./types";
+import { onlineCoaching } from "../data";
 export function Workouts({
   workouts,
   onSave,
@@ -349,6 +350,12 @@ export function Checkins({
             {demo
               ? "Sample only: these messages are not sent to Josh."
               : "Available with an active programme that includes coaching. Josh can respond in the coach studio."}
+          </p>
+          <p className="academy-help">
+            Josh’s coaching service includes personalised training, nutrition
+            guidance, form analysis, weekly check-ins, direct WhatsApp support
+            and progressive overload tracking. £{onlineCoaching.monthlyPrice}
+            /month or £{onlineCoaching.twelveWeekPrice} for 12 weeks.
           </p>
           <label>
             Week starting

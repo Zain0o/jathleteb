@@ -7,6 +7,7 @@ import { ChatCircleTextIcon } from "@phosphor-icons/react/dist/csr/ChatCircleTex
 import { UserCircleIcon } from "@phosphor-icons/react/dist/csr/UserCircle";
 import { SlidersHorizontalIcon } from "@phosphor-icons/react/dist/csr/SlidersHorizontal";
 import type { User } from "./types";
+import { BrandMark } from "../components/BrandMark";
 export function Shell({
   children,
   path,
@@ -35,8 +36,8 @@ export function Shell({
         Skip to learning content
       </a>
       <aside className="academy-rail">
-        <a className="academy-brand" href="/">
-          JATHLETEB<span>.</span>
+        <a className="academy-brand" href="/" aria-label="Jathleteb home">
+          <BrandMark />
         </a>
         <nav aria-label="Learning navigation">
           {links.map(([href, label, Icon]) => (

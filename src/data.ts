@@ -1,5 +1,19 @@
 export type Level = "beginner" | "intermediate" | "advanced";
 export const levels: Level[] = ["beginner", "intermediate", "advanced"];
+export const onlineCoaching = {
+  monthlyPrice: 200,
+  twelveWeekPrice: 500,
+  enquiryUrl: "https://www.instagram.com/jathleteb/",
+  focus: "Calisthenics, strength, body transformation and endurance.",
+  includes: [
+    "Personalised training around your goals, level and lifestyle",
+    "Flexible, realistic nutrition guidance",
+    "Weekly check-ins to review your progress",
+    "Form analysis to improve your technique",
+    "Direct WhatsApp support",
+    "Progressive overload tracking for long-term progress",
+  ],
+};
 export const programmes = {
   beginner: {
     name: "Beginner",
@@ -107,21 +121,25 @@ export const faqs = [
   {
     question: "Can I start as a complete beginner?",
     answer:
-      "Yes. The beginner 12-week coaching programme has no entry requirements. It introduces bodyweight movements, correct form and progressive training. You can also start with the beginner PDF plan.",
+      "Yes. Josh’s personalised online coaching is for beginners through advanced athletes. Your training is built around your goals, current level and lifestyle, whether you want to build strength, learn calisthenics skills or improve endurance.",
   },
   {
     question: "What is included in the coaching programme?",
     answer:
-      "A structured plan with progressions over 12 weeks, video demonstrations for every exercise, a nutrition guide and weekly check-ups to track your progress. Each level has its own course curriculum.",
+      "A personalised training programme, flexible nutrition guidance, weekly check-ins, form analysis, direct WhatsApp support and progressive overload tracking. The focus can include calisthenics, strength, body transformation and endurance.",
   },
   {
     question: "What is the difference between coaching and a PDF?",
     answer:
-      "Josh’s published coaching offer includes the 12-week structure, video demonstrations, nutrition guide and weekly check-ups. The PDF is a standalone training plan. This platform preview uses sample lessons; final content and purchase options will be confirmed before launch.",
+      "Online coaching includes personalised training, ongoing support and feedback from Josh. A PDF is a standalone training plan. The learning platform currently contains labelled sample lessons while the finished course content is prepared.",
+  },
+  {
+    question: "How much is online coaching?",
+    answer: `Online coaching is £${onlineCoaching.monthlyPrice} per month or £${onlineCoaching.twelveWeekPrice} for 12 weeks. Message COACHING to Josh on Instagram to enquire. These are the coaching service prices; the sample courses in this platform preview are free to explore and do not take payments.`,
   },
   {
     question: "Where do I buy my programme?",
     answer:
-      "The programme buttons open the JATHLETEB learning platform. Explore the labelled sample courses in the preview. Direct Stripe checkout and the finished programme content will be connected before launch; no live payments are taken in this preview.",
+      "For personalised coaching, use the enquiry link to Josh’s Instagram and message COACHING. The programme preview buttons open the JATHLETEB learning platform, where you can explore labelled sample courses. Direct Stripe checkout and finished course content are still being prepared; no live payments are taken in the preview.",
   },
 ];

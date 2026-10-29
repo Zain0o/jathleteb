@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
+import { BrandMark } from "./BrandMark";
 
 const nav = [
   { href: "#athlete", label: "The athlete" },
@@ -86,7 +87,7 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
           href={notFound ? "/" : "#top"}
           aria-label="Jathleteb home"
         >
-          JATHLETEB<span aria-hidden="true">.</span>
+          <BrandMark />
         </a>
         <nav className="desktop-nav" aria-label="Main navigation">
           {nav.map((n, index) => (
@@ -111,7 +112,7 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
           <button
             ref={menuTrigger}
             className="menu-control menu-toggle"
-            aria-label="Open navigation"
+            aria-label="Open navigation menu"
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
             onClick={() => {
@@ -163,8 +164,8 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
         }}
       >
         <div className="menu-top">
-          <span className="wordmark">
-            JATHLETEB<span>.</span>
+          <span className="wordmark" role="img" aria-label="Jathleteb">
+            <BrandMark />
           </span>
           <button
             className="menu-control menu-dismiss"
@@ -184,7 +185,6 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
             <a
               href={`${base}${n.href}`}
               key={n.href}
-              aria-label={n.label}
               aria-current={active === n.href ? "location" : undefined}
               style={{ "--item": index } as React.CSSProperties}
               onClick={() => {
@@ -208,7 +208,9 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
             <br />
             <b>the basics.</b>
           </span>
-          <span className="menu-stamp">J.</span>
+          <span className="menu-stamp">
+            <BrandMark />
+          </span>
         </div>
         <a
           href="/learn"

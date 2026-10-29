@@ -9,6 +9,7 @@ import { faqs } from "./data";
 import { SocialLinks } from "./components/SocialLinks";
 import { TrainingCarousel } from "./components/TrainingCarousel";
 import { NotFound } from "./components/NotFound";
+import { BrandMark } from "./components/BrandMark";
 
 function Hero() {
   return (
@@ -166,7 +167,7 @@ function Contact() {
       </section>
       <footer className="site-footer">
         <a href="#" className="wordmark" aria-label="Jathleteb home">
-          JATHLETEB<span>.</span>
+          <BrandMark />
         </a>
         <SocialLinks className="footer-socials" />
         <p>© {new Date().getFullYear()} JATHLETEB</p>

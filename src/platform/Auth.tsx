@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { User, Order } from "./types";
 import { displayDate } from "./types";
+import { BrandMark } from "../components/BrandMark";
 export function Auth({
   mode,
   onSubmit,
@@ -16,8 +17,8 @@ export function Auth({
     verify = mode === "verify";
   return (
     <div className="academy-auth">
-      <a href="/" className="academy-brand">
-        JATHLETEB<span>.</span>
+      <a href="/" className="academy-brand" aria-label="Jathleteb home">
+        <BrandMark />
       </a>
       <p className="academy-notice">
         Platform preview · sample courses · no live sales

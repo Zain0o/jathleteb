@@ -1,5 +1,6 @@
 import type { Dashboard as Data } from "./types";
 import { sampleLessons } from "./sample";
+import { onlineCoaching } from "../data";
 export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
   const course = data.courses[0];
   const now = new Date();
@@ -88,6 +89,10 @@ export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
           <img src="/images/training-2.webp" alt="Josh at the training bars" />
           <a href={`${prefix}/checkins`} className="academy-button">
             Write a check-in →
+          </a>
+          <a href="/#programmes" className="coach-service-link">
+            Online coaching: £{onlineCoaching.monthlyPrice}/month or £
+            {onlineCoaching.twelveWeekPrice}/12 weeks ↗
           </a>
         </section>
       </div>

@@ -1,4 +1,5 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowLeft";
+import { BrandMark } from "./BrandMark";
 import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { SocialLinks } from "./SocialLinks";
 
@@ -37,7 +38,7 @@ export function NotFound() {
       </section>
       <footer className="site-footer">
         <a href="/" className="wordmark" aria-label="Jathleteb home">
-          JATHLETEB<span>.</span>
+          <BrandMark />
         </a>
         <SocialLinks className="footer-socials" />
         <p>© {new Date().getFullYear()} JATHLETEB</p>

@@ -2,6 +2,8 @@
 
 Checked 27 October 2026. Original Linktree: https://linktr.ee/jathleteb
 
+Client update, 29 October 2026: the supplied coaching poster supersedes the historical coaching prices below. The current personalised service is £200/month or £500/12 weeks; see [client brand and coaching information](CLIENT_BRAND_AND_COACHING.md). Keep the original research below as dated evidence, not current pricing.
+
 ## Verified first-party information
 
 Josh calls himself a calisthenics athlete and trainer. In the instructor biography repeated on all three Thinkific course pages, he says his passion for training began young and that he is sharing the knowledge gained through training. This is the basis for the site's biography.
