@@ -1,4 +1,5 @@
 import type { Course, Lesson } from "./types";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircleIcon } from "@phosphor-icons/react/dist/csr/CheckCircle";
 import { CircleIcon } from "@phosphor-icons/react/dist/csr/Circle";
 import { ProtectedVideo } from "./ProtectedVideo";
@@ -15,11 +16,80 @@ export function CoursePlayer({
   lessons: Lesson[];
   selected: string;
   onSelect: (id: string) => void;
-  onComplete: (lesson: Lesson) => void;
+  onComplete: (lesson: Lesson, completed?: boolean) => Promise<boolean>;
   busy: boolean;
   prefix: string;
 }) {
   const lesson = lessons.find((l) => l.id === selected) ?? lessons[0];
+  const [autoStart, setAutoStart] = useState<string | null>(null),
+    [endNotice, setEndNotice] = useState(""),
+    [retryCompletion, setRetryCompletion] = useState(false);
+  const activeLesson = useRef<string | null>(null),
+    finishing = useRef<string | null>(null),
+    selectionVersion = useRef(0);
+  useEffect(() => {
+    selectionVersion.current++;
+    activeLesson.current = lesson?.id ?? null;
+    return () => {
+      activeLesson.current = null;
+    };
+  }, [lesson?.id]);
+  function select(id: string) {
+    selectionVersion.current++;
+    setAutoStart(null);
+    setEndNotice("");
+    setRetryCompletion(false);
+    onSelect(id);
+  }
+  async function videoEnded() {
+    if (!lesson || finishing.current === lesson.id) return;
+    const finished = lesson;
+    const selection = selectionVersion.current;
+    finishing.current = finished.id;
+    setRetryCompletion(false);
+    setEndNotice("Saving lesson completion…");
+    try {
+      const saved = finished.completed || (await onComplete(finished, true));
+      if (
+        activeLesson.current !== finished.id ||
+        selection !== selectionVersion.current
+      )
+        return;
+      if (!saved) {
+        setEndNotice("Completion could not be saved. Retry before continuing.");
+        setRetryCompletion(true);
+        return;
+      }
+      const following =
+        lessons[lessons.findIndex((l) => l.id === finished.id) + 1];
+      if (following) {
+        setAutoStart(following.id);
+        setEndNotice(
+          following.video_id
+            ? "Lesson complete. Next video opened."
+            : "Lesson complete. Your next lesson is ready to read.",
+        );
+        onSelect(following.id);
+      } else {
+        setAutoStart(null);
+        setEndNotice(
+          lessons.every((l) => l.id === finished.id || l.completed)
+            ? "Programme complete. Every lesson is done."
+            : "Lesson complete. You’ve reached the last lesson.",
+        );
+      }
+    } catch {
+      if (
+        activeLesson.current === finished.id &&
+        selection === selectionVersion.current
+      ) {
+        setEndNotice("Completion could not be saved. Retry before continuing.");
+        setRetryCompletion(true);
+      }
+    } finally {
+      if (finishing.current === finished.id) finishing.current = null;
+    }
+  }
   if (!lesson)
     return (
       <div className="academy-empty">
@@ -48,9 +118,11 @@ export function CoursePlayer({
           <div className="lesson-media">
             {lesson.video_id ? (
               <ProtectedVideo
-                key={lesson.video_id}
+                key={lesson.id}
                 mediaId={lesson.video_id}
                 title={lesson.title}
+                autoStart={autoStart === lesson.id}
+                onEnded={() => void videoEnded()}
               />
             ) : (
               <div>
@@ -72,7 +144,7 @@ export function CoursePlayer({
               disabled={busy}
               aria-busy={busy}
               data-completed={lesson.completed}
-              onClick={() => onComplete(lesson)}
+              onClick={() => void onComplete(lesson)}
             >
               {lesson.completed ? (
                 <CheckCircleIcon size={20} weight="fill" aria-hidden="true" />
@@ -88,12 +160,27 @@ export function CoursePlayer({
             {next && (
               <button
                 className="academy-secondary"
-                onClick={() => onSelect(next.id)}
+                onClick={() => select(next.id)}
               >
                 Next lesson →
               </button>
             )}
           </div>
+          {endNotice && (
+            <p className="academy-help" role="status">
+              {endNotice}
+            </p>
+          )}
+          {retryCompletion && (
+            <button
+              type="button"
+              className="academy-secondary"
+              disabled={busy}
+              onClick={() => void videoEnded()}
+            >
+              Retry saving completion →
+            </button>
+          )}
         </section>
         <aside className="course-outline">
           <h2>{course.title}</h2>
@@ -110,7 +197,7 @@ export function CoursePlayer({
             <button
               key={l.id}
               aria-current={l.id === lesson.id ? "step" : undefined}
-              onClick={() => onSelect(l.id)}
+              onClick={() => select(l.id)}
             >
               <span>{l.completed ? "✓" : String(i + 1).padStart(2, "0")}</span>
               {l.title}

@@ -5,19 +5,25 @@ type Grant = { url: string; playbackToken: string; watermark: string };
 export function ProtectedVideo({
   mediaId,
   title,
+  autoStart = false,
+  onEnded,
 }: {
   mediaId: string;
   title: string;
+  autoStart?: boolean;
+  onEnded?: () => void;
 }) {
   const video = useRef<HTMLVideoElement>(null),
     frame = useRef<HTMLDivElement>(null),
     grantRef = useRef<Grant | null>(null),
     pending = useRef(false),
-    generation = useRef(0);
+    generation = useRef(0),
+    opening = useRef(false);
   const [grant, setGrant] = useState<Grant | null>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
-    [fullscreen, setFullscreen] = useState(false);
+    [fullscreen, setFullscreen] = useState(false),
+    [needsPlay, setNeedsPlay] = useState(false);
   useEffect(() => {
     setFullscreen(Boolean(frame.current?.requestFullscreen));
   }, []);
@@ -70,10 +76,13 @@ export function ProtectedVideo({
       release();
     };
   }, [mediaId, release]);
-  async function open() {
+  const open = useCallback(async () => {
+    if (opening.current) return;
+    opening.current = true;
     const operation = generation.current;
     setBusy(true);
     setError("");
+    setNeedsPlay(false);
     try {
       const current = await api<Grant>(
         `/media/${mediaId}/playback`,
@@ -101,9 +110,33 @@ export function ProtectedVideo({
     } catch (cause) {
       if (operation === generation.current) setError((cause as Error).message);
     } finally {
+      opening.current = false;
       if (operation === generation.current) setBusy(false);
     }
-  }
+  }, [mediaId]);
+  useEffect(() => {
+    if (!autoStart) return;
+    let cancelled = false;
+    // Defer until effect setup settles so Strict Mode cannot issue two grants.
+    queueMicrotask(() => {
+      if (!cancelled) void open();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [autoStart, open]);
+  useEffect(() => {
+    if (!grant) return;
+    let cancelled = false;
+    if (document.hidden) setNeedsPlay(true);
+    else
+      void video.current?.play().catch((cause) => {
+        if (!cancelled && cause?.name !== "AbortError") setNeedsPlay(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [grant]);
   return (
     <div className="protected-lesson">
       <div
@@ -124,6 +157,8 @@ export function ProtectedVideo({
               disableRemotePlayback
               src={grant.url}
               aria-label={title}
+              onEnded={onEnded}
+              onPlay={() => setNeedsPlay(false)}
               onError={() => {
                 release();
                 setError(
@@ -156,6 +191,20 @@ export function ProtectedVideo({
         <p className="academy-error" role="alert">
           {error}
         </p>
+      )}
+      {grant && needsPlay && (
+        <div className="video-play-prompt" role="status">
+          <p>Your browser needs a tap to start playback.</p>
+          <button
+            type="button"
+            className="academy-button"
+            onClick={() => {
+              void video.current?.play().catch(() => setNeedsPlay(true));
+            }}
+          >
+            Play video →
+          </button>
+        </div>
       )}
       <div className="video-licence-note">
         <p>

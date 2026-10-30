@@ -213,13 +213,13 @@ export function Platform() {
       navigate(`${prefix}/course/${course.id}`);
     });
   }
-  async function complete(lesson: Lesson) {
-    await run(
+  async function complete(lesson: Lesson, completed = !lesson.completed) {
+    return run(
       async () => {
         if (demo) {
-          const updated = demoComplete.includes(lesson.id)
-            ? demoComplete.filter((id) => id !== lesson.id)
-            : [...demoComplete, lesson.id];
+          const updated = completed
+            ? [...new Set([...demoComplete, lesson.id])]
+            : demoComplete.filter((id) => id !== lesson.id);
           setDemoComplete(updated);
           setDemoData((d) => ({
             ...d,
@@ -231,15 +231,18 @@ export function Platform() {
           }));
         } else {
           await api(`/lessons/${lesson.id}/progress`, "PUT", {
-            completed: !lesson.completed,
+            completed,
           });
-          setCourseData(await api(`/courses/${courseId}`));
+          const updated = await api<{ course: Course; lessons: Lesson[] }>(
+            `/courses/${courseId}`,
+          );
+          setCourseData((current) =>
+            current?.course.id === courseId ? updated : current,
+          );
           await refresh();
         }
       },
-      lesson.completed
-        ? "Lesson marked incomplete."
-        : "Lesson completed. Keep going.",
+      completed ? "Lesson completed. Keep going." : "Lesson marked incomplete.",
     );
   }
   const authModes = ["login", "register", "forgot", "reset", "verify"];
@@ -360,6 +363,7 @@ export function Platform() {
       ) : mode === "course" ? (
         courseData ? (
           <CoursePlayer
+            key={courseData.course.id}
             {...courseData}
             prefix={prefix}
             selected={new URLSearchParams(query).get("lesson") ?? ""}
@@ -368,7 +372,7 @@ export function Platform() {
               history.replaceState({}, "", next);
               setQuery(location.search);
             }}
-            onComplete={(l) => void complete(l)}
+            onComplete={complete}
             busy={busy}
           />
         ) : !error ? (

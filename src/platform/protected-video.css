@@ -100,6 +100,19 @@
 .lesson-media .academy-error {
   margin: 14px;
 }
+.lesson-media .video-play-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 18px;
+  flex-wrap: wrap;
+  text-align: left;
+}
+.academy .video-play-prompt p {
+  font-size: 12px;
+  color: var(--muted);
+}
 .video-print-notice {
   display: none;
 }
