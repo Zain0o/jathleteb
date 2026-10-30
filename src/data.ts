@@ -5,13 +5,15 @@ export const onlineCoaching = {
   monthlyPrice: 200,
   twelveWeekPrice: 500,
   enquiryUrl: "https://www.instagram.com/jathleteb/",
+  whatsAppAccess:
+    "Josh shares WhatsApp access privately after your online coaching payment is confirmed.",
   focus: "Calisthenics, strength, body transformation and endurance.",
   includes: [
     "Personalised training around your goals, level and lifestyle",
     "Flexible, realistic nutrition guidance",
     "Weekly check-ins to review your progress",
     "Form analysis to improve your technique",
-    "Direct WhatsApp support",
+    "Private WhatsApp support for paid coaching clients",
     "Progressive overload tracking for long-term progress",
   ],
 };
@@ -128,6 +130,10 @@ export const faqs = [
     question: "What is included in the coaching programme?",
     answer:
       "A personalised training programme, flexible nutrition guidance, weekly check-ins, form analysis, direct WhatsApp support and progressive overload tracking. The focus can include calisthenics, strength, body transformation and endurance.",
+  },
+  {
+    question: "When do I get WhatsApp access?",
+    answer: `${onlineCoaching.whatsAppAccess} It is included with the separate online coaching service, not a standalone course or PDF purchase. Sample workspace access does not include WhatsApp support.`,
   },
   {
     question: "What is the difference between a course, coaching and a PDF?",
