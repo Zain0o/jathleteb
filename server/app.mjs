@@ -87,7 +87,7 @@ export async function buildApp({
             ? error.issues
                 .map((i) => `${i.path.join(".")}: ${i.message}`)
                 .join("; ")
-            : status === 409
+            : error.code === "23505"
               ? "That record already exists."
               : error.message,
     });

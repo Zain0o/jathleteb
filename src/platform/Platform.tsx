@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, setCsrf } from "./api";
+import { api, ApiError, setCsrf } from "./api";
 import type {
   Course,
   Dashboard as Data,
@@ -237,10 +237,17 @@ export function Platform() {
             })),
           }));
         } else {
-          await api(`/lessons/${lesson.id}/progress`, "PUT", {
-            completed,
-            progressRevision: courseData?.progressRevision ?? 0,
-          });
+          let staleProgress = false;
+          try {
+            await api(`/lessons/${lesson.id}/progress`, "PUT", {
+              completed,
+              progressRevision: courseData?.progressRevision ?? 0,
+            });
+          } catch (cause) {
+            if (!(cause instanceof ApiError) || cause.status !== 412)
+              throw cause;
+            staleProgress = true;
+          }
           const updated = await api<{
             course: Course;
             lessons: Lesson[];
@@ -254,6 +261,10 @@ export function Platform() {
               : current,
           );
           await refresh();
+          if (staleProgress)
+            throw new Error(
+              "Your progress was reset in another session. This programme has refreshed. You can start again when you’re ready.",
+            );
         }
       },
       completed ? "Lesson completed. Keep going." : "Lesson marked incomplete.",
@@ -333,6 +344,7 @@ export function Platform() {
       <div className="academy auth-page">
         {feedback}
         <Auth
+          key={`${mode}:${query}`}
           mode={mode}
           busy={busy}
           onSubmit={async (action, body) => {
@@ -365,6 +377,10 @@ export function Platform() {
                 if (action === "reset") {
                   setUser(null);
                   setCsrf(null);
+                  setData(emptyDashboard);
+                  setCourseData(null);
+                  setCourses(sampleCourses);
+                  navigate("/learn/login");
                 }
               }
             });

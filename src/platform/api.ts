@@ -1,4 +1,13 @@
 let csrf: string | null = null;
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
 export function setCsrf(value: string | null) {
   csrf = value;
 }
@@ -39,6 +48,7 @@ export async function api<T>(
       "The course service is not connected to this preview yet. You can explore the sample workspace.",
     );
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error ?? "Please try again.");
+  if (!response.ok)
+    throw new ApiError(data.error ?? "Please try again.", response.status);
   return data;
 }

@@ -120,6 +120,9 @@ export function Auth({
         ) : (
           <a href="/learn/register">Create an account</a>
         )}
+        {(forgot || reset || verify) && (
+          <a href="/learn/login">Back to sign in</a>
+        )}
         <a href="/learn/forgot">Forgot your password?</a>
         <a href="/learn/demo">Explore the sample workspace →</a>
       </div>

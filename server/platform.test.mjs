@@ -47,11 +47,19 @@ test("API limits stay active without rate-limiting public page assets", async (t
     },
   });
   app.get("/public-fixture", async () => ({ ok: true }));
+  app.get("/api/conflict-fixture", async () => {
+    throw Object.assign(new Error("private database constraint detail"), {
+      code: "23505",
+    });
+  });
   t.after(async () => {
     await app.close();
     await db.close();
     await rm(directory, { recursive: true, force: true });
   });
+  const conflict = await app.inject("/api/conflict-fixture");
+  assert.equal(conflict.statusCode, 409);
+  assert.deepEqual(conflict.json(), { error: "That record already exists." });
   for (let i = 0; i < 185; i++)
     assert.equal((await app.inject("/public-fixture")).statusCode, 200);
   let limited = false;
@@ -271,6 +279,15 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
         week: "2026-10-26",
         message: "Training went really well.",
       });
+      const duplicate = await alice.request("/api/checkins", "POST", {
+        week: "2026-10-28",
+        message: "Another reflection in the same training week.",
+      });
+      assert.equal(duplicate.status, 409);
+      assert.equal(
+        duplicate.data.error,
+        "You have already submitted a check-in for that week.",
+      );
       const c = (await coach.request("/api/admin")).data.checkins[0];
       assert.equal(c.name, "Alice");
       assert.equal(
