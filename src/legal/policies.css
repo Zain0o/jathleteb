@@ -17,8 +17,12 @@
 .policy-links a:hover {
   color: var(--lime);
 }
+.site-footer:has(> .policy-links) {
+  flex-wrap: wrap;
+  row-gap: 18px;
+}
 .site-footer .policy-links {
-  grid-column: 1 / -1;
+  flex: 0 0 100%;
   width: 100%;
   padding-top: 16px;
   border-top: 1px solid var(--line);
