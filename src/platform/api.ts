@@ -6,12 +6,14 @@ export async function api<T>(
   path: string,
   method = "GET",
   body?: unknown,
+  options?: { keepalive?: boolean },
 ): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
       method,
       credentials: "same-origin",
+      keepalive: options?.keepalive,
       headers: {
         ...(body instanceof FormData
           ? {}

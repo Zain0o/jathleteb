@@ -14,7 +14,7 @@ import { readFile } from "node:fs/promises";
 
 const destination = "https://chat.whatsapp.com/" + "A".repeat(22); // Synthetic fixture; never a real invitation.
 const copy = (object) => structuredClone(object);
-test("coaching migration preserves existing records and applies once across restarts", async () => {
+test("versioned migrations preserve existing records and apply once across restarts", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "jathleteb-migration-"));
   const directory = path.join(root, "postgres");
   let db;
@@ -37,9 +37,12 @@ test("coaching migration preserves existing records and applies once across rest
     db = null;
     db = await openDatabase({ directory });
     assert.equal(
-      (await db.query("SELECT count(*)::int AS count FROM schema_migrations"))
-        .rows[0].count,
-      1,
+      (
+        await db.query(
+          "SELECT count(*)::int AS count FROM schema_migrations WHERE version IN ('0002-coaching-access','0003-video-playback')",
+        )
+      ).rows[0].count,
+      2,
     );
     assert.equal(
       (await db.query("SELECT count(*)::int AS count FROM coaching_orders"))

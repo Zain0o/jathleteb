@@ -3,6 +3,7 @@ import type { User, Order } from "./types";
 import { displayDate } from "./types";
 import { BrandMark } from "../components/BrandMark";
 import { api } from "./api";
+import { PolicyLinks } from "../legal/PolicyLinks";
 export function Auth({
   mode,
   onSubmit,
@@ -122,6 +123,7 @@ export function Auth({
         <a href="/learn/forgot">Forgot your password?</a>
         <a href="/learn/demo">Explore the sample workspace →</a>
       </div>
+      <PolicyLinks />
     </div>
   );
 }

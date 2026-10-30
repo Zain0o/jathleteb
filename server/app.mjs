@@ -144,7 +144,11 @@ export async function buildApp({
       : null);
   await paymentRoutes(app, { db, config, stripe });
   await coachingRoutes(app, { db, config, stripe });
-  if (config.serveWebsite)
+  if (config.serveWebsite) {
+    for (const policy of ["terms", "privacy", "copyright"])
+      app.get(`/${policy}`, async (_request, reply) =>
+        reply.sendFile(`${policy}/index.html`),
+      );
     app.setNotFoundHandler(async (request, reply) => {
       if (request.method === "GET" && /^\/learn(?:\/|$)/.test(request.url))
         return reply.sendFile("learn/index.html");
@@ -152,6 +156,7 @@ export async function buildApp({
         return reply.code(404).send({ error: "Route not found." });
       return reply.code(404).sendFile("404.html");
     });
+  }
   app.get("/api/health", async () => ({
     ok: true,
     mode: config.production ? "production" : "local-preview",

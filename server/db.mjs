@@ -3,6 +3,7 @@ import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
 import { migrateCoachingAccess } from "./migrations/0002-coaching-access.mjs";
+import { migrateVideoPlayback } from "./migrations/0003-video-playback.mjs";
 
 export async function openDatabase({
   url,
@@ -60,6 +61,18 @@ export async function openDatabase({
       await migrateCoachingAccess(tx);
       await tx.query(
         "INSERT INTO schema_migrations(version) VALUES('0002-coaching-access')",
+      );
+    }
+    if (
+      !(
+        await tx.query(
+          "SELECT 1 FROM schema_migrations WHERE version='0003-video-playback'",
+        )
+      ).rows[0]
+    ) {
+      await migrateVideoPlayback(tx);
+      await tx.query(
+        "INSERT INTO schema_migrations(version) VALUES('0003-video-playback')",
       );
     }
   });

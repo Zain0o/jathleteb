@@ -6,6 +6,7 @@ import { BrandMark } from "../components/BrandMark";
 import { workspacePages } from "./ui/navigation";
 import { NavigationSearch } from "./ui/NavigationSearch";
 import { MobileNavigation } from "./ui/MobileNavigation";
+import { PolicyLinks } from "../legal/PolicyLinks";
 import "./workspace.css";
 export function Shell({
   children,
@@ -111,6 +112,7 @@ export function Shell({
         <footer className="academy-footer">
           Sample lessons demonstrate the platform. Josh’s programme content will
           be added before launch.
+          <PolicyLinks />
         </footer>
       </div>
       <MobileNavigation

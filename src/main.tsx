@@ -5,6 +5,7 @@ import "@fontsource/manrope/latin-400.css";
 import "@fontsource/manrope/latin-600.css";
 import { App } from "./App";
 import { LearningBoot } from "./components/LearningBoot";
+import type { PolicyKey } from "./legal/content";
 import "./styles.css";
 import "./experience.css";
 import "./mobile-menu.css";
@@ -17,6 +18,10 @@ const Platform = lazy(() =>
 const learning =
   window.location.pathname === "/learn" ||
   window.location.pathname.startsWith("/learn/");
+const policyPath = window.location.pathname.replace(/\/$/, "").slice(1);
+const policy = ["terms", "privacy", "copyright"].includes(policyPath)
+  ? (policyPath as PolicyKey)
+  : undefined;
 const tree = (
   <React.StrictMode>
     {learning ? (
@@ -25,7 +30,10 @@ const tree = (
       </Suspense>
     ) : (
       <App
-        notFound={!["/", "/index.html"].includes(window.location.pathname)}
+        policy={policy}
+        notFound={
+          !policy && !["/", "/index.html"].includes(window.location.pathname)
+        }
       />
     )}
   </React.StrictMode>

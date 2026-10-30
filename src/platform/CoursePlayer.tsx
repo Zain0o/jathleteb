@@ -1,6 +1,7 @@
 import type { Course, Lesson } from "./types";
 import { CheckCircleIcon } from "@phosphor-icons/react/dist/csr/CheckCircle";
 import { CircleIcon } from "@phosphor-icons/react/dist/csr/Circle";
+import { ProtectedVideo } from "./ProtectedVideo";
 export function CoursePlayer({
   course,
   lessons,
@@ -46,13 +47,10 @@ export function CoursePlayer({
         <section>
           <div className="lesson-media">
             {lesson.video_id ? (
-              <video
+              <ProtectedVideo
                 key={lesson.video_id}
-                controls
-                playsInline
-                preload="metadata"
-                src={`/api/media/${lesson.video_id}`}
-                aria-label={lesson.title}
+                mediaId={lesson.video_id}
+                title={lesson.title}
               />
             ) : (
               <div>

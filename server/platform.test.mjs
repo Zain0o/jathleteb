@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import Stripe from "stripe";
@@ -112,11 +112,12 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
       });
       if (response.cookies[0])
         this.cookie = `${response.cookies[0].name}=${response.cookies[0].value}`;
-      const data = response.headers["content-type"]?.includes(
-        "application/json",
-      )
-        ? response.json()
-        : null;
+      const data =
+        method !== "HEAD" &&
+        response.body &&
+        response.headers["content-type"]?.includes("application/json")
+          ? response.json()
+          : null;
       if (data?.csrf) this.csrf = data.csrf;
       return { status: response.statusCode, data, response };
     },
@@ -341,6 +342,125 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
       );
       assert.equal(range.status, 206);
       assert.equal(range.response.body, "%PDF-");
+    },
+  );
+  await t.test(
+    "video grants are session-bound, expire, enforce enrolment and restrict concurrent devices",
+    async () => {
+      const id = randomUUID();
+      const bytes = Buffer.from("0000ftypisom fixture video data");
+      await writeFile(path.join(directory, id), bytes);
+      await db.query(
+        "INSERT INTO media(id,filename,original_name,mime,size) VALUES($1,$1,$2,$3,$4)",
+        [id, "lesson.mp4", "video/mp4", bytes.length],
+      );
+      await db.query("UPDATE lessons SET video_id=$1 WHERE id='beginner-1'", [
+        id,
+      ]);
+      const endpoint = `/api/media/${id}/playback`;
+      assert.equal((await anon.request(endpoint, "POST", {})).status, 401);
+      assert.equal((await bob.request(endpoint, "POST", {})).status, 403);
+      assert.equal((await alice.request(`/api/media/${id}`)).status, 400);
+      assert.equal(
+        (
+          await alice.request(
+            endpoint,
+            "POST",
+            {},
+            { "x-csrf-token": "forged" },
+          )
+        ).status,
+        403,
+      );
+      const grant = await alice.request(endpoint, "POST", {});
+      assert.equal(grant.status, 200);
+      assert.match(grant.data.watermark, /^Alice · /);
+      assert.ok(!grant.data.watermark.includes("@"));
+      const url = grant.data.url,
+        playbackToken = grant.data.playbackToken;
+      assert.equal((await anon.request(url)).status, 401);
+      assert.equal((await bob.request(url)).status, 403);
+      await bob.request("/api/courses/beginner/enrol", "POST", {});
+      assert.equal(
+        (await bob.request(url)).status,
+        403,
+        "Even another enrolled account cannot reuse the grant.",
+      );
+      await db.query(
+        "DELETE FROM enrolments WHERE user_id=(SELECT id FROM users WHERE email='bob@example.test') AND course_id='beginner'",
+      );
+      assert.equal((await anon.request(url, "HEAD")).status, 401);
+      assert.equal(
+        (await alice.request(`/api/media/${id}?playback=${"A".repeat(43)}`))
+          .status,
+        403,
+      );
+      assert.equal((await alice.request(url)).status, 200);
+      assert.equal((await alice.request(url, "HEAD")).status, 200);
+      const range = await alice.request(url, "GET", undefined, {
+        range: "bytes=0-7",
+      });
+      assert.equal(range.status, 206);
+      assert.equal(range.response.body, "0000ftyp");
+      assert.equal(
+        range.response.headers["cache-control"],
+        "private, no-store",
+      );
+      assert.equal(
+        (await alice.request(endpoint, "PUT", { playbackToken })).status,
+        200,
+      );
+      const device = client();
+      await device.request("/api/auth/login", "POST", {
+        email: "alice@example.test",
+        password: "A long sample password!",
+      });
+      assert.equal((await device.request(url)).status, 403);
+      assert.equal((await device.request(endpoint, "POST", {})).status, 423);
+      await db.query(
+        "UPDATE video_playback SET expires_at=now()-interval '1 second' WHERE media_id=$1",
+        [id],
+      );
+      assert.equal((await alice.request(url)).status, 403);
+      assert.equal(
+        (await alice.request(endpoint, "PUT", { playbackToken })).status,
+        403,
+      );
+      const next = await device.request(endpoint, "POST", {});
+      assert.equal(next.status, 200);
+      assert.equal((await device.request(next.data.url)).status, 200);
+      await db.query(
+        "UPDATE enrolments SET active=false WHERE user_id=(SELECT id FROM users WHERE email='alice@example.test') AND course_id='beginner'",
+      );
+      assert.equal((await device.request(next.data.url)).status, 403);
+      assert.equal(
+        (
+          await device.request(endpoint, "PUT", {
+            playbackToken: next.data.playbackToken,
+          })
+        ).status,
+        403,
+      );
+      await db.query(
+        "UPDATE enrolments SET active=true WHERE user_id=(SELECT id FROM users WHERE email='alice@example.test') AND course_id='beginner'",
+      );
+      assert.equal(
+        (
+          await device.request(endpoint, "DELETE", {
+            playbackToken: next.data.playbackToken,
+          })
+        ).status,
+        200,
+      );
+      assert.equal((await device.request(next.data.url)).status, 403);
+      const final = await device.request(endpoint, "POST", {});
+      await device.request("/api/auth/logout", "POST", {});
+      assert.equal((await device.request(final.data.url)).status, 401);
+      assert.equal(
+        (await db.query("SELECT 1 FROM video_playback WHERE media_id=$1", [id]))
+          .rows.length,
+        0,
+      );
     },
   );
   await t.test(

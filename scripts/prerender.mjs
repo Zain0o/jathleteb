@@ -23,6 +23,23 @@ try {
       '<meta name="robots" content="noindex,nofollow" /></head>',
     );
   await fs.writeFile("dist/learn/index.html", learningHtml);
+  for (const policy of ["terms", "privacy", "copyright"]) {
+    const titles = {
+      terms: "Terms of use",
+      privacy: "Privacy notice",
+      copyright: "Copyright & content licence",
+    };
+    const policyBody = renderToString(React.createElement(App, { policy }));
+    const policyHtml = html
+      .replace('<div id="root"></div>', `<div id="root">${policyBody}</div>`)
+      .replace(
+        /<title>[\s\S]*?<\/title>/,
+        `<title>${titles[policy]} | JATHLETEB</title>`,
+      )
+      .replace(/<link\b[^>]*rel="canonical"[^>]*>/g, "");
+    await fs.mkdir(`dist/${policy}`, { recursive: true });
+    await fs.writeFile(`dist/${policy}/index.html`, policyHtml);
+  }
   // Keep Vite's same-origin stylesheet links. This lets the production CSP
   // reject injected style blocks while retaining element styles for Motion.
   const body = renderToString(React.createElement(App));

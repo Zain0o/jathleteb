@@ -10,6 +10,9 @@ import { SocialLinks } from "./components/SocialLinks";
 import { TrainingCarousel } from "./components/TrainingCarousel";
 import { NotFound } from "./components/NotFound";
 import { BrandMark } from "./components/BrandMark";
+import { PolicyLinks } from "./legal/PolicyLinks";
+import { PolicyPage } from "./legal/PolicyPage";
+import type { PolicyKey } from "./legal/content";
 
 function Hero() {
   return (
@@ -171,21 +174,30 @@ function Contact() {
         </a>
         <SocialLinks className="footer-socials" />
         <p>© {new Date().getFullYear()} JATHLETEB</p>
+        <PolicyLinks />
       </footer>
     </>
   );
 }
 
-export function App({ notFound = false }: { notFound?: boolean }) {
+export function App({
+  notFound = false,
+  policy,
+}: {
+  notFound?: boolean;
+  policy?: PolicyKey;
+}) {
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        <Header notFound={notFound} />
+        <Header notFound={notFound || Boolean(policy)} />
         <main id="main">
-          {notFound ? (
+          {policy ? (
+            <PolicyPage policy={policy} />
+          ) : notFound ? (
             <NotFound />
           ) : (
             <>
