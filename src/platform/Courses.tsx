@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Course } from "./types";
 import { onlineCoaching } from "../data";
+import { ProgrammeFilters } from "./ui/ProgrammeFilters";
 export function Courses({
   courses,
   onJoin,
@@ -11,6 +12,17 @@ export function Courses({
   busy: boolean;
 }) {
   const [level, setLevel] = useState("all");
+  const visible = courses.filter(
+    (course) => level === "all" || course.level === level,
+  );
+  const counts = Object.fromEntries(
+    ["all", "beginner", "intermediate", "advanced"].map((key) => [
+      key,
+      key === "all"
+        ? courses.length
+        : courses.filter((course) => course.level === key).length,
+    ]),
+  );
   return (
     <>
       <div className="academy-heading">
@@ -19,49 +31,64 @@ export function Courses({
         </h1>
         <p>One clear path. Your own pace.</p>
       </div>
-      <div className="academy-filters" aria-label="Filter programmes">
-        {["all", "beginner", "intermediate", "advanced"].map((l) => (
-          <button
-            key={l}
-            aria-pressed={level === l}
-            onClick={() => setLevel(l)}
-          >
-            {l === "all" ? "All programmes" : l}
-          </button>
-        ))}
-      </div>
+      <ProgrammeFilters value={level} onChange={setLevel} counts={counts} />
+      <p className="workspace-result-count" role="status">
+        {visible.length} {visible.length === 1 ? "programme" : "programmes"}
+        {level === "all" ? " to explore" : ` at ${level} level`}
+      </p>
       <div className="course-catalogue">
-        {courses
-          .filter((c) => level === "all" || c.level === level)
-          .map((c) => (
-            <article key={c.id}>
-              <img src={c.image} alt="Josh practising calisthenics outdoors" />
-              <div>
-                <p className="academy-eyebrow">
-                  {c.level} · {c.lesson_count ?? c.total ?? 0} lessons
-                </p>
-                <h2>{c.title}</h2>
-                <p>{c.description}</p>
-                <p className="course-disclosure">
-                  {c.sample
-                    ? "Sample curriculum · free preview"
-                    : "Paid programme · secure Stripe Checkout"}
-                </p>
-                <button
-                  disabled={busy}
-                  className="academy-button"
-                  onClick={() => void onJoin(c)}
-                >
-                  {c.enrolled
-                    ? "Open programme"
-                    : c.sample
-                      ? "Explore sample course"
-                      : "Purchase programme"}{" "}
-                  →
-                </button>
-              </div>
-            </article>
-          ))}
+        {!visible.length && (
+          <div className="academy-empty">
+            <h2>
+              {courses.length
+                ? "No programmes at this level yet."
+                : "PROGRAMMES ARE ON THE WAY."}
+            </h2>
+            <p>
+              {courses.length
+                ? "Choose another level to explore Josh’s programmes."
+                : "Josh’s published programmes will appear here."}
+            </p>
+            {courses.length > 0 && (
+              <button
+                type="button"
+                className="academy-secondary"
+                onClick={() => setLevel("all")}
+              >
+                View all programmes →
+              </button>
+            )}
+          </div>
+        )}
+        {visible.map((c) => (
+          <article key={c.id}>
+            <img src={c.image} alt="Josh practising calisthenics outdoors" />
+            <div>
+              <p className="academy-eyebrow">
+                {c.level} · {c.lesson_count ?? c.total ?? 0} lessons
+              </p>
+              <h2>{c.title}</h2>
+              <p>{c.description}</p>
+              <p className="course-disclosure">
+                {c.sample
+                  ? "Sample curriculum · free preview"
+                  : "Paid programme · secure Stripe Checkout"}
+              </p>
+              <button
+                disabled={busy}
+                className="academy-button"
+                onClick={() => void onJoin(c)}
+              >
+                {c.enrolled
+                  ? "Open programme"
+                  : c.sample
+                    ? "Explore sample course"
+                    : "Purchase programme"}{" "}
+                →
+              </button>
+            </div>
+          </article>
+        ))}
       </div>
       <section
         className="coaching-service-band"

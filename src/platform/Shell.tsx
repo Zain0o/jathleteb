@@ -1,13 +1,12 @@
 import type { ReactNode } from "react";
-import { HouseIcon } from "@phosphor-icons/react/dist/csr/House";
-import { BooksIcon } from "@phosphor-icons/react/dist/csr/Books";
-import { BarbellIcon } from "@phosphor-icons/react/dist/csr/Barbell";
-import { TrendUpIcon } from "@phosphor-icons/react/dist/csr/TrendUp";
-import { ChatCircleTextIcon } from "@phosphor-icons/react/dist/csr/ChatCircleText";
-import { UserCircleIcon } from "@phosphor-icons/react/dist/csr/UserCircle";
 import { SlidersHorizontalIcon } from "@phosphor-icons/react/dist/csr/SlidersHorizontal";
+import { CaretRightIcon } from "@phosphor-icons/react/dist/csr/CaretRight";
 import type { User } from "./types";
 import { BrandMark } from "../components/BrandMark";
+import { workspacePages } from "./ui/navigation";
+import { NavigationSearch } from "./ui/NavigationSearch";
+import { MobileNavigation } from "./ui/MobileNavigation";
+import "./workspace.css";
 export function Shell({
   children,
   path,
@@ -21,17 +20,16 @@ export function Shell({
   demo: boolean;
   onExit: () => void;
 }) {
-  const links = [
-    ["", "Dashboard", HouseIcon],
-    ["/courses", "My courses", BooksIcon],
-    ["/workouts", "Workout log", BarbellIcon],
-    ["/progress", "Progress", TrendUpIcon],
-    ["/checkins", "Coach check-ins", ChatCircleTextIcon],
-    ["/account", "Account", UserCircleIcon],
-  ] as const;
   const prefix = demo ? "/learn/demo" : "/learn";
+  const current =
+    workspacePages.find((page) => path === prefix + page.path)?.label ??
+    (path.includes("/course/")
+      ? "Course player"
+      : path.includes("/admin")
+        ? "Coach studio"
+        : "Workspace");
   return (
-    <div className="academy">
+    <div className="academy workspace-shell">
       <a className="skip-link" href="#academy-main">
         Skip to learning content
       </a>
@@ -39,17 +37,24 @@ export function Shell({
         <a className="academy-brand" href="/" aria-label="Jathleteb home">
           <BrandMark />
         </a>
-        <nav aria-label="Learning navigation">
-          {links.map(([href, label, Icon]) => (
-            <a
-              key={label}
-              href={`${prefix}${href}`}
-              aria-current={path === `${prefix}${href}` ? "page" : undefined}
-            >
-              <Icon size={21} />
-              <span>{label}</span>
-            </a>
-          ))}
+        <nav className="workspace-desktop-nav" aria-label="Learning navigation">
+          {workspacePages.map((page) => {
+            const Icon = page.icon;
+            const selected =
+              path === prefix + page.path ||
+              (page.path === "/courses" &&
+                path.startsWith(prefix + "/course/"));
+            return (
+              <a
+                key={page.path}
+                href={prefix + page.path}
+                aria-current={selected ? "page" : undefined}
+              >
+                <Icon size={21} aria-hidden="true" />
+                <span>{page.label}</span>
+              </a>
+            );
+          })}
           {user?.role === "coach" && (
             <a
               href="/learn/admin"
@@ -57,7 +62,7 @@ export function Shell({
                 path.startsWith("/learn/admin") ? "page" : undefined
               }
             >
-              <SlidersHorizontalIcon size={21} />
+              <SlidersHorizontalIcon size={21} aria-hidden="true" />
               Coach studio
             </a>
           )}
@@ -69,31 +74,30 @@ export function Shell({
       </aside>
       <div className="academy-body">
         <header className="academy-top">
-          <span>
-            Learning <span aria-hidden="true"> / </span>{" "}
-            {path.includes("/course/")
-              ? "Course player"
-              : path.split("/").filter(Boolean).at(-1) === "demo" ||
-                  path === "/learn"
-                ? "Dashboard"
-                : path.split("/").at(-1)?.replace("checkins", "Check-ins")}
-          </span>
-          <div>
-            {demo ? (
-              <a href="/learn/register">Create an account ↗</a>
-            ) : user ? (
-              <>
-                <span className="academy-avatar" aria-hidden="true">
-                  {user.name.slice(0, 1)}
-                </span>
-                <span>{user.name}</span>
-                <button className="academy-quiet" onClick={onExit}>
-                  Sign out
-                </button>
-              </>
-            ) : (
-              <a href="/learn/login">Sign in ↗</a>
-            )}
+          <nav aria-label="Breadcrumb" className="workspace-breadcrumb">
+            <a href={prefix}>Learning</a>
+            <CaretRightIcon size={13} aria-hidden="true" />
+            <span aria-current="page">{current}</span>
+          </nav>
+          <div className="workspace-top-actions">
+            <NavigationSearch prefix={prefix} />
+            <div className="workspace-user-actions">
+              {demo ? (
+                <a href="/learn/register">Create an account ↗</a>
+              ) : user ? (
+                <>
+                  <span className="academy-avatar" aria-hidden="true">
+                    {user.name.slice(0, 1)}
+                  </span>
+                  <span className="workspace-user-name">{user.name}</span>
+                  <button className="academy-quiet" onClick={onExit}>
+                    Sign out
+                  </button>
+                </>
+              ) : (
+                <a href="/learn/login">Sign in ↗</a>
+              )}
+            </div>
           </div>
         </header>
         <main id="academy-main" className="academy-main" tabIndex={-1}>
@@ -109,6 +113,11 @@ export function Shell({
           be added before launch.
         </footer>
       </div>
+      <MobileNavigation
+        prefix={prefix}
+        path={path}
+        coach={user?.role === "coach"}
+      />
     </div>
   );
 }

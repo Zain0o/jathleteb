@@ -1,4 +1,6 @@
 import type { Course, Lesson } from "./types";
+import { CheckCircleIcon } from "@phosphor-icons/react/dist/csr/CheckCircle";
+import { CircleIcon } from "@phosphor-icons/react/dist/csr/Circle";
 export function CoursePlayer({
   course,
   lessons,
@@ -70,11 +72,20 @@ export function CoursePlayer({
             <button
               className="academy-button"
               disabled={busy}
+              aria-busy={busy}
+              data-completed={lesson.completed}
               onClick={() => onComplete(lesson)}
             >
-              {lesson.completed
-                ? "✓ Completed · mark incomplete"
-                : "Mark lesson complete"}
+              {lesson.completed ? (
+                <CheckCircleIcon size={20} weight="fill" aria-hidden="true" />
+              ) : (
+                <CircleIcon size={20} aria-hidden="true" />
+              )}
+              {busy
+                ? "Saving progress…"
+                : lesson.completed
+                  ? "Completed · mark incomplete"
+                  : "Mark lesson complete"}
             </button>
             {next && (
               <button

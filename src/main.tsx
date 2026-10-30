@@ -4,6 +4,7 @@ import "@fontsource/barlow-condensed/latin-800.css";
 import "@fontsource/manrope/latin-400.css";
 import "@fontsource/manrope/latin-600.css";
 import { App } from "./App";
+import { LearningBoot } from "./components/LearningBoot";
 import "./styles.css";
 import "./experience.css";
 import "./mobile-menu.css";
@@ -19,13 +20,7 @@ const learning =
 const tree = (
   <React.StrictMode>
     {learning ? (
-      <Suspense
-        fallback={
-          <p role="status" style={{ padding: 32 }}>
-            Opening your learning workspace…
-          </p>
-        }
-      >
+      <Suspense fallback={<LearningBoot />}>
         <Platform />
       </Suspense>
     ) : (
@@ -36,5 +31,7 @@ const tree = (
   </React.StrictMode>
 );
 const root = document.getElementById("root")!;
-if (root.hasChildNodes()) ReactDOM.hydrateRoot(root, tree);
+// Only the marketing/404 pages are pre-rendered. Learning routes are client
+// rendered, including when a static preview falls back to the homepage HTML.
+if (!learning && root.hasChildNodes()) ReactDOM.hydrateRoot(root, tree);
 else ReactDOM.createRoot(root).render(tree);

@@ -26,6 +26,12 @@ export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
               <span>
                 {course.completed ?? 0} of {course.total ?? 4} lessons complete
               </span>
+              <progress
+                className="workspace-course-progress"
+                value={course.completed ?? 0}
+                max={Math.max(course.total ?? 4, 1)}
+                aria-label={`${course.title} completion`}
+              />
               <strong className="academy-button">
                 Continue learning <span>→</span>
               </strong>

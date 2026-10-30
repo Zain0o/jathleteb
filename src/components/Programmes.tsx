@@ -115,6 +115,7 @@ function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
 
 export function Programmes() {
   const [level, setLevel] = useState<Level>("beginner");
+  const [tabInput, setTabInput] = useState<"pointer" | "keyboard">("keyboard");
   const p = programmes[level];
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   function handleKey(e: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -125,6 +126,7 @@ export function Programmes() {
     else if (e.key === "End") next = 2;
     else return;
     e.preventDefault();
+    setTabInput("keyboard");
     setLevel(levels[next]);
     refs.current[next]?.focus();
   }
@@ -141,7 +143,12 @@ export function Programmes() {
         <p className="section-intro">Your starting point. Your next level.</p>
       </Reveal>
       <div className="offers-layout">
-        <div className="level-tabs" role="tablist" aria-label="Programme level">
+        <div
+          className="level-tabs"
+          role="tablist"
+          aria-label="Programme level"
+          data-input={tabInput}
+        >
           {levels.map((l, i) => (
             <button
               key={l}
@@ -153,7 +160,10 @@ export function Programmes() {
               aria-selected={l === level}
               aria-controls="programme-panel"
               tabIndex={l === level ? 0 : -1}
-              onClick={() => setLevel(l)}
+              onClick={(event) => {
+                setTabInput(event.detail > 0 ? "pointer" : "keyboard");
+                setLevel(l);
+              }}
               onKeyDown={(e) => handleKey(e, i)}
             >
               {programmes[l].name}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, setCsrf } from "./api";
 import type {
   Course,
@@ -19,6 +19,7 @@ import { Workouts, Progress, Checkins } from "./Tracking";
 import { Auth, Account } from "./Auth";
 import { Admin } from "./Admin";
 import "./platform.css";
+import { StatusToast, WorkspaceSkeleton } from "./ui/WorkspaceFeedback";
 const sampleUser: User = {
   id: "sample",
   name: "Alex",
@@ -27,6 +28,7 @@ const sampleUser: User = {
   verified: false,
 };
 export function Platform() {
+  const dismissMessage = useCallback(() => setMessage(""), []);
   const [path, setPath] = useState(location.pathname.replace(/\/$/, "")),
     [query, setQuery] = useState(location.search),
     [user, setUser] = useState<User | null>(null),
@@ -248,11 +250,7 @@ export function Platform() {
           {error}
         </p>
       )}
-      {message && (
-        <p className="academy-success" role="status">
-          {message}
-        </p>
-      )}
+      <StatusToast message={message} onDismiss={dismissMessage} />
       {devLink && (
         <p className="academy-notice">
           Local email preview:{" "}
@@ -325,7 +323,7 @@ export function Platform() {
     >
       {feedback}
       {!ready ? (
-        <p role="status">Opening your workspace…</p>
+        <WorkspaceSkeleton />
       ) : !logged ? (
         <>
           <div className="academy-heading">

@@ -475,6 +475,9 @@ input:focus-visible,
 .level-tabs button[aria-selected="true"]::after {
   transform: scaleX(1);
 }
+.level-tabs[data-input="keyboard"] button::after {
+  transition: none;
+}
 .level-number {
   font-family: "Manrope", sans-serif;
   font-size: 10px;
