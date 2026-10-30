@@ -1,0 +1,885 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import Stripe from "stripe";
+import { openDatabase } from "./db.mjs";
+import { buildApp } from "./app.mjs";
+import { seedCourses } from "./seed.mjs";
+import { validateCoachingConfig } from "./coaching.mjs";
+import { PGlite } from "@electric-sql/pglite";
+import { readFile } from "node:fs/promises";
+
+const destination = "https://chat.whatsapp.com/" + "A".repeat(22); // Synthetic fixture; never a real invitation.
+const copy = (object) => structuredClone(object);
+test("coaching migration preserves existing records and applies once across restarts", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "jathleteb-migration-"));
+  const directory = path.join(root, "postgres");
+  let db;
+  try {
+    const legacy = new PGlite(directory);
+    await legacy.exec(
+      await readFile(new URL("./schema.sql", import.meta.url), "utf8"),
+    );
+    await legacy.query(
+      "INSERT INTO users(id,email,name,password_hash) VALUES('existing','existing@example.test','Existing user','fixture')",
+    );
+    await legacy.close();
+    db = await openDatabase({ directory });
+    assert.equal(
+      (await db.query("SELECT count(*)::int AS count FROM users")).rows[0]
+        .count,
+      1,
+    );
+    await db.close();
+    db = null;
+    db = await openDatabase({ directory });
+    assert.equal(
+      (await db.query("SELECT count(*)::int AS count FROM schema_migrations"))
+        .rows[0].count,
+      1,
+    );
+    assert.equal(
+      (await db.query("SELECT count(*)::int AS count FROM coaching_orders"))
+        .rows[0].count,
+      0,
+    );
+  } finally {
+    if (db) await db.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+test("coaching destination accepts only approved HTTPS WhatsApp formats", () => {
+  for (const url of [
+    "javascript:alert(1)",
+    "https://attacker.invalid/group",
+    "https://chat.whatsapp.com.attacker.invalid/" + "A".repeat(22),
+    "https://user:password@chat.whatsapp.com/" + "A".repeat(22),
+    destination + "?redirect=unsafe",
+    destination + "#fragment",
+  ])
+    assert.throws(
+      () => validateCoachingConfig({ coachingWhatsappUrl: url }),
+      /Invalid private coaching/,
+    );
+  validateCoachingConfig({ coachingWhatsappUrl: destination });
+  validateCoachingConfig({});
+});
+
+test("private WhatsApp access is a server-verified coaching payment entitlement", async (t) => {
+  const directory = await mkdtemp(
+    path.join(os.tmpdir(), "jathleteb-coaching-"),
+  );
+  const db = await openDatabase({ directory: "memory://" });
+  await seedCourses(db);
+  const sessions = new Map(),
+    intents = new Map(),
+    subscriptions = new Map(),
+    payments = new Map();
+  let sequence = 0,
+    networkDown = false,
+    ip = 0;
+  const stripe = new Stripe("sk_test_local_fixture");
+  const config = {
+    origin: "http://127.0.0.1:5173",
+    production: false,
+    devMail: true,
+    mediaDirectory: directory,
+    stripeWebhookSecret: "whsec_local_fixture",
+    coachingMonthlyPriceId: "price_CoachingMonthly",
+    coachingTwelveWeekPriceId: "price_CoachingBlock",
+    coachingWhatsappUrl: destination,
+  };
+  const prices = {
+    price_CoachingMonthly: {
+      id: "price_CoachingMonthly",
+      active: true,
+      livemode: false,
+      currency: "gbp",
+      unit_amount: 20000,
+      type: "recurring",
+      recurring: { interval: "month", interval_count: 1 },
+    },
+    price_CoachingBlock: {
+      id: "price_CoachingBlock",
+      active: true,
+      livemode: false,
+      currency: "gbp",
+      unit_amount: 50000,
+      type: "one_time",
+    },
+  };
+  stripe.prices.retrieve = async (id) => copy(prices[id]);
+  stripe.checkout.sessions.create = async (params) => {
+    const id = "cs_fixture_" + ++sequence,
+      price = params.line_items[0].price;
+    const session = {
+      id,
+      url: "https://checkout.stripe.com/c/pay/fixture",
+      status: "open",
+      payment_status: "unpaid",
+      livemode: false,
+      amount_total: prices[price]?.unit_amount ?? 25000,
+      currency: "gbp",
+      mode: params.mode,
+      client_reference_id: params.client_reference_id,
+      metadata: params.metadata,
+      customer: "cus_fixture_" + sequence,
+      subscription: null,
+      payment_intent: null,
+      line_items: {
+        has_more: false,
+        data: [{ price: { id: price }, quantity: 1 }],
+      },
+    };
+    sessions.set(id, session);
+    return copy(session);
+  };
+  stripe.checkout.sessions.retrieve = async (id) => {
+    if (networkDown)
+      throw Object.assign(new Error("private-provider-detail"), {
+        type: "StripeAPIError",
+      });
+    return copy(sessions.get(id));
+  };
+  stripe.paymentIntents.retrieve = async (id) => copy(intents.get(id));
+  stripe.subscriptions.retrieve = async (id) => copy(subscriptions.get(id));
+  stripe.invoicePayments.list = async ({ invoice }) =>
+    copy(payments.get(invoice));
+  const app = await buildApp({ db, config, stripe, sendMail: async () => {} });
+  t.after(async () => {
+    await app.close();
+    await db.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+  async function client(verified = true) {
+    const user = { id: randomUUID(), email: randomUUID() + "@example.test" };
+    await db.query(
+      "INSERT INTO users(id,email,name,password_hash,verified) VALUES($1,$2,'QA client','fixture-not-a-password',$3)",
+      [user.id, user.email, verified],
+    );
+    const { token, digest } = await import("./security.mjs");
+    const value = token(),
+      csrf = token();
+    await db.query(
+      "INSERT INTO sessions(token_hash,user_id,csrf,expires_at) VALUES($1,$2,$3,now()+interval '1 hour')",
+      [digest(value), user.id, csrf],
+    );
+    return {
+      ...user,
+      async request(
+        url,
+        method = "POST",
+        body = {},
+        extra = {},
+        remoteAddress,
+      ) {
+        ip++;
+        return app.inject({
+          url,
+          method,
+          remoteAddress:
+            remoteAddress ?? `127.1.${Math.floor(ip / 250)}.${(ip % 250) + 1}`,
+          headers: {
+            origin: config.origin,
+            cookie: "jathleteb=" + value,
+            "x-csrf-token": csrf,
+            ...extra,
+          },
+          ...(method === "GET" ? {} : { payload: body }),
+        });
+      },
+    };
+  }
+  const anon = async (url, method = "POST", body = {}) =>
+    app.inject({
+      url,
+      method,
+      headers: { origin: config.origin },
+      ...(method === "GET" ? {} : { payload: body }),
+    });
+  const hook = async (
+    object,
+    type = "checkout.session.completed",
+    changes = {},
+  ) => {
+    const event = {
+      id: "evt_" + randomUUID(),
+      type,
+      livemode: false,
+      data: { object },
+      ...changes,
+    };
+    const payload = JSON.stringify(event);
+    const signature = stripe.webhooks.generateTestHeaderString({
+      payload,
+      secret: config.stripeWebhookSecret,
+    });
+    return {
+      event,
+      response: await app.inject({
+        url: "/api/stripe/webhook",
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "stripe-signature": signature,
+        },
+        payload,
+      }),
+    };
+  };
+  async function checkout(who, plan = "twelve-week") {
+    const response = await who.request("/api/coaching/checkout", "POST", {
+      plan,
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    return (
+      await db.query(
+        "SELECT * FROM coaching_orders WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1",
+        [who.id],
+      )
+    ).rows[0];
+  }
+  function providerPaid(order) {
+    const session = sessions.get(order.session_id);
+    session.status = "complete";
+    session.payment_status = "paid";
+    const intent = "pi_" + order.id;
+    session.payment_intent = order.plan === "monthly" ? null : intent;
+    intents.set(intent, {
+      id: intent,
+      status: "succeeded",
+      livemode: false,
+      currency: "gbp",
+      amount_received: order.amount,
+      customer: session.customer,
+      latest_charge: {
+        id: "ch_" + order.id,
+        payment_intent: intent,
+        paid: true,
+        refunded: false,
+        disputed: false,
+        amount_refunded: 0,
+      },
+    });
+    if (order.plan === "monthly") {
+      const sub = "sub_" + order.id,
+        invoice = "in_" + order.id;
+      session.subscription = sub;
+      subscriptions.set(sub, {
+        id: sub,
+        status: "active",
+        pause_collection: null,
+        livemode: false,
+        customer: session.customer,
+        metadata: { coachingOrderId: order.id },
+        items: {
+          has_more: false,
+          data: [
+            {
+              quantity: 1,
+              price: { id: order.price_id },
+              current_period_end: Math.floor(Date.now() / 1000) + 30 * 86400,
+            },
+          ],
+        },
+        latest_invoice: {
+          id: invoice,
+          status: "paid",
+          livemode: false,
+          amount_paid: 20000,
+          amount_remaining: 0,
+          currency: "gbp",
+          customer: session.customer,
+          parent: { subscription_details: { subscription: sub } },
+          lines: {
+            has_more: false,
+            data: [
+              {
+                quantity: 1,
+                pricing: {
+                  type: "price_details",
+                  price_details: { price: order.price_id },
+                },
+                period: {
+                  start: Math.floor(Date.now() / 1000) - 60,
+                  end: Math.floor(Date.now() / 1000) + 30 * 86400,
+                },
+              },
+            ],
+          },
+        },
+      });
+      payments.set(invoice, {
+        has_more: false,
+        data: [
+          {
+            status: "paid",
+            livemode: false,
+            amount_paid: 20000,
+            currency: "gbp",
+            invoice,
+            payment: { type: "payment_intent", payment_intent: intent },
+          },
+        ],
+      });
+    }
+    return copy(session);
+  }
+  async function paidClient(plan = "twelve-week") {
+    const who = await client(),
+      order = await checkout(who, plan),
+      object = providerPaid(order);
+    const { response } = await hook(object);
+    assert.equal(response.statusCode, 200, response.body);
+    return { who, order, object };
+  }
+  function noLink(response) {
+    assert.ok(!response.body.includes(destination));
+  }
+  await t.test(
+    "anonymous, unverified, unpaid, free enrolments and forged client state cannot reveal the link",
+    async () => {
+      const who = await client(),
+        unverified = await client(false);
+      assert.equal((await anon("/api/coaching/whatsapp")).statusCode, 401);
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        403,
+      );
+      assert.equal(
+        (await unverified.request("/api/coaching/whatsapp")).statusCode,
+        403,
+      );
+      await who.request("/api/courses/beginner/enrol", "POST", {});
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp?checkout=success&paid=true"))
+          .statusCode,
+        403,
+      );
+      const forged = await who.request("/api/coaching/whatsapp", "POST", {
+        paid: true,
+        userId: who.id,
+      });
+      assert.equal(forged.statusCode, 400);
+      noLink(forged);
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp", "GET")).statusCode,
+        404,
+      );
+    },
+  );
+  await t.test(
+    "checkout uses only fixed server coaching Prices and verified accounts",
+    async () => {
+      const who = await client(),
+        unverified = await client(false);
+      assert.equal(
+        (
+          await unverified.request("/api/coaching/checkout", "POST", {
+            plan: "monthly",
+          })
+        ).statusCode,
+        403,
+      );
+      assert.equal(
+        (
+          await who.request("/api/coaching/checkout", "POST", {
+            plan: "monthly",
+            price_id: "price_Cheap",
+            amount: 1,
+          })
+        ).statusCode,
+        400,
+      );
+      const price = prices.price_CoachingMonthly;
+      prices.price_CoachingMonthly = { ...price, unit_amount: 1 };
+      try {
+        assert.equal(
+          (
+            await who.request("/api/coaching/checkout", "POST", {
+              plan: "monthly",
+            })
+          ).statusCode,
+          503,
+        );
+      } finally {
+        prices.price_CoachingMonthly = price;
+      }
+      const first = await checkout(who);
+      const second = await checkout(who);
+      assert.equal(second.session_id, first.session_id);
+    },
+  );
+  await t.test(
+    "provider paid status alone, an unsigned webhook and an unpaid signed webhook do not unlock access",
+    async () => {
+      const who = await client(),
+        order = await checkout(who),
+        object = providerPaid(order);
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        403,
+      );
+      const forged = await anon("/api/stripe/webhook", "POST", {
+        type: "checkout.session.completed",
+        data: { object },
+      });
+      assert.equal(forged.statusCode, 400);
+      assert.equal(
+        (await hook({ ...object, payment_status: "unpaid" })).response
+          .statusCode,
+        200,
+      );
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        403,
+      );
+    },
+  );
+  await t.test(
+    "signed events must match the saved session, order, price amount, currency and environment",
+    async () => {
+      const who = await client(),
+        order = await checkout(who),
+        object = providerPaid(order);
+      for (const change of [
+        { id: "cs_other" },
+        { client_reference_id: randomUUID() },
+        { amount_total: 1 },
+        { currency: "usd" },
+        { mode: "subscription" },
+        { livemode: true },
+      ]) {
+        const response = (await hook({ ...object, ...change })).response;
+        assert.ok([400, 409].includes(response.statusCode), response.body);
+        assert.equal(
+          (await who.request("/api/coaching/whatsapp")).statusCode,
+          403,
+        );
+      }
+      assert.equal(
+        (await hook(object, "checkout.session.completed", { livemode: true }))
+          .response.statusCode,
+        400,
+      );
+    },
+  );
+  await t.test(
+    "only the payment owner gets a non-cacheable link after a signed paid event; replay does not extend access",
+    async () => {
+      const { who, order, object } = await paidClient(),
+        other = await client();
+      const first = (
+        await db.query("SELECT confirmed_at FROM coaching_orders WHERE id=$1", [
+          order.id,
+        ])
+      ).rows[0].confirmed_at;
+      assert.equal((await hook(object)).response.statusCode, 200);
+      assert.equal(
+        String(
+          (
+            await db.query(
+              "SELECT confirmed_at FROM coaching_orders WHERE id=$1",
+              [order.id],
+            )
+          ).rows[0].confirmed_at,
+        ),
+        String(first),
+      );
+      const response = await who.request("/api/coaching/whatsapp");
+      assert.equal(response.statusCode, 200, response.body);
+      assert.equal(response.json().url, destination);
+      assert.equal(response.headers["cache-control"], "private, no-store");
+      assert.equal(response.headers["referrer-policy"], "no-referrer");
+      assert.match(response.headers.vary, /Cookie/);
+      const denied = await other.request("/api/coaching/whatsapp");
+      assert.equal(denied.statusCode, 403);
+      noLink(denied);
+      assert.equal(
+        (
+          await who.request(
+            "/api/coaching/whatsapp",
+            "POST",
+            {},
+            { "x-csrf-token": "forged" },
+          )
+        ).statusCode,
+        403,
+      );
+      assert.equal(
+        (
+          await who.request(
+            "/api/coaching/whatsapp",
+            "POST",
+            {},
+            { origin: "https://attacker.invalid" },
+          )
+        ).statusCode,
+        403,
+      );
+    },
+  );
+  await t.test(
+    "provider outage, wrong product, incomplete payment, refunds and expired 12-week access fail closed",
+    async () => {
+      const { who, order } = await paidClient();
+      networkDown = true;
+      try {
+        const response = await who.request("/api/coaching/whatsapp");
+        assert.equal(response.statusCode, 503);
+        noLink(response);
+        assert.ok(!response.body.includes("private-provider-detail"));
+      } finally {
+        networkDown = false;
+      }
+      const session = sessions.get(order.session_id);
+      session.line_items.data[0].price.id = "price_Course";
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        403,
+      );
+      session.line_items.data[0].price.id = order.price_id;
+      const intent = intents.get("pi_" + order.id);
+      intent.status = "processing";
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        403,
+      );
+      intent.status = "succeeded";
+      intent.latest_charge.amount_refunded = 1;
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        403,
+      );
+      intent.latest_charge.amount_refunded = 0;
+      await db.query(
+        "UPDATE coaching_orders SET confirmed_at=now()-interval '85 days' WHERE id=$1",
+        [order.id],
+      );
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        403,
+      );
+    },
+  );
+  await t.test(
+    "refund or dispute before payment confirmation cannot be undone by late paid events",
+    async () => {
+      for (const type of ["charge.refunded", "charge.dispute.created"]) {
+        const who = await client(),
+          order = await checkout(who),
+          object = providerPaid(order);
+        assert.equal(
+          (
+            await hook(
+              {
+                payment_intent: object.payment_intent,
+                amount_refunded: 1,
+                refunded: false,
+              },
+              type,
+            )
+          ).response.statusCode,
+          200,
+        );
+        assert.equal((await hook(object)).response.statusCode, 200);
+        assert.equal(
+          (await who.request("/api/coaching/whatsapp")).statusCode,
+          403,
+        );
+      }
+    },
+  );
+  await t.test(
+    "refund after reveal revokes future retrieval and a paid replay cannot restore it",
+    async () => {
+      const { who, object } = await paidClient();
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        200,
+      );
+      await hook(
+        {
+          payment_intent: object.payment_intent,
+          amount_refunded: 50000,
+          refunded: true,
+        },
+        "charge.refunded",
+      );
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        403,
+      );
+      await hook(object);
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        403,
+      );
+    },
+  );
+  await t.test(
+    "monthly access requires a real current paid invoice and successful unrefunded payment",
+    async () => {
+      const { who, order } = await paidClient("monthly");
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        200,
+      );
+      const subscription = subscriptions.get("sub_" + order.id),
+        invoice = subscription.latest_invoice;
+      for (const state of [
+        "trialing",
+        "past_due",
+        "unpaid",
+        "canceled",
+        "paused",
+      ]) {
+        subscription.status = state;
+        assert.equal(
+          (await who.request("/api/coaching/whatsapp")).statusCode,
+          403,
+        );
+      }
+      subscription.status = "active";
+      invoice.status = "open";
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        403,
+      );
+      invoice.status = "paid";
+      invoice.amount_paid = 0;
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        403,
+      );
+      invoice.amount_paid = 20000;
+      const invoicePayments = payments.get(invoice.id);
+      invoicePayments.data[0].payment.type = "payment_record";
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        403,
+      );
+      invoicePayments.data[0].payment.type = "payment_intent";
+      intents.get("pi_" + order.id).latest_charge.disputed = true;
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        403,
+      );
+      intents.get("pi_" + order.id).latest_charge.disputed = false;
+      subscription.items.data[0].current_period_end =
+        Math.floor(Date.now() / 1000) - 1;
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        403,
+      );
+    },
+  );
+  await t.test(
+    "subscription cancellation before confirmation cannot later be activated",
+    async () => {
+      const who = await client(),
+        order = await checkout(who, "monthly"),
+        object = providerPaid(order);
+      await hook(
+        { id: object.subscription, metadata: { coachingOrderId: order.id } },
+        "customer.subscription.deleted",
+      );
+      await hook(object);
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        403,
+      );
+    },
+  );
+  await t.test(
+    "a monthly renewal requires its own successful current invoice payment",
+    async () => {
+      const { who, order } = await paidClient("monthly");
+      const sub = subscriptions.get("sub_" + order.id);
+      const invoice = copy(sub.latest_invoice);
+      invoice.id += "renewal";
+      invoice.lines.data[0].period.end += 30 * 86400;
+      sub.items.data[0].current_period_end = invoice.lines.data[0].period.end;
+      sub.latest_invoice = invoice;
+      const payment = copy(payments.get("in_" + order.id));
+      payment.data[0].invoice = invoice.id;
+      payment.data[0].payment.payment_intent = "pi_renewal_" + order.id;
+      payments.set(invoice.id, payment);
+      const intent = copy(intents.get("pi_" + order.id));
+      intent.id = "pi_renewal_" + order.id;
+      intent.latest_charge.payment_intent = intent.id;
+      intent.status = "processing";
+      intents.set(intent.id, intent);
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        403,
+      );
+      intent.status = "succeeded";
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        200,
+      );
+      await hook(
+        { payment_intent: intent.id, amount_refunded: 1, refunded: false },
+        "charge.refunded",
+      );
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        403,
+      );
+    },
+  );
+  await t.test(
+    "stale subscription invoices and revocation during provider reads never release the link",
+    async () => {
+      const { who, order } = await paidClient("monthly");
+      const sub = subscriptions.get("sub_" + order.id),
+        line = sub.latest_invoice.lines.data[0];
+      line.period.end -= 86400;
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        403,
+      );
+      line.period.end += 86400;
+      const original = stripe.paymentIntents.retrieve;
+      stripe.paymentIntents.retrieve = async (id) => {
+        await db.query(
+          "UPDATE coaching_orders SET status='revoked' WHERE id=$1",
+          [order.id],
+        );
+        return original(id);
+      };
+      try {
+        assert.equal(
+          (await who.request("/api/coaching/whatsapp")).statusCode,
+          403,
+        );
+      } finally {
+        stripe.paymentIntents.retrieve = original;
+      }
+    },
+  );
+  await t.test(
+    "an expired signature or edited webhook body is rejected",
+    async () => {
+      const { who, order } = await (async () => {
+        const who = await client();
+        return { who, order: await checkout(who) };
+      })();
+      const event = {
+        id: "evt_" + randomUUID(),
+        type: "checkout.session.completed",
+        livemode: false,
+        data: { object: providerPaid(order) },
+      };
+      const payload = JSON.stringify(event);
+      for (const [body, timestamp] of [
+        [payload, Math.floor(Date.now() / 1000) - 600],
+        [payload + " ", Math.floor(Date.now() / 1000)],
+      ]) {
+        const signature = stripe.webhooks.generateTestHeaderString({
+          payload,
+          secret: config.stripeWebhookSecret,
+          timestamp,
+        });
+        const response = await app.inject({
+          url: "/api/stripe/webhook",
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "stripe-signature": signature,
+          },
+          payload: body,
+        });
+        assert.equal(response.statusCode, 400);
+        noLink(response);
+      }
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        403,
+      );
+    },
+  );
+  await t.test(
+    "missing private configuration remains locked even for an otherwise paid customer",
+    async () => {
+      const { who } = await paidClient();
+      const original = config.coachingWhatsappUrl;
+      config.coachingWhatsappUrl = "";
+      try {
+        const response = await who.request("/api/coaching/whatsapp");
+        assert.equal(response.statusCode, 503);
+        noLink(response);
+      } finally {
+        config.coachingWhatsappUrl = original;
+      }
+    },
+  );
+  await t.test(
+    "an ordinary paid course never grants WhatsApp support",
+    async () => {
+      const who = await client(),
+        courseId = randomUUID();
+      await db.query(
+        "INSERT INTO courses(id,title,level,description,image,published,sample,price_id,coaching) VALUES($1,'Paid course','beginner','A course, not personalised coaching','/images/athlete.webp',true,false,'price_Course',true)",
+        [courseId],
+      );
+      assert.equal(
+        (await who.request("/api/checkout", "POST", { courseId })).statusCode,
+        200,
+      );
+      const order = (
+        await db.query("SELECT * FROM orders WHERE user_id=$1", [who.id])
+      ).rows[0];
+      const session = sessions.get(order.session_id);
+      session.payment_status = "paid";
+      session.payment_intent = "pi_course_" + order.id;
+      await hook(session);
+      assert.equal(
+        (await who.request("/api/courses/" + courseId, "GET")).statusCode,
+        200,
+      );
+      assert.equal(
+        (await who.request("/api/coaching/whatsapp")).statusCode,
+        403,
+      );
+    },
+  );
+  await t.test("link retrieval is rate limited", async () => {
+    const who = await client();
+    let limited = false;
+    for (let i = 0; i < 14; i++) {
+      const response = await who.request(
+        "/api/coaching/whatsapp",
+        "POST",
+        {},
+        {},
+        "127.9.9.9",
+      );
+      if (response.statusCode === 429) limited = true;
+      noLink(response);
+    }
+    assert.equal(limited, true);
+  });
+  await t.test(
+    "session revocation during payment verification blocks the final release",
+    async () => {
+      const { who } = await paidClient();
+      const original = stripe.paymentIntents.retrieve;
+      stripe.paymentIntents.retrieve = async (id) => {
+        await db.query("DELETE FROM sessions WHERE user_id=$1", [who.id]);
+        return original(id);
+      };
+      try {
+        const response = await who.request("/api/coaching/whatsapp");
+        assert.equal(response.statusCode, 403);
+        noLink(response);
+      } finally {
+        stripe.paymentIntents.retrieve = original;
+      }
+    },
+  );
+});

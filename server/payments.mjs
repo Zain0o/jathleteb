@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { fail } from "./security.mjs";
+import { applyCoachingEvent } from "./coaching.mjs";
 
 export async function paymentRoutes(app, { db, config, stripe }) {
   app.post(
@@ -109,6 +110,7 @@ export async function paymentRoutes(app, { db, config, stripe }) {
         );
         if (!inserted.rows[0]) return;
         const object = event.data.object;
+        if (await applyCoachingEvent(tx, event, config)) return;
         if (
           [
             "checkout.session.completed",

@@ -2,6 +2,7 @@ import { readFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
+import { migrateCoachingAccess } from "./migrations/0002-coaching-access.mjs";
 
 export async function openDatabase({
   url,
@@ -44,5 +45,23 @@ export async function openDatabase({
   // Idempotent initial migration. Subsequent schema changes require versioned migrations.
   if (url) await client.query(schema);
   else await client.exec(schema);
+  await db.query(
+    "CREATE TABLE IF NOT EXISTS schema_migrations(version text PRIMARY KEY,applied_at timestamptz NOT NULL DEFAULT now())",
+  );
+  await db.transaction(async (tx) => {
+    await tx.query("LOCK TABLE schema_migrations IN EXCLUSIVE MODE");
+    if (
+      !(
+        await tx.query(
+          "SELECT 1 FROM schema_migrations WHERE version='0002-coaching-access'",
+        )
+      ).rows[0]
+    ) {
+      await migrateCoachingAccess(tx);
+      await tx.query(
+        "INSERT INTO schema_migrations(version) VALUES('0002-coaching-access')",
+      );
+    }
+  });
   return db;
 }

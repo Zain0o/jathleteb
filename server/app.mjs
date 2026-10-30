@@ -13,6 +13,7 @@ import { adminRoutes } from "./admin.mjs";
 import { mediaRoutes } from "./media.mjs";
 import { paymentRoutes } from "./payments.mjs";
 import { fail } from "./security.mjs";
+import { coachingRoutes, validateCoachingConfig } from "./coaching.mjs";
 
 export async function buildApp({
   db,
@@ -20,6 +21,7 @@ export async function buildApp({
   stripe: stripeOverride,
   sendMail: mailOverride,
 }) {
+  validateCoachingConfig(config);
   const app = Fastify({
     logger: false,
     bodyLimit: 1024 * 1024,
@@ -136,8 +138,12 @@ export async function buildApp({
   await adminRoutes(app, { db, config });
   await mediaRoutes(app, { db, config });
   const stripe =
-    stripeOverride ?? (config.stripeKey ? new Stripe(config.stripeKey) : null);
+    stripeOverride ??
+    (config.stripeKey
+      ? new Stripe(config.stripeKey, { timeout: 10000, maxNetworkRetries: 1 })
+      : null);
   await paymentRoutes(app, { db, config, stripe });
+  await coachingRoutes(app, { db, config, stripe });
   if (config.serveWebsite)
     app.setNotFoundHandler(async (request, reply) => {
       if (request.method === "GET" && /^\/learn(?:\/|$)/.test(request.url))

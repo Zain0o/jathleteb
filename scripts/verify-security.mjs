@@ -89,6 +89,19 @@ for (const name of output) {
       `Credential-like data in ${name}`,
     );
   }
+  if (/\.(js|html|json|css|svg|txt|xml)$/.test(name)) {
+    const text = await fs.readFile(name, "utf8");
+    assert.ok(
+      !/https?:\/\/(?:chat\.whatsapp\.com|wa\.me|api\.whatsapp\.com)\//i.test(
+        text,
+      ),
+      `Private WhatsApp destination in public artifact: ${name}`,
+    );
+    assert.ok(
+      !text.includes("COACHING_WHATSAPP_URL"),
+      `Server-only coaching configuration in public artifact: ${name}`,
+    );
+  }
   if (/^dist\/images\//.test(name)) {
     const metadata = await sharp(name).metadata();
     assert.ok(

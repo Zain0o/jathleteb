@@ -27,6 +27,8 @@ Live Stripe keys are refused unless `ALLOW_LIVE_PAYMENTS=1` is separately set. T
 
 ## Hosting and production boundaries
 
+Private online-coaching WhatsApp access now has a separate server-authorised payment gate and coaching Checkout endpoint. It is independent of course enrolments and remains unavailable in the public/sample preview. See [WhatsApp access security](WHATSAPP_ACCESS_SECURITY.md) for configuration, payment/revocation rules, tests and sharing limitations.
+
 Vercel branch deployments contain the static marketing site and interactive sample workspace. They do **not** host the persistent Node API in this implementation. Accounts/coach changes on an unconnected Vercel preview fail with an explanatory message. Use the local API to exercise persistent flows.
 
 For a full hosted platform, provision a persistent Node 24 host, PostgreSQL and a private media volume, then route the website and `/api/*` through the same HTTPS origin. `SERVE_WEBSITE=1` lets the Node host serve the built website and learning routes itself. Alternatively keep Vercel for frontend assets and configure a same-origin reverse proxy for the API after the host is available. Never run PGlite or private uploads on ephemeral Vercel storage. Configure `APP_ORIGIN` to the exact HTTPS origin without a trailing slash, `DATABASE_URL`, `MEDIA_DIRECTORY`, `RESEND_API_KEY` and `MAIL_FROM`. Production refuses to boot without HTTPS, PostgreSQL and configured account email. Confirm sender ownership/delivery separately.

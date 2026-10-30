@@ -1,0 +1,459 @@
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { fail } from "./security.mjs";
+
+const reference = (value) => (typeof value === "string" ? value : value?.id);
+const liveMode = (config) => /^(sk|rk)_live_/.test(config.stripeKey ?? "");
+const denied = () =>
+  fail(
+    403,
+    "WhatsApp support requires a confirmed, active online coaching payment.",
+  );
+const plans = (config) => ({
+  monthly: {
+    price: config.coachingMonthlyPriceId,
+    amount: 20000,
+    mode: "subscription",
+  },
+  "twelve-week": {
+    price: config.coachingTwelveWeekPriceId,
+    amount: 50000,
+    mode: "payment",
+  },
+});
+
+export function validateCoachingConfig(config) {
+  for (const id of [
+    config.coachingMonthlyPriceId,
+    config.coachingTwelveWeekPriceId,
+  ])
+    if (id && !/^price_[A-Za-z0-9]+$/.test(id))
+      throw new Error("Invalid server-side coaching Price configuration.");
+  if (
+    config.coachingMonthlyPriceId &&
+    config.coachingMonthlyPriceId === config.coachingTwelveWeekPriceId
+  )
+    throw new Error("Coaching plans require distinct Stripe Prices.");
+  if (!config.coachingWhatsappUrl) return;
+  let url;
+  try {
+    url = new URL(config.coachingWhatsappUrl);
+  } catch {
+    throw new Error("Invalid private coaching destination configuration.");
+  }
+  const validPath =
+    url.hostname === "chat.whatsapp.com"
+      ? /^\/[A-Za-z0-9]{16,128}$/.test(url.pathname)
+      : url.hostname === "wa.me" && /^\/[0-9]{6,15}$/.test(url.pathname);
+  if (
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.port ||
+    url.search ||
+    url.hash ||
+    !validPath
+  )
+    throw new Error("Invalid private coaching destination configuration.");
+}
+
+function matchingPrice(price, plan, config) {
+  return (
+    price?.id === plan.price &&
+    price.active === true &&
+    price.livemode === liveMode(config) &&
+    price.currency === "gbp" &&
+    price.unit_amount === plan.amount &&
+    (plan.mode === "payment"
+      ? price.type === "one_time"
+      : price.type === "recurring" &&
+        price.recurring?.interval === "month" &&
+        price.recurring.interval_count === 1)
+  );
+}
+
+// Called only inside the existing signed, raw-body, idempotent webhook transaction.
+export async function applyCoachingEvent(tx, event, config) {
+  const object = event.data.object;
+  const orderId = object.metadata?.coachingOrderId;
+  if (
+    [
+      "checkout.session.completed",
+      "checkout.session.async_payment_succeeded",
+    ].includes(event.type) &&
+    orderId
+  ) {
+    if (object.payment_status !== "paid") return true;
+    if (
+      event.livemode !== liveMode(config) ||
+      object.livemode !== liveMode(config)
+    )
+      fail(400, "Payment environment mismatch.");
+    const intent = reference(object.payment_intent);
+    if (intent) {
+      await tx.query(
+        "INSERT INTO stripe_payment_states(payment_intent,status) VALUES($1,'paid') ON CONFLICT DO NOTHING",
+        [intent],
+      );
+      await tx.query(
+        "SELECT status FROM stripe_payment_states WHERE payment_intent=$1 FOR UPDATE",
+        [intent],
+      );
+    }
+    const order = (
+      await tx.query(
+        "SELECT * FROM coaching_orders WHERE id=$1 AND session_id=$2 FOR UPDATE",
+        [orderId, object.id],
+      )
+    ).rows[0];
+    if (!order) fail(409, "The coaching order is not ready. Retry this event.");
+    if (order.status !== "pending") return true;
+    if (
+      object.client_reference_id !== order.id ||
+      object.amount_total !== order.amount ||
+      object.currency !== order.currency ||
+      object.mode !== plans(config)[order.plan].mode ||
+      !reference(object.customer) ||
+      (order.plan === "monthly" ? !reference(object.subscription) : !intent)
+    )
+      fail(400, "Payment does not match the coaching order.");
+    let paymentState = intent
+      ? (
+          await tx.query(
+            "SELECT status FROM stripe_payment_states WHERE payment_intent=$1",
+            [intent],
+          )
+        ).rows[0]?.status
+      : "paid";
+    const block =
+      intent &&
+      (
+        await tx.query(
+          "SELECT reason FROM coaching_payment_blocks WHERE payment_intent=$1",
+          [intent],
+        )
+      ).rows[0];
+    if (block) paymentState = block.reason;
+    await tx.query(
+      `UPDATE coaching_orders SET status=$1,payment_intent=$2,subscription_id=$3,customer_id=$4,confirmed_at=now() WHERE id=$5`,
+      [
+        paymentState,
+        intent ?? null,
+        reference(object.subscription) ?? null,
+        reference(object.customer),
+        order.id,
+      ],
+    );
+    return true;
+  }
+  if (
+    [
+      "checkout.session.async_payment_failed",
+      "checkout.session.expired",
+    ].includes(event.type) &&
+    orderId
+  ) {
+    await tx.query(
+      "UPDATE coaching_orders SET status='failed' WHERE id=$1 AND session_id=$2 AND status='pending'",
+      [orderId, object.id],
+    );
+    return true;
+  }
+  if (
+    (event.type === "charge.refunded" && object.amount_refunded > 0) ||
+    event.type === "charge.dispute.created"
+  ) {
+    const intent = reference(object.payment_intent);
+    if (!intent) return false;
+    const state = event.type === "charge.refunded" ? "refunded" : "disputed";
+    // Retain a revocation even when it arrives before the Checkout webhook.
+    await tx.query(
+      "INSERT INTO coaching_payment_blocks(payment_intent,reason) VALUES($1,$2) ON CONFLICT(payment_intent) DO UPDATE SET reason=EXCLUDED.reason",
+      [intent, state],
+    );
+    const order = (
+      await tx.query("SELECT id FROM coaching_orders WHERE payment_intent=$1", [
+        intent,
+      ])
+    ).rows[0];
+    if (!order) return false;
+    await tx.query(
+      "INSERT INTO stripe_payment_states(payment_intent,status) VALUES($1,$2) ON CONFLICT(payment_intent) DO UPDATE SET status=EXCLUDED.status",
+      [intent, state],
+    );
+    await tx.query("UPDATE coaching_orders SET status=$1 WHERE id=$2", [
+      state,
+      order.id,
+    ]);
+    return true;
+  }
+  if (event.type === "customer.subscription.deleted") {
+    // Metadata also handles cancellation delivered before Checkout completion.
+    await tx.query(
+      "UPDATE coaching_orders SET status='revoked' WHERE subscription_id=$1 OR (id=$2 AND plan='monthly')",
+      [object.id, orderId ?? ""],
+    );
+  }
+  return false;
+}
+
+async function paidIntent(stripe, id, order, config) {
+  if (!id) denied();
+  const intent = await stripe.paymentIntents.retrieve(id, {
+    expand: ["latest_charge"],
+  });
+  const charge = intent.latest_charge;
+  if (
+    intent.status !== "succeeded" ||
+    intent.livemode !== liveMode(config) ||
+    intent.currency !== order.currency ||
+    intent.amount_received !== order.amount ||
+    reference(intent.customer) !== order.customer_id ||
+    !charge ||
+    typeof charge === "string" ||
+    charge.paid !== true ||
+    charge.refunded !== false ||
+    charge.disputed !== false ||
+    charge.amount_refunded !== 0 ||
+    reference(charge.payment_intent) !== intent.id
+  )
+    denied();
+  return intent.id;
+}
+
+async function verifyCurrentPayment(stripe, order, config) {
+  const plan = plans(config)[order.plan];
+  if (
+    !plan.price ||
+    plan.price !== order.price_id ||
+    order.amount !== plan.amount ||
+    order.currency !== "gbp"
+  )
+    denied();
+  const session = await stripe.checkout.sessions.retrieve(order.session_id, {
+    expand: ["line_items"],
+  });
+  const items = session.line_items;
+  if (
+    session.status !== "complete" ||
+    session.payment_status !== "paid" ||
+    session.livemode !== liveMode(config) ||
+    session.mode !== plan.mode ||
+    session.client_reference_id !== order.id ||
+    session.metadata?.coachingOrderId !== order.id ||
+    reference(session.customer) !== order.customer_id ||
+    items?.has_more !== false ||
+    items.data.length !== 1 ||
+    reference(items.data[0].price) !== order.price_id ||
+    items.data[0].quantity !== 1 ||
+    session.currency !== order.currency ||
+    session.amount_total !== order.amount
+  )
+    denied();
+  if (order.plan === "twelve-week") {
+    if (
+      !order.confirmed_at ||
+      Date.now() >= new Date(order.confirmed_at).getTime() + 84 * 86400000 ||
+      reference(session.payment_intent) !== order.payment_intent
+    )
+      denied();
+    return paidIntent(stripe, order.payment_intent, order, config);
+  }
+  if (
+    !order.subscription_id ||
+    reference(session.subscription) !== order.subscription_id
+  )
+    denied();
+  const subscription = await stripe.subscriptions.retrieve(
+    order.subscription_id,
+    { expand: ["latest_invoice"] },
+  );
+  const item = subscription.items?.data?.[0];
+  const invoice = subscription.latest_invoice;
+  const line = invoice?.lines?.data?.[0];
+  if (
+    subscription.status !== "active" ||
+    subscription.pause_collection ||
+    subscription.livemode !== liveMode(config) ||
+    reference(subscription.customer) !== order.customer_id ||
+    subscription.metadata?.coachingOrderId !== order.id ||
+    subscription.items?.has_more !== false ||
+    subscription.items.data.length !== 1 ||
+    item?.quantity !== 1 ||
+    reference(item?.price) !== order.price_id ||
+    !item?.current_period_end ||
+    item.current_period_end * 1000 <= Date.now() ||
+    !invoice ||
+    typeof invoice === "string" ||
+    invoice.status !== "paid" ||
+    invoice.livemode !== liveMode(config) ||
+    invoice.amount_paid !== order.amount ||
+    invoice.amount_remaining !== 0 ||
+    invoice.currency !== order.currency ||
+    reference(invoice.customer) !== order.customer_id ||
+    reference(invoice.parent?.subscription_details?.subscription) !==
+      order.subscription_id ||
+    invoice.lines?.has_more !== false ||
+    invoice.lines.data.length !== 1 ||
+    line?.quantity !== 1 ||
+    reference(line.pricing?.price_details?.price) !== order.price_id ||
+    !line.period ||
+    line.period.end !== item.current_period_end ||
+    line.period.start * 1000 > Date.now() ||
+    line.period.end * 1000 <= Date.now()
+  )
+    denied();
+  // A subscription being "active", a zero-value invoice or a manual paid flag is insufficient.
+  const payments = await stripe.invoicePayments.list({
+    invoice: invoice.id,
+    status: "paid",
+    limit: 2,
+  });
+  const payment = payments.data?.[0];
+  if (
+    payments.has_more !== false ||
+    payments.data.length !== 1 ||
+    payment.status !== "paid" ||
+    payment.livemode !== liveMode(config) ||
+    payment.amount_paid !== order.amount ||
+    payment.currency !== order.currency ||
+    reference(payment.invoice) !== invoice.id ||
+    payment.payment?.type !== "payment_intent"
+  )
+    denied();
+  return paidIntent(
+    stripe,
+    reference(payment.payment.payment_intent),
+    order,
+    config,
+  );
+}
+
+export async function coachingRoutes(app, { db, config, stripe }) {
+  const ready = () => {
+    if (!stripe || !config.stripeWebhookSecret || !config.coachingWhatsappUrl)
+      fail(503, "Online coaching is not connected yet.");
+  };
+  app.post(
+    "/api/coaching/checkout",
+    {
+      preHandler: app.requireUser,
+      config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
+    },
+    async (request) => {
+      ready();
+      if (!request.user.verified)
+        fail(403, "Verify your email before purchasing.");
+      const { plan: key } = z
+        .object({ plan: z.enum(["monthly", "twelve-week"]) })
+        .strict()
+        .parse(request.body);
+      const plan = plans(config)[key];
+      if (!plan.price) fail(503, "This coaching plan is not configured.");
+      const price = await stripe.prices.retrieve(plan.price);
+      if (!matchingPrice(price, plan, config))
+        fail(503, "This coaching plan is not configured correctly.");
+      const pending = (
+        await db.query(
+          "SELECT * FROM coaching_orders WHERE user_id=$1 AND plan=$2 AND status='pending'",
+          [request.user.id, key],
+        )
+      ).rows[0];
+      if (pending?.session_id) {
+        const previous = await stripe.checkout.sessions.retrieve(
+          pending.session_id,
+        );
+        if (previous.status === "open" && previous.url)
+          return { url: previous.url };
+        if (previous.status === "expired")
+          await db.query(
+            "UPDATE coaching_orders SET status='failed' WHERE id=$1 AND status='pending'",
+            [pending.id],
+          );
+        else fail(409, "Your coaching payment is still being confirmed.");
+      } else if (pending)
+        fail(409, "Your coaching checkout is being prepared.");
+      const id = randomUUID();
+      await db.query(
+        "INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status) VALUES($1,$2,$3,$4,$5,'gbp','pending')",
+        [id, request.user.id, key, plan.price, plan.amount],
+      );
+      try {
+        const session = await stripe.checkout.sessions.create(
+          {
+            mode: plan.mode,
+            customer_email: request.user.email,
+            client_reference_id: id,
+            line_items: [{ price: plan.price, quantity: 1 }],
+            metadata: { coachingOrderId: id },
+            ...(plan.mode === "subscription"
+              ? { subscription_data: { metadata: { coachingOrderId: id } } }
+              : { customer_creation: "always" }),
+            success_url: `${config.origin}/learn/account?coaching=confirmation-pending`,
+            cancel_url: `${config.origin}/#coaching`,
+          },
+          { idempotencyKey: id },
+        );
+        await db.query("UPDATE coaching_orders SET session_id=$1 WHERE id=$2", [
+          session.id,
+          id,
+        ]);
+        return { url: session.url };
+      } catch (error) {
+        await db.query(
+          "UPDATE coaching_orders SET status='failed' WHERE id=$1 AND status='pending'",
+          [id],
+        );
+        throw error;
+      }
+    },
+  );
+  app.post(
+    "/api/coaching/whatsapp",
+    {
+      preHandler: app.requireUser,
+      config: { rateLimit: { max: 12, timeWindow: "1 minute" } },
+    },
+    async (request, reply) => {
+      z.object({}).strict().parse(request.body);
+      if (!request.user.verified) denied();
+      const orders = (
+        await db.query(
+          "SELECT * FROM coaching_orders WHERE user_id=$1 AND status='paid' ORDER BY confirmed_at DESC LIMIT 10",
+          [request.user.id],
+        )
+      ).rows;
+      if (!orders.length) denied();
+      ready();
+      let eligible = false;
+      for (const order of orders) {
+        let intent;
+        try {
+          intent = await verifyCurrentPayment(stripe, order, config);
+        } catch (error) {
+          if (error.statusCode === 403) continue;
+          throw error;
+        }
+        // Recheck after provider reads: concurrent refund/cancellation must not reuse stale DB state.
+        const current = (
+          await db.query(
+            `SELECT 1 FROM coaching_orders o WHERE o.id=$1 AND o.user_id=$2 AND o.status='paid'
+        AND NOT EXISTS(SELECT 1 FROM stripe_payment_states p WHERE p.payment_intent=$3 AND p.status IN ('refunded','disputed'))
+        AND NOT EXISTS(SELECT 1 FROM coaching_payment_blocks b WHERE b.payment_intent=$3)
+        AND EXISTS(SELECT 1 FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$4 AND s.user_id=$2 AND s.expires_at>now() AND u.verified)`,
+            [order.id, request.user.id, intent, request.session.token_hash],
+          )
+        ).rows[0];
+        if (current) {
+          eligible = true;
+          break;
+        }
+      }
+      if (!eligible) denied();
+      reply.header("Cache-Control", "private, no-store");
+      reply.header("Vary", "Cookie, Origin");
+      reply.header("Referrer-Policy", "no-referrer");
+      return { url: config.coachingWhatsappUrl };
+    },
+  );
+}

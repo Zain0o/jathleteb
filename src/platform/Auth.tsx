@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { User, Order } from "./types";
 import { displayDate } from "./types";
 import { BrandMark } from "../components/BrandMark";
+import { api } from "./api";
 export function Auth({
   mode,
   onSubmit,
@@ -140,6 +141,9 @@ export function Account({
   demo: boolean;
 }) {
   const [name, setName] = useState(user.name);
+  const [supportUrl, setSupportUrl] = useState<string | null>(null);
+  const [supportBusy, setSupportBusy] = useState(false);
+  const [supportError, setSupportError] = useState("");
   return (
     <>
       <div className="academy-heading">
@@ -193,7 +197,7 @@ export function Account({
           <a href="/learn/forgot">Reset your password ↗</a>
         </form>
         <section className="academy-history">
-          <h2>PURCHASE HISTORY</h2>
+          <h2>COURSE PURCHASE HISTORY</h2>
           {new URLSearchParams(location.search).get("checkout") ===
             "success" && (
             <p className="academy-notice">
@@ -220,13 +224,81 @@ export function Account({
           ) : (
             <div className="academy-empty">
               <p>
-                No purchases yet. Sample enrolments do not create payment
+                No course purchases yet. Sample enrolments do not create payment
                 records.
               </p>
             </div>
           )}
         </section>
       </div>
+      <section className="academy-form" aria-labelledby="private-support-title">
+        <h2 id="private-support-title">PRIVATE COACHING SUPPORT</h2>
+        <p>
+          WhatsApp support is for paid online coaching clients. Payment and
+          current access are checked securely before the link is shared.
+        </p>
+        {demo ? (
+          <p className="academy-help">
+            WhatsApp access is unavailable in the sample workspace.
+          </p>
+        ) : (
+          <>
+            {supportError && (
+              <p className="academy-error" role="alert">
+                {supportError}
+              </p>
+            )}
+            {!supportUrl ? (
+              <button
+                type="button"
+                className="academy-button"
+                disabled={busy || supportBusy || !user.verified}
+                onClick={async () => {
+                  setSupportBusy(true);
+                  setSupportError("");
+                  try {
+                    const result = await api<{ url: string }>(
+                      "/coaching/whatsapp",
+                      "POST",
+                      {},
+                    );
+                    const url = new URL(result.url);
+                    if (
+                      url.protocol !== "https:" ||
+                      !["chat.whatsapp.com", "wa.me"].includes(url.hostname)
+                    )
+                      throw new Error("The support link could not be opened.");
+                    setSupportUrl(result.url);
+                  } catch (error) {
+                    setSupportError((error as Error).message);
+                  } finally {
+                    setSupportBusy(false);
+                  }
+                }}
+              >
+                {supportBusy
+                  ? "Checking coaching access…"
+                  : "Access WhatsApp support →"}
+              </button>
+            ) : (
+              <a
+                className="academy-button"
+                href={supportUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Open private WhatsApp support ↗
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            )}
+            {!user.verified && (
+              <p className="academy-help">
+                Verify your email before requesting coaching support.
+              </p>
+            )}
+          </>
+        )}
+      </section>
     </>
   );
 }

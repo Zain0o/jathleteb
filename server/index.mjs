@@ -43,6 +43,9 @@ const config = {
   ),
   stripeKey: process.env.STRIPE_SECRET_KEY,
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+  coachingMonthlyPriceId: process.env.COACHING_MONTHLY_PRICE_ID,
+  coachingTwelveWeekPriceId: process.env.COACHING_TWELVE_WEEK_PRICE_ID,
+  coachingWhatsappUrl: process.env.COACHING_WHATSAPP_URL,
   mailKey: process.env.RESEND_API_KEY,
   mailFrom: process.env.MAIL_FROM,
 };
