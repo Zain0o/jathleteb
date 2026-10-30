@@ -69,15 +69,22 @@ export async function learningRoutes(app, { db }) {
           [course.id, request.user.id],
         )
       ).rows;
-      return { course, lessons };
+      return {
+        course,
+        lessons,
+        progressRevision: request.user.progress_revision,
+      };
     },
   );
   app.put(
     "/api/lessons/:id/progress",
     { preHandler: app.requireUser },
     async (request) => {
-      const { completed } = z
-        .object({ completed: z.boolean() })
+      const { completed, progressRevision } = z
+        .object({
+          completed: z.boolean(),
+          progressRevision: z.number().int().nonnegative().default(0),
+        })
         .parse(request.body);
       const lesson = (
         await db.query("SELECT course_id FROM lessons WHERE id=$1", [
@@ -86,17 +93,78 @@ export async function learningRoutes(app, { db }) {
       ).rows[0];
       if (!lesson) fail(404, "Lesson not found.");
       await courseAccess(request, lesson.course_id);
-      if (completed)
-        await db.query(
-          "INSERT INTO lesson_progress(user_id,lesson_id) VALUES($1,$2) ON CONFLICT DO NOTHING",
-          [request.user.id, request.params.id],
-        );
-      else
-        await db.query(
-          "DELETE FROM lesson_progress WHERE user_id=$1 AND lesson_id=$2",
-          [request.user.id, request.params.id],
-        );
+      await db.transaction(async (tx) => {
+        const state = (
+          await tx.query(
+            "SELECT progress_revision FROM users WHERE id=$1 FOR UPDATE",
+            [request.user.id],
+          )
+        ).rows[0];
+        if (!state || state.progress_revision !== progressRevision)
+          fail(
+            412,
+            "Your progress was reset in another session. Reload this programme before saving again.",
+          );
+        if (completed)
+          await tx.query(
+            "INSERT INTO lesson_progress(user_id,lesson_id) VALUES($1,$2) ON CONFLICT DO NOTHING",
+            [request.user.id, request.params.id],
+          );
+        else
+          await tx.query(
+            "DELETE FROM lesson_progress WHERE user_id=$1 AND lesson_id=$2",
+            [request.user.id, request.params.id],
+          );
+      });
       return { ok: true };
+    },
+  );
+  app.post(
+    "/api/progress/reset",
+    { preHandler: app.requireUser },
+    async (request) => {
+      const body = z
+        .discriminatedUnion("scope", [
+          z
+            .object({ scope: z.literal("all"), confirm: z.literal(true) })
+            .strict(),
+          z
+            .object({
+              scope: z.literal("course"),
+              courseId: z.string().min(1).max(100),
+              confirm: z.literal(true),
+            })
+            .strict(),
+        ])
+        .parse(request.body);
+      if (body.scope === "course") await courseAccess(request, body.courseId);
+      const progressRevision = await db.transaction(async (tx) => {
+        const state = (
+          await tx.query(
+            "UPDATE users SET progress_revision=progress_revision+1 WHERE id=$1 RETURNING progress_revision",
+            [request.user.id],
+          )
+        ).rows[0];
+        if (body.scope === "all") {
+          await tx.query("DELETE FROM lesson_progress WHERE user_id=$1", [
+            request.user.id,
+          ]);
+          await tx.query("DELETE FROM video_playback WHERE user_id=$1", [
+            request.user.id,
+          ]);
+        } else {
+          await tx.query(
+            "DELETE FROM lesson_progress WHERE user_id=$1 AND lesson_id IN (SELECT id FROM lessons WHERE course_id=$2)",
+            [request.user.id, body.courseId],
+          );
+          await tx.query(
+            "DELETE FROM video_playback WHERE user_id=$1 AND media_id IN (SELECT video_id FROM lessons WHERE course_id=$2)",
+            [request.user.id, body.courseId],
+          );
+        }
+        return state.progress_revision;
+      });
+      return { ok: true, progressRevision };
     },
   );
   app.get(

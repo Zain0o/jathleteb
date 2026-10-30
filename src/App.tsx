@@ -9,8 +9,8 @@ import { faqs } from "./data";
 import { SocialLinks } from "./components/SocialLinks";
 import { TrainingCarousel } from "./components/TrainingCarousel";
 import { NotFound } from "./components/NotFound";
-import { BrandMark } from "./components/BrandMark";
-import { PolicyLinks } from "./legal/PolicyLinks";
+import { SiteFooter } from "./components/SiteFooter";
+import { PageLoader } from "./components/PageLoader";
 import { PolicyPage } from "./legal/PolicyPage";
 import type { PolicyKey } from "./legal/content";
 
@@ -168,14 +168,6 @@ function Contact() {
           </div>
         </Reveal>
       </section>
-      <footer className="site-footer">
-        <a href="#" className="wordmark" aria-label="Jathleteb home">
-          <BrandMark />
-        </a>
-        <SocialLinks className="footer-socials" />
-        <p>© {new Date().getFullYear()} JATHLETEB</p>
-        <PolicyLinks />
-      </footer>
     </>
   );
 }
@@ -190,6 +182,7 @@ export function App({
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
+        <PageLoader />
         <a className="skip-link" href="#main">
           Skip to content
         </a>
@@ -210,6 +203,7 @@ export function App({
             </>
           )}
         </main>
+        <SiteFooter />
       </MotionConfig>
     </LazyMotion>
   );

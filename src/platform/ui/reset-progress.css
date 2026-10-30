@@ -1,0 +1,41 @@
+.reset-progress-control {
+  margin-top: 20px;
+}
+.reset-progress-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+}
+.academy .reset-progress-dialog h2 {
+  font-size: clamp(24px, 4vw, 31px);
+}
+.reset-progress-body {
+  padding: 0 24px;
+  overflow-y: auto;
+  min-height: 0;
+}
+.academy .reset-progress-body p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.8;
+  margin-bottom: 16px;
+}
+.reset-progress-actions {
+  padding: 8px 24px 24px;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.academy .reset-progress-actions button {
+  min-height: 46px;
+}
+@media (max-width: 420px) {
+  .reset-progress-actions {
+    flex-direction: column;
+  }
+  .reset-progress-actions button {
+    width: 100%;
+  }
+}

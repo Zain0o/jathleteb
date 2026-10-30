@@ -29,6 +29,22 @@ test("versioned migrations preserve existing records and apply once across resta
     await legacy.close();
     db = await openDatabase({ directory });
     assert.equal(
+      (
+        await db.query(
+          "SELECT progress_revision FROM users WHERE id='existing'",
+        )
+      ).rows[0].progress_revision,
+      0,
+    );
+    assert.equal(
+      (
+        await db.query(
+          "SELECT count(*)::int AS n FROM schema_migrations WHERE version='0004-progress-reset'",
+        )
+      ).rows[0].n,
+      1,
+    );
+    assert.equal(
       (await db.query("SELECT count(*)::int AS count FROM users")).rows[0]
         .count,
       1,

@@ -20,6 +20,8 @@ import { Auth, Account } from "./Auth";
 import { Admin } from "./Admin";
 import "./platform.css";
 import { StatusToast, WorkspaceSkeleton } from "./ui/WorkspaceFeedback";
+import { ResetProgress } from "./ui/ResetProgress";
+import { BrandLoader } from "../components/BrandLoader";
 const sampleUser: User = {
   id: "sample",
   name: "Alex",
@@ -45,10 +47,12 @@ export function Platform() {
       ...emptyDashboard,
       courses: [{ ...sampleCourses[0], total: 4, completed: 0 }],
     }),
-    [demoComplete, setDemoComplete] = useState<string[]>([]);
+    [demoComplete, setDemoComplete] = useState<string[]>([]),
+    [demoProgressRevision, setDemoProgressRevision] = useState(0);
   const [courseData, setCourseData] = useState<{
     course: Course;
     lessons: Lesson[];
+    progressRevision: number;
   } | null>(null);
   const workspace = demo ? demoData : data;
   const mode = path.slice(prefix.length).split("/").filter(Boolean)[0] ?? "";
@@ -143,6 +147,7 @@ export function Platform() {
         course
           ? {
               course,
+              progressRevision: demoProgressRevision,
               lessons: sampleLessons(course.id).map((l) => ({
                 ...l,
                 completed: demoComplete.includes(l.id),
@@ -155,7 +160,9 @@ export function Platform() {
     let cancelled = false;
     setCourseData(null);
     if (user)
-      void api<{ course: Course; lessons: Lesson[] }>(`/courses/${courseId}`)
+      void api<{ course: Course; lessons: Lesson[]; progressRevision: number }>(
+        `/courses/${courseId}`,
+      )
         .then((c) => {
           if (!cancelled) setCourseData(c);
         })
@@ -165,7 +172,7 @@ export function Platform() {
     return () => {
       cancelled = true;
     };
-  }, [courseId, user, demo, demoComplete]);
+  }, [courseId, user, demo, demoComplete, demoProgressRevision]);
   async function run(fn: () => Promise<void>, success?: string) {
     setBusy(true);
     setError("");
@@ -232,18 +239,75 @@ export function Platform() {
         } else {
           await api(`/lessons/${lesson.id}/progress`, "PUT", {
             completed,
+            progressRevision: courseData?.progressRevision ?? 0,
           });
-          const updated = await api<{ course: Course; lessons: Lesson[] }>(
-            `/courses/${courseId}`,
-          );
+          const updated = await api<{
+            course: Course;
+            lessons: Lesson[];
+            progressRevision: number;
+          }>(`/courses/${courseId}`);
           setCourseData((current) =>
-            current?.course.id === courseId ? updated : current,
+            current &&
+            current.course.id === courseId &&
+            updated.progressRevision >= current.progressRevision
+              ? updated
+              : current,
           );
           await refresh();
         }
       },
       completed ? "Lesson completed. Keep going." : "Lesson marked incomplete.",
     );
+  }
+  async function resetProgress(scope: "all" | "course") {
+    const resetCourse = scope === "course" ? courseId : undefined;
+    const saved = await run(
+      async () => {
+        if (demo) {
+          const resetIds = resetCourse
+            ? new Set(sampleLessons(resetCourse).map((l) => l.id))
+            : null;
+          const updated = resetIds
+            ? demoComplete.filter((id) => !resetIds.has(id))
+            : [];
+          setDemoComplete(updated);
+          setDemoProgressRevision((v) => v + 1);
+          setDemoData((d) => ({
+            ...d,
+            courses: d.courses.map((c) => ({
+              ...c,
+              completed: updated.filter((id) => id.startsWith(`${c.id}-`))
+                .length,
+            })),
+          }));
+        } else {
+          await api("/progress/reset", "POST", {
+            scope,
+            confirm: true,
+            ...(resetCourse ? { courseId: resetCourse } : {}),
+          });
+          if (courseId) {
+            const updated = await api<{
+              course: Course;
+              lessons: Lesson[];
+              progressRevision: number;
+            }>(`/courses/${courseId}`);
+            setCourseData((current) =>
+              current?.course.id === courseId ? updated : current,
+            );
+          }
+          await refresh();
+        }
+      },
+      scope === "all"
+        ? "All course completion marks reset."
+        : "Programme completion marks reset.",
+    );
+    if (saved)
+      requestAnimationFrame(() =>
+        document.getElementById("academy-main")?.focus({ preventScroll: true }),
+      );
+    return saved;
   }
   const authModes = ["login", "register", "forgot", "reset", "verify"];
   const feedback = (
@@ -363,7 +427,7 @@ export function Platform() {
       ) : mode === "course" ? (
         courseData ? (
           <CoursePlayer
-            key={courseData.course.id}
+            key={`${courseData.course.id}:${courseData.progressRevision}`}
             {...courseData}
             prefix={prefix}
             selected={new URLSearchParams(query).get("lesson") ?? ""}
@@ -373,10 +437,11 @@ export function Platform() {
               setQuery(location.search);
             }}
             onComplete={complete}
+            onReset={() => resetProgress("course")}
             busy={busy}
           />
         ) : !error ? (
-          <p>Loading your lessons…</p>
+          <BrandLoader label="Loading your lessons…" />
         ) : (
           <a href={`${prefix}/courses`} className="academy-button">
             Back to programmes →
@@ -417,32 +482,35 @@ export function Platform() {
           }
         />
       ) : mode === "progress" ? (
-        <Progress
-          skills={workspace.skills}
-          workouts={workspace.workouts}
-          completed={workspace.courses.reduce(
-            (n, c) => n + (c.completed ?? 0),
-            0,
-          )}
-          total={workspace.courses.reduce((n, c) => n + (c.total ?? 0), 0)}
-          busy={busy}
-          onSave={(b) =>
-            run(async () => {
-              if (demo)
-                setDemoData((d) => ({
-                  ...d,
-                  skills: [
-                    { ...(b as Skill), id: crypto.randomUUID() },
-                    ...d.skills,
-                  ],
-                }));
-              else {
-                await api("/skills", "POST", b);
-                await refresh();
-              }
-            }, "Skill record saved.")
-          }
-        />
+        <>
+          <Progress
+            skills={workspace.skills}
+            workouts={workspace.workouts}
+            completed={workspace.courses.reduce(
+              (n, c) => n + (c.completed ?? 0),
+              0,
+            )}
+            total={workspace.courses.reduce((n, c) => n + (c.total ?? 0), 0)}
+            busy={busy}
+            onSave={(b) =>
+              run(async () => {
+                if (demo)
+                  setDemoData((d) => ({
+                    ...d,
+                    skills: [
+                      { ...(b as Skill), id: crypto.randomUUID() },
+                      ...d.skills,
+                    ],
+                  }));
+                else {
+                  await api("/skills", "POST", b);
+                  await refresh();
+                }
+              }, "Skill record saved.")
+            }
+          />
+          <ResetProgress all busy={busy} onReset={() => resetProgress("all")} />
+        </>
       ) : mode === "checkins" ? (
         <Checkins
           checkins={workspace.checkins}

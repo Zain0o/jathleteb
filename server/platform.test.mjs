@@ -665,6 +665,165 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
     },
   );
   await t.test(
+    "progress reset is scoped to the owner, preserves other records and blocks stale video completion",
+    async () => {
+      const endpoint = "/api/progress/reset";
+      assert.equal(
+        (await anon.request(endpoint, "POST", { scope: "all", confirm: true }))
+          .status,
+        401,
+      );
+      assert.equal(
+        (
+          await alice.request(endpoint, "POST", {
+            scope: "all",
+            confirm: false,
+          })
+        ).status,
+        400,
+      );
+      assert.equal(
+        (
+          await alice.request(endpoint, "POST", {
+            scope: "all",
+            confirm: true,
+            userId: "somebody-else",
+          })
+        ).status,
+        400,
+      );
+      assert.equal(
+        (
+          await alice.request(
+            endpoint,
+            "POST",
+            { scope: "all", confirm: true },
+            { "x-csrf-token": "forged" },
+          )
+        ).status,
+        403,
+      );
+      assert.equal(
+        (
+          await bob.request(endpoint, "POST", {
+            scope: "course",
+            courseId: "intermediate",
+            confirm: true,
+          })
+        ).status,
+        403,
+      );
+      await alice.request("/api/courses/intermediate/enrol", "POST", {});
+      await bob.request("/api/courses/beginner/enrol", "POST", {});
+      await alice.request("/api/lessons/beginner-1/progress", "PUT", {
+        completed: true,
+      });
+      await alice.request("/api/lessons/intermediate-1/progress", "PUT", {
+        completed: true,
+      });
+      await bob.request("/api/lessons/beginner-1/progress", "PUT", {
+        completed: true,
+      });
+      const snapshot = async () =>
+        (
+          await db.query(`SELECT
+      (SELECT count(*)::int FROM enrolments) AS enrolments,
+      (SELECT count(*)::int FROM orders) AS orders,
+      (SELECT count(*)::int FROM workouts) AS workouts,
+      (SELECT count(*)::int FROM skills) AS skills,
+      (SELECT count(*)::int FROM checkins) AS checkins`)
+        ).rows[0];
+      const before = await snapshot();
+      const video = (
+        await db.query("SELECT id FROM media WHERE mime='video/mp4' LIMIT 1")
+      ).rows[0];
+      const playback = await alice.request(
+        `/api/media/${video.id}/playback`,
+        "POST",
+        {},
+      );
+      assert.equal(playback.status, 200);
+      const scoped = await alice.request(endpoint, "POST", {
+        scope: "course",
+        courseId: "beginner",
+        confirm: true,
+      });
+      assert.equal(scoped.status, 200);
+      assert.equal(scoped.data.progressRevision, 1);
+      assert.equal((await alice.request(playback.data.url)).status, 403);
+      const course = (await alice.request("/api/courses/beginner")).data;
+      assert.equal(course.progressRevision, 1);
+      assert.equal(
+        course.lessons.some((l) => l.completed),
+        false,
+      );
+      assert.equal(
+        (await alice.request("/api/courses/intermediate")).data.lessons[0]
+          .completed,
+        true,
+      );
+      assert.equal(
+        (await bob.request("/api/courses/beginner")).data.lessons[0].completed,
+        true,
+      );
+      assert.equal(
+        (
+          await alice.request("/api/lessons/beginner-1/progress", "PUT", {
+            completed: true,
+            progressRevision: 0,
+          })
+        ).status,
+        412,
+      );
+      assert.equal(
+        (
+          await alice.request("/api/lessons/beginner-1/progress", "PUT", {
+            completed: true,
+            progressRevision: 1,
+          })
+        ).status,
+        200,
+      );
+      const all = await alice.request(endpoint, "POST", {
+        scope: "all",
+        confirm: true,
+      });
+      assert.equal(all.status, 200);
+      assert.equal(all.data.progressRevision, 2);
+      assert.equal(
+        (await alice.request("/api/dashboard")).data.courses.some(
+          (c) => c.completed !== 0,
+        ),
+        false,
+      );
+      assert.equal(
+        (await bob.request("/api/courses/beginner")).data.lessons[0].completed,
+        true,
+      );
+      assert.equal(
+        (
+          await alice.request("/api/lessons/beginner-1/progress", "PUT", {
+            completed: true,
+            progressRevision: 1,
+          })
+        ).status,
+        412,
+      );
+      assert.deepEqual(await snapshot(), before);
+      assert.equal(
+        (await alice.request(endpoint, "POST", { scope: "all", confirm: true }))
+          .status,
+        200,
+      );
+      assert.equal(
+        (await alice.request("/api/courses/beginner")).data.lessons.some(
+          (l) => l.completed,
+        ),
+        false,
+      );
+    },
+  );
+  await t.test(
     "password reset revokes all sessions and cannot be replayed",
     async () => {
       await anon.request("/api/auth/forgot", "POST", {

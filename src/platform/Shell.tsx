@@ -36,7 +36,7 @@ export function Shell({
       </a>
       <aside className="academy-rail">
         <a className="academy-brand" href="/" aria-label="Jathleteb home">
-          <BrandMark />
+          <BrandMark symbol={false} />
         </a>
         <nav className="workspace-desktop-nav" aria-label="Learning navigation">
           {workspacePages.map((page) => {
@@ -110,8 +110,17 @@ export function Shell({
           {children}
         </main>
         <footer className="academy-footer">
-          Sample lessons demonstrate the platform. Josh’s programme content will
-          be added before launch.
+          <a
+            href="/"
+            className="academy-footer-brand"
+            aria-label="Jathleteb home"
+          >
+            <BrandMark />
+          </a>
+          <p>
+            Sample lessons demonstrate the platform. Josh’s programme content
+            will be added before launch.
+          </p>
           <PolicyLinks />
         </footer>
       </div>

@@ -4,6 +4,7 @@ import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
 import { migrateCoachingAccess } from "./migrations/0002-coaching-access.mjs";
 import { migrateVideoPlayback } from "./migrations/0003-video-playback.mjs";
+import { migrateProgressReset } from "./migrations/0004-progress-reset.mjs";
 
 export async function openDatabase({
   url,
@@ -73,6 +74,18 @@ export async function openDatabase({
       await migrateVideoPlayback(tx);
       await tx.query(
         "INSERT INTO schema_migrations(version) VALUES('0003-video-playback')",
+      );
+    }
+    if (
+      !(
+        await tx.query(
+          "SELECT 1 FROM schema_migrations WHERE version='0004-progress-reset'",
+        )
+      ).rows[0]
+    ) {
+      await migrateProgressReset(tx);
+      await tx.query(
+        "INSERT INTO schema_migrations(version) VALUES('0004-progress-reset')",
       );
     }
   });

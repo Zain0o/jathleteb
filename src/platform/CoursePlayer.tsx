@@ -3,12 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import { CheckCircleIcon } from "@phosphor-icons/react/dist/csr/CheckCircle";
 import { CircleIcon } from "@phosphor-icons/react/dist/csr/Circle";
 import { ProtectedVideo } from "./ProtectedVideo";
+import { ResetProgress } from "./ui/ResetProgress";
 export function CoursePlayer({
   course,
   lessons,
   selected,
   onSelect,
   onComplete,
+  onReset,
   busy,
   prefix,
 }: {
@@ -17,6 +19,7 @@ export function CoursePlayer({
   selected: string;
   onSelect: (id: string) => void;
   onComplete: (lesson: Lesson, completed?: boolean) => Promise<boolean>;
+  onReset: () => Promise<boolean>;
   busy: boolean;
   prefix: string;
 }) {
@@ -217,6 +220,7 @@ export function CoursePlayer({
               <p>No resources uploaded yet.</p>
             )}
           </section>
+          <ResetProgress busy={busy} onReset={onReset} />
         </aside>
       </div>
     </>

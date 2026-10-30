@@ -20,7 +20,7 @@ export function Auth({
   return (
     <div className="academy-auth">
       <a href="/" className="academy-brand" aria-label="Jathleteb home">
-        <BrandMark />
+        <BrandMark symbol={false} />
       </a>
       <p className="academy-notice">
         Platform preview · sample courses · no live sales
@@ -123,7 +123,16 @@ export function Auth({
         <a href="/learn/forgot">Forgot your password?</a>
         <a href="/learn/demo">Explore the sample workspace →</a>
       </div>
-      <PolicyLinks />
+      <footer className="academy-auth-footer">
+        <a
+          href="/"
+          className="academy-footer-brand"
+          aria-label="Jathleteb home"
+        >
+          <BrandMark />
+        </a>
+        <PolicyLinks />
+      </footer>
     </div>
   );
 }

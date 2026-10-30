@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircleIcon } from "@phosphor-icons/react/dist/csr/CheckCircle";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
+import { BrandLoader } from "../../components/BrandLoader";
 export function StatusToast({
   message,
   onDismiss,
@@ -72,12 +73,8 @@ export function StatusToast({
 }
 export function WorkspaceSkeleton() {
   return (
-    <section
-      className="workspace-skeleton"
-      role="status"
-      aria-label="Loading your workspace"
-    >
-      <span className="sr-only">Opening your workspace…</span>
+    <section className="workspace-skeleton">
+      <BrandLoader label="Loading your workspace" />
       <div className="workspace-skeleton-heading" aria-hidden="true" />
       <div className="workspace-skeleton-line" aria-hidden="true" />
       <div className="workspace-skeleton-grid" aria-hidden="true">

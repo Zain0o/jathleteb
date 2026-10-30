@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api";
+import { BrandLoader } from "../components/BrandLoader";
 import "./protected-video.css";
 type Grant = { url: string; playbackToken: string; watermark: string };
 export function ProtectedVideo({
@@ -172,6 +173,8 @@ export function ProtectedVideo({
               <span>Licensed to {grant.watermark}</span>
             </span>
           </>
+        ) : busy ? (
+          <BrandLoader label="Checking lesson access…" />
         ) : (
           <div className="protected-video-start">
             <p>PERSONAL COURSE ACCESS</p>
