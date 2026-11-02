@@ -20,10 +20,10 @@ const credentials = z.object({
 export async function authRoutes(app, { db, config, sendMail }) {
   const cookieName = config.production ? "__Host-jathleteb" : "jathleteb";
   const dummyHash = await passwordHash(token());
-  async function session(reply, user) {
+  async function session(reply, user, connection = db) {
     const value = token();
     const csrf = token();
-    await db.query(
+    await connection.query(
       "INSERT INTO sessions(token_hash,user_id,csrf,expires_at) VALUES($1,$2,$3,now()+interval '7 days')",
       [digest(value), user.id, csrf],
     );
@@ -133,11 +133,20 @@ export async function authRoutes(app, { db, config, sendMail }) {
       user?.password_hash ?? dummyHash,
     );
     if (!user || !valid) fail(401, "Email or password is incorrect.");
-    if (request.session)
-      await db.query("DELETE FROM sessions WHERE token_hash=$1", [
-        request.session.token_hash,
-      ]);
-    return session(reply, user);
+    return db.transaction(async (tx) => {
+      // Verify the expensive hash outside the lock, then bind issuance to the
+      // same credential under the account lock used by reset and deletion.
+      const current = (
+        await tx.query("SELECT * FROM users WHERE id=$1 FOR UPDATE", [user.id])
+      ).rows[0];
+      if (!current || current.password_hash !== user.password_hash)
+        fail(401, "Email or password is incorrect.");
+      if (request.session)
+        await tx.query("DELETE FROM sessions WHERE token_hash=$1", [
+          request.session.token_hash,
+        ]);
+      return session(reply, current, tx);
+    });
   });
   app.post(
     "/api/auth/logout",
@@ -201,10 +210,22 @@ export async function authRoutes(app, { db, config, sendMail }) {
       .parse(request.body);
     const hash = await passwordHash(password);
     await db.transaction(async (tx) => {
+      const candidate = (
+        await tx.query(
+          "SELECT user_id FROM account_tokens WHERE token_hash=$1 AND purpose='reset' AND expires_at>now()",
+          [digest(value)],
+        )
+      ).rows[0];
+      if (!candidate)
+        fail(400, "That reset link has expired or was already used.");
+      // Always lock the account before tokens/sessions, matching deletion.
+      await tx.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [
+        candidate.user_id,
+      ]);
       const row = (
         await tx.query(
-          "DELETE FROM account_tokens WHERE token_hash=$1 AND purpose='reset' AND expires_at>now() RETURNING user_id",
-          [digest(value)],
+          "DELETE FROM account_tokens WHERE token_hash=$1 AND user_id=$2 AND purpose='reset' AND expires_at>now() RETURNING user_id",
+          [digest(value), candidate.user_id],
         )
       ).rows[0];
       if (!row) fail(400, "That reset link has expired or was already used.");

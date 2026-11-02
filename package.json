@@ -6,7 +6,7 @@
   "scripts": {
     "dev:api": "node --env-file-if-exists=.env server/index.mjs",
     "coach:create": "node --env-file-if-exists=.env server/create-coach.mjs",
-    "test:platform": "node --test server/platform.test.mjs server/coaching.test.mjs server/account.test.mjs",
+    "test:platform": "node --test server/platform.test.mjs server/coaching.test.mjs server/account.test.mjs server/release.test.mjs",
     "test:workflow": "node --test scripts/workflow.test.mjs scripts/ship-pr.test.mjs",
     "check:dagger": "node scripts/dagger-check.mjs",
     "pr:verify": "node scripts/verify-pr.mjs",
