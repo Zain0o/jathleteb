@@ -52,7 +52,7 @@ export async function seedCourses(db) {
           level,
           topics[i],
           i,
-          `This is a sample lesson for the platform preview, not Josh’s finished training programme.\n\nUse this space to explore lesson notes, resources and completion tracking. Josh will add the actual coaching instructions, demonstration videos and workout guidance before the programme is sold.\n\nYou can mark this sample lesson complete and see your dashboard update.`,
+          `This is a sample lesson for the platform preview, not Josh’s finished training programme.\n\nUse this space to explore lesson notes, resources and completion tracking. Josh will add the actual coaching instructions, demonstration videos and workout guidance before the programme is sold.\n\nUse Continue to explore sample progress. Video lessons save progress and open the next lesson automatically when playback finishes.`,
         ],
       );
   }

@@ -1,7 +1,6 @@
 import type { Course, Lesson } from "./types";
 import { useEffect, useRef, useState } from "react";
 import { CheckCircleIcon } from "@phosphor-icons/react/dist/csr/CheckCircle";
-import { CircleIcon } from "@phosphor-icons/react/dist/csr/Circle";
 import { ProtectedVideo } from "./ProtectedVideo";
 import { ResetProgress } from "./ui/ResetProgress";
 export function CoursePlayer({
@@ -44,7 +43,7 @@ export function CoursePlayer({
     setRetryCompletion(false);
     onSelect(id);
   }
-  async function videoEnded() {
+  async function finishLesson() {
     if (!lesson || finishing.current === lesson.id) return;
     const finished = lesson;
     const selection = selectionVersion.current;
@@ -125,7 +124,7 @@ export function CoursePlayer({
                 mediaId={lesson.video_id}
                 title={lesson.title}
                 autoStart={autoStart === lesson.id}
-                onEnded={() => void videoEnded()}
+                onEnded={() => void finishLesson()}
               />
             ) : (
               <div>
@@ -134,40 +133,20 @@ export function CoursePlayer({
               </div>
             )}
           </div>
-          <div className="lesson-notes">
-            <h2>LESSON NOTES</h2>
-            {lesson.body.split("\n\n").map((p, i) => (
-              <p key={i}>{p}</p>
-            ))}
-          </div>
-          <div className="academy-actions">
-            <button
-              className="academy-button"
-              disabled={busy}
-              aria-busy={busy}
-              data-completed={lesson.completed}
-              onClick={() => void onComplete(lesson)}
-            >
+          {lesson.video_id && (
+            <p className="lesson-completion-status">
               {lesson.completed ? (
-                <CheckCircleIcon size={20} weight="fill" aria-hidden="true" />
+                <>
+                  <CheckCircleIcon size={18} weight="fill" aria-hidden="true" />
+                  Lesson completed
+                </>
+              ) : next ? (
+                "Progress saves and the next lesson opens automatically when the video ends."
               ) : (
-                <CircleIcon size={20} aria-hidden="true" />
+                "Progress saves automatically when the video ends."
               )}
-              {busy
-                ? "Saving progress…"
-                : lesson.completed
-                  ? "Completed · mark incomplete"
-                  : "Mark lesson complete"}
-            </button>
-            {next && (
-              <button
-                className="academy-secondary"
-                onClick={() => select(next.id)}
-              >
-                Next lesson →
-              </button>
-            )}
-          </div>
+            </p>
+          )}
           {endNotice && (
             <p className="academy-help" role="status">
               {endNotice}
@@ -178,10 +157,50 @@ export function CoursePlayer({
               type="button"
               className="academy-secondary"
               disabled={busy}
-              onClick={() => void videoEnded()}
+              onClick={() => void finishLesson()}
             >
               Retry saving completion
             </button>
+          )}
+          <div className="lesson-notes">
+            <h2>LESSON NOTES</h2>
+            {lesson.body.split("\n\n").map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+          </div>
+          {(!lesson.video_id || next) && (
+            <div className="academy-actions">
+              {!lesson.video_id && (!lesson.completed || next) && (
+                <button
+                  type="button"
+                  className="academy-button"
+                  disabled={busy}
+                  aria-busy={busy}
+                  onClick={() => void finishLesson()}
+                >
+                  {busy
+                    ? "Saving progress…"
+                    : next
+                      ? "Continue"
+                      : "Finish lesson"}
+                </button>
+              )}
+              {!lesson.video_id && lesson.completed && !next && (
+                <p className="lesson-completion-status">
+                  <CheckCircleIcon size={18} weight="fill" aria-hidden="true" />
+                  Lesson completed
+                </p>
+              )}
+              {lesson.video_id && next && (
+                <button
+                  type="button"
+                  className="academy-secondary"
+                  onClick={() => select(next.id)}
+                >
+                  Skip to next lesson
+                </button>
+              )}
+            </div>
           )}
         </section>
         <aside className="course-outline">

@@ -719,6 +719,19 @@
   display: grid;
   gap: 18px;
 }
+.lesson-completion-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.lesson-completion-status svg {
+  flex-shrink: 0;
+  color: var(--lime);
+}
 .lesson-notes p {
   font-size: 14px;
   line-height: 1.85;
@@ -976,9 +989,6 @@
   }
   .course-player {
     grid-template-columns: 1fr;
-  }
-  .course-outline {
-    order: -1;
   }
   .course-outline > button {
     padding-block: 12px;
