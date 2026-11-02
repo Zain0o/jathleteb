@@ -1,6 +1,7 @@
 import type { Dashboard as Data } from "./types";
 import { sampleLessons } from "./sample";
 import { onlineCoaching } from "../data";
+import { BookOpenIcon } from "@phosphor-icons/react/dist/csr/BookOpen";
 export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
   const course = data.courses[0];
   const now = new Date();
@@ -32,7 +33,10 @@ export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
                 max={Math.max(course.total ?? 4, 1)}
                 aria-label={`${course.title} completion`}
               />
-              <strong className="academy-button">Continue learning</strong>
+              <strong className="academy-button">
+                <BookOpenIcon size={20} aria-hidden="true" />
+                Continue learning
+              </strong>
             </div>
           </a>
         ) : (

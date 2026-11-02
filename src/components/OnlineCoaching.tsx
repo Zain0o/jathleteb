@@ -1,6 +1,7 @@
 import { InstagramLogoIcon } from "@phosphor-icons/react/dist/csr/InstagramLogo";
 import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
 import { onlineCoaching } from "../data";
+import { ActionLabel } from "./ActionLabel";
 import "../coaching.css";
 
 export function OnlineCoaching() {
@@ -37,14 +38,17 @@ export function OnlineCoaching() {
         ))}
       </ul>
       <a
-        className="button button-primary"
+        className="button button-primary action-control"
         href={onlineCoaching.enquiryUrl}
         target="_blank"
         rel="noopener noreferrer"
         title="Send COACHING to Josh on Instagram"
       >
-        <InstagramLogoIcon size={21} aria-hidden="true" />
-        Enquire on Instagram
+        <ActionLabel
+          label="Enquire on Instagram"
+          detail="Send ‘COACHING’ to Josh"
+          icon={<InstagramLogoIcon size={22} />}
+        />
         <span className="sr-only"> (opens in a new tab)</span>
       </a>
     </article>

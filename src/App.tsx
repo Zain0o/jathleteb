@@ -1,5 +1,7 @@
 import { LazyMotion, domAnimation, MotionConfig } from "motion/react";
 import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
+import { EnvelopeSimpleIcon } from "@phosphor-icons/react/dist/csr/EnvelopeSimple";
+import { ActionLabel } from "./components/ActionLabel";
 import { Header } from "./components/Header";
 import { HeroImage, Reveal } from "./components/Motion";
 import { Programmes } from "./components/Programmes";
@@ -31,8 +33,14 @@ function Hero() {
           Calisthenics coaching and programmes with Josh.
         </p>
         <div className="hero-actions">
-          <a className="button button-primary" href="#programmes">
-            Find your programme
+          <a
+            className="button button-primary action-control"
+            href="#programmes"
+          >
+            <ActionLabel
+              label="Find your programme"
+              detail="Courses, PDF plans and coaching"
+            />
           </a>
           <a className="text-link" href="#athlete">
             Meet Josh
@@ -155,6 +163,7 @@ function Contact() {
               Find your programme
             </a>
             <a href="mailto:jathleteb@gmail.com" className="text-link">
+              <EnvelopeSimpleIcon size={20} aria-hidden="true" />
               Email Josh
             </a>
           </div>

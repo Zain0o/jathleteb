@@ -274,7 +274,7 @@ input:focus-visible,
 .text-link {
   display: inline-flex;
   align-items: center;
-  gap: 22px;
+  gap: 10px;
   font-family: var(--display);
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -289,6 +289,19 @@ input:focus-visible,
   transition:
     color 180ms ease,
     border-color 180ms ease;
+}
+.text-link::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 180ms var(--ease);
+}
+.text-link:focus-visible::after {
+  transform: scaleX(1);
 }
 .hero {
   position: relative;
@@ -414,11 +427,14 @@ input:focus-visible,
 }
 .principles {
   margin: 38px 0 28px;
+  display: grid;
+  gap: 16px;
+  border-left: 3px solid var(--accent);
+  padding-left: 22px;
 }
 .principles p {
-  padding: 21px 0;
-  border-bottom: 1px solid var(--line);
   font-size: clamp(17px, 1.9vw, 28px);
+  line-height: 1.3;
   font-family: var(--display);
   text-transform: uppercase;
   font-weight: 700;
@@ -901,6 +917,9 @@ html:has(dialog[open]) {
     color: var(--accent);
     border-color: var(--accent);
   }
+  .text-link:hover::after {
+    transform: scaleX(1);
+  }
   .training-frame:hover img {
     transform: scale(1.04);
   }
@@ -1127,9 +1146,8 @@ html:has(dialog[open]) {
   .principles {
     margin: 25px 0 20px;
   }
-  .principles a {
+  .principles p {
     font-size: 21px;
-    padding-block: 18px;
   }
   .programme-section h2 {
     font-size: clamp(48px, 10.5vw, 78px);

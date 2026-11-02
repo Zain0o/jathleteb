@@ -37,3 +37,31 @@ The links are a mixture of component libraries, examples and design guidance. Th
 Native dialogs preserve browser modality and Escape behavior. Search has a labelled input/combobox and controlled option selection. Navigation is never treated as an access gate: protected lessons, paid courses, coaching entitlement, signed webhooks and the private WhatsApp release all remain server-controlled. Sample mode is still explicitly labelled and has no WhatsApp reveal action.
 
 Course prices remain £250 each; PDFs remain from £25; online coaching remains £200/month or £500 for 12 weeks. Public coaching enquiries still use Instagram. The protected API and actual course media still require their documented production setup; these UI additions do not turn the static Vercel preview into a connected payment service.
+
+## Action hierarchy follow-up, 2 November 2026
+
+Preservation pass: existing athlete photography, typography and dark/lime tokens.
+Design variance 6, motion intensity 3 and visual density 4 for this pass: structured
+actions and brief feedback rather than a new layout or ornamental effects.
+
+Reviewed the installed design-taste and Emil interaction guidance, plus
+[Radix Button](https://www.radix-ui.com/themes/docs/components/button) for the
+difference between primary, secondary and utility actions. The implementation
+remains original React/native CSS with the existing Phosphor family, rather than
+a Radix theme or library migration.
+
+Primary marketing actions pair a clear label with a short explanation. Contextual
+symbols distinguish the learning workspace, an email enquiry and Instagram.
+Ordinary form actions keep their plain labels. Secondary links gain a brief
+underline on hover or keyboard focus. Athlete principles use a single editorial
+rule rather than full-width underlines that could imply links. Lesson rows show
+focus/hover position with a highlighted edge and number.
+
+The PDF card previously opened the same course illustration as the course card.
+It now opens a PDF-specific email enquiry with the chosen level in the subject.
+No email is sent automatically. Prices, the course preview and paid-access
+controls retain their existing meanings.
+
+The earlier October resource pass above did not copy upstream implementations.
+The later Stageshow illustration has its own pinned MIT kit and provenance under
+`src/components/programme-preview/kit/`; its rehearsal notes remain alongside it.

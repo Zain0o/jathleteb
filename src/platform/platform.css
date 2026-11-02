@@ -330,6 +330,13 @@
 .lesson-preview > a + a {
   border-top: 1px solid var(--line);
 }
+.lesson-preview > a:focus-visible {
+  background: #23291f;
+  box-shadow: inset 3px 0 var(--lime);
+}
+.lesson-preview > a:focus-visible .row-number {
+  color: var(--lime);
+}
 .row-number {
   font-family: "Barlow Condensed";
   font-size: 38px;
@@ -1202,6 +1209,12 @@
   }
 }
 @media (hover: hover) and (pointer: fine) {
+  .lesson-preview > a:hover {
+    box-shadow: inset 3px 0 var(--lime);
+  }
+  .lesson-preview > a:hover .row-number {
+    color: var(--lime);
+  }
   .academy-rail nav a:hover,
   .admin-course-list > button:hover,
   .course-outline > button:hover,

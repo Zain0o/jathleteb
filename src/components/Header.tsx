@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BrandMark } from "./BrandMark";
+import { UserCircleIcon } from "@phosphor-icons/react/dist/csr/UserCircle";
 
 const nav = [
   { href: "#athlete", label: "The athlete" },
@@ -106,6 +107,7 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
         </nav>
         <div className="header-actions">
           <a href="/learn" className="button button-outline header-cta">
+            <UserCircleIcon size={20} aria-hidden="true" />
             My training
           </a>
           <button

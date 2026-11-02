@@ -2,6 +2,9 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
+import { SquaresFourIcon } from "@phosphor-icons/react/dist/csr/SquaresFour";
+import { EnvelopeSimpleIcon } from "@phosphor-icons/react/dist/csr/EnvelopeSimple";
+import { ActionLabel } from "./ActionLabel";
 import { levels, programmes, coursePrice } from "../data";
 import type { Level } from "../data";
 import { Reveal } from "./Motion";
@@ -235,12 +238,16 @@ export function Programmes() {
                 <p>{p.entry}</p>
               </div>
               <button
-                className="button button-primary"
+                className="button button-primary action-control"
                 type="button"
                 aria-haspopup="dialog"
                 onClick={(e) => openPreview(e.currentTarget)}
               >
-                Preview {level} course
+                <ActionLabel
+                  label={`Preview ${level} course`}
+                  detail="See sample lessons and progress"
+                  icon={<SquaresFourIcon size={22} />}
+                />
               </button>
             </article>
             <article className="offer offer-pdf">
@@ -266,14 +273,16 @@ export function Programmes() {
                 <span>Starting point</span>
                 <p>{p.pdfEntry}</p>
               </div>
-              <button
-                className="button button-outline"
-                type="button"
-                aria-haspopup="dialog"
-                onClick={(e) => openPreview(e.currentTarget)}
+              <a
+                className="button button-outline action-control"
+                href={`mailto:jathleteb@gmail.com?subject=${encodeURIComponent(`${p.name} PDF programme enquiry`)}`}
               >
-                Preview learning platform
-              </button>
+                <ActionLabel
+                  label="Ask about PDF plans"
+                  detail={`${p.name} plan · email Josh`}
+                  icon={<EnvelopeSimpleIcon size={22} />}
+                />
+              </a>
             </article>
           </div>
         </div>
