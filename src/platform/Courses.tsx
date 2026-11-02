@@ -1,14 +1,18 @@
 import { useState } from "react";
-import { InstagramLogoIcon } from "@phosphor-icons/react/dist/csr/InstagramLogo";
+import { CoachingPlans } from "./CoachingPlans";
+import type { User } from "./types";
 import type { Course } from "./types";
-import { onlineCoaching } from "../data";
 import { ProgrammeFilters } from "./ui/ProgrammeFilters";
 import { CourseCover } from "./CourseCover";
 export function Courses({
   courses,
   onJoin,
   busy,
+  user,
+  demo,
 }: {
+  user: User | null;
+  demo: boolean;
   courses: Course[];
   onJoin: (course: Course) => Promise<void>;
   busy: boolean;
@@ -94,46 +98,7 @@ export function Courses({
           </article>
         ))}
       </div>
-      <section
-        className="coaching-service-band"
-        aria-labelledby="online-coaching-title"
-      >
-        <div>
-          <h2 id="online-coaching-title">ONLINE COACHING WITH JOSH</h2>
-          <p>
-            A separate personalised service for beginners through advanced
-            athletes. {onlineCoaching.focus}
-          </p>
-          <ul>
-            {onlineCoaching.includes.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </div>
-        <div className="coaching-service-options">
-          <p>
-            <strong>£{onlineCoaching.monthlyPrice}</strong> per month
-          </p>
-          <p>
-            <strong>£{onlineCoaching.twelveWeekPrice}</strong> for 12 weeks
-          </p>
-          <a
-            className="academy-button"
-            href={onlineCoaching.enquiryUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Send COACHING to Josh on Instagram"
-          >
-            <InstagramLogoIcon size={20} aria-hidden="true" />
-            Enquire on Instagram
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
-          <p className="academy-help">
-            Course purchases do not include this personalised coaching service.
-            Sample courses above are free platform previews.
-          </p>
-        </div>
-      </section>
+      <CoachingPlans user={user} demo={demo} />
     </>
   );
 }

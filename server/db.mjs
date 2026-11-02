@@ -10,14 +10,26 @@ import { migrateAccountDeletion } from "./migrations/0005-account-deletion.mjs";
 export async function openDatabase({
   url,
   directory = ".platform-data/postgres",
+  schema = "jathleteb_private",
 } = {}) {
   if (!url && directory !== "memory://")
     await mkdir(path.dirname(path.resolve(directory)), {
       recursive: true,
       mode: 0o700,
     });
+  if (!/^[a-z_][a-z0-9_]{0,62}$/.test(schema))
+    throw new Error("Invalid database schema.");
+  if (url && new URL(url).searchParams.has("options"))
+    throw new Error(
+      "Configure the database schema separately from connection options.",
+    );
   const client = url
-    ? new pg.Pool({ connectionString: url })
+    ? new pg.Pool({
+        connectionString: url,
+        options: `-c search_path=${schema}`,
+        max: 10,
+        connectionTimeoutMillis: 10000,
+      })
     : new PGlite(directory);
   const db = {
     query: (text, values = []) => client.query(text, values),
@@ -41,13 +53,16 @@ export async function openDatabase({
     },
     close: () => (url ? client.end() : client.close()),
   };
-  const schema = await readFile(
+  const initialSchema = await readFile(
     new URL("./schema.sql", import.meta.url),
     "utf8",
   );
   // Idempotent initial migration. Subsequent schema changes require versioned migrations.
-  if (url) await client.query(schema);
-  else await client.exec(schema);
+  if (url) {
+    await client.query(`CREATE SCHEMA IF NOT EXISTS "${schema}"`);
+    await client.query(`REVOKE ALL ON SCHEMA "${schema}" FROM PUBLIC`);
+    await client.query(initialSchema);
+  } else await client.exec(initialSchema);
   await db.query(
     "CREATE TABLE IF NOT EXISTS schema_migrations(version text PRIMARY KEY,applied_at timestamptz NOT NULL DEFAULT now())",
   );

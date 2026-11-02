@@ -418,12 +418,20 @@ export function Platform() {
               Explore sample workspace
             </a>
           </div>
-          <Courses courses={courses} onJoin={join} busy={busy} />
+          <Courses
+            user={null}
+            demo={false}
+            courses={courses}
+            onJoin={join}
+            busy={busy}
+          />
         </>
       ) : mode === "" ? (
         <Dashboard data={workspace} prefix={prefix} />
       ) : mode === "courses" ? (
         <Courses
+          user={logged}
+          demo={demo}
           courses={
             demo
               ? sampleCourses.map((c) => ({

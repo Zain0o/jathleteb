@@ -142,7 +142,7 @@ export function Admin() {
                           description: f.get("description"),
                           image: f.get("image"),
                           sample: f.has("sample"),
-                          coaching: f.has("coaching"),
+                          coaching: false,
                           published: f.has("published"),
                           price_id: f.get("price_id") || null,
                         };
@@ -205,6 +205,15 @@ export function Admin() {
                           Training bars
                         </option>
                         <option value="/images/athlete.webp">Handstand</option>
+                        <option value="/images/course-beginner-court-1280.webp">
+                          Court · parallettes
+                        </option>
+                        <option value="/images/course-intermediate-court-1280.webp">
+                          Court · rings
+                        </option>
+                        <option value="/images/course-advanced-court-1280.webp">
+                          Court · pull-up bar
+                        </option>
                       </select>
                     </label>
                     <label>
@@ -223,14 +232,6 @@ export function Admin() {
                         defaultChecked={editing?.sample ?? true}
                       />
                       Sample programme (free enrolment)
-                    </label>
-                    <label className="academy-checkbox">
-                      <input
-                        name="coaching"
-                        type="checkbox"
-                        defaultChecked={editing?.coaching ?? true}
-                      />
-                      Include coaching check-ins
                     </label>
                     <label className="academy-checkbox">
                       <input

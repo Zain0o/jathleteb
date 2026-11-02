@@ -32,7 +32,7 @@ export async function paymentRoutes(app, { db, config, stripe }) {
         if (
           (
             await tx.query(
-              "SELECT 1 FROM enrolments WHERE user_id=$1 AND course_id=$2 AND active",
+              "SELECT 1 FROM enrolments WHERE user_id=$1 AND course_id=$2 AND active AND source='stripe'",
               [request.user.id, courseId],
             )
           ).rows[0]

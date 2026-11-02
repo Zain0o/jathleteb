@@ -349,7 +349,7 @@ export function Checkins({
           <p>
             {demo
               ? "Sample only: these messages are not sent to Josh."
-              : "Available with an active programme that includes coaching. Josh can respond in the coach studio."}
+              : "Available with a confirmed, current online coaching payment. Course purchases and sample programmes do not include personal coaching."}
           </p>
           <p className="academy-help">
             Josh’s coaching service includes personalised training, nutrition

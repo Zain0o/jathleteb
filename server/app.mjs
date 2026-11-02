@@ -152,7 +152,10 @@ export async function buildApp({
         reply.sendFile(`${policy}/index.html`),
       );
     app.setNotFoundHandler(async (request, reply) => {
-      if (request.method === "GET" && /^\/learn(?:\/|$)/.test(request.url))
+      if (
+        ["GET", "HEAD"].includes(request.method) &&
+        /^\/learn(?:\/|$)/.test(request.url)
+      )
         return reply.sendFile("learn/index.html");
       if (request.url.startsWith("/api/"))
         return reply.code(404).send({ error: "Route not found." });

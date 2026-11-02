@@ -8,6 +8,8 @@ Live website: https://jathleteb-site.vercel.app/
 Private repository: https://github.com/Zain0o/jathleteb  
 Vercel project: `jathleteb-site`. Pushes to `main` deploy through the connected GitHub integration.
 
+Hosted database/media setup: [Supabase integration](docs/SUPABASE_SETUP.md).
+
 ## Run locally
 
 ```sh

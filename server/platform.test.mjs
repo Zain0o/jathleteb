@@ -276,18 +276,20 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
         ).status,
         403,
       );
-      await alice.request("/api/checkins", "POST", {
-        week: "2026-10-26",
-        message: "Training went really well.",
-      });
-      const duplicate = await alice.request("/api/checkins", "POST", {
-        week: "2026-10-28",
-        message: "Another reflection in the same training week.",
-      });
-      assert.equal(duplicate.status, 409);
+      // Sample enrolment is not a paid coaching entitlement. Existing check-ins
+      // can still be reviewed privately even after a coaching plan expires.
       assert.equal(
-        duplicate.data.error,
-        "You have already submitted a check-in for that week.",
+        (
+          await alice.request("/api/checkins", "POST", {
+            week: "2026-10-26",
+            message: "Training went really well.",
+          })
+        ).status,
+        403,
+      );
+      await db.query(
+        "INSERT INTO checkins(id,user_id,week,message) VALUES($1,$2,'2026-10-26','An existing coaching check-in.')",
+        [randomUUID(), (await alice.request("/api/session")).data.user.id],
       );
       const c = (await coach.request("/api/admin")).data.checkins[0];
       assert.equal(c.name, "Alice");

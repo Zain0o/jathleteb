@@ -35,7 +35,7 @@ Vercel branch deployments contain the static marketing site and interactive samp
 
 For a full hosted platform, provision a persistent Node 24 host, PostgreSQL and a private media volume, then route the website and `/api/*` through the same HTTPS origin. `SERVE_WEBSITE=1` lets the Node host serve the built website and learning routes itself. Alternatively keep Vercel for frontend assets and configure a same-origin reverse proxy for the API after the host is available. Never run PGlite or private uploads on ephemeral Vercel storage. Configure `APP_ORIGIN` to the exact HTTPS origin without a trailing slash, `DATABASE_URL`, `MEDIA_DIRECTORY`, `RESEND_API_KEY` and `MAIL_FROM`. Production refuses to boot without HTTPS, PostgreSQL and configured account email. Confirm sender ownership/delivery separately.
 
-The Dockerfile builds/tests the application and runs it as a non-root user; container execution has not been validated on this Mac because Docker's daemon is not running. Mount a persistent writable private media volume and use managed Postgres with TLS. Database TLS must be specified with the provider's connection string/certificate settings; the application does not disable certificate verification. Bootstrap the coach through the one-time environment-based command. Never expose the database to browser clients.
+The Dockerfile builds/tests the application and runs it as a non-root user. Mount a persistent writable private media volume and use managed Postgres with TLS. Database TLS must be specified with the provider's connection string/certificate settings; the application does not disable certificate verification. Bootstrap the coach through the one-time environment-based command. Never expose the database to browser clients.
 
 This first implementation targets one backend instance with PostgreSQL and one persistent media volume. Before horizontal scaling, use shared object storage with signed/range-capable delivery, distributed rate-limit storage and multiple-instance tests. Authentication/session/ownership authority lives in PostgreSQL; it does not depend on browser storage. Configure only the exact trusted proxy CIDRs, TLS termination and WAF at the chosen ingress; do not enable blanket proxy trust.
 
@@ -44,3 +44,13 @@ Before real students or sales: supply and approve Josh's actual course videos, P
 ## Checks
 
 `npm run check`, `npm run test:platform`, `npm run verify:content`, `npm run build`, `npm audit --audit-level=high`. The build's artifact guard continues to exclude secrets, private/source files and image location metadata. Backend tests exercise real PostgreSQL semantics through PGlite, not the production Postgres network/TLS connection.
+
+## Release hardening and Supabase
+
+See [Supabase setup](SUPABASE_SETUP.md) for the private database/storage integration, same-origin API hosting, migration boundaries, provider rehearsal and backup/restore launch gates. No business provider accounts have been supplied yet. Supabase Auth is not installed; application account/session authority remains in the Node API and PostgreSQL.
+
+Login session issuance rechecks the verified password hash under an account-row lock shared with password reset/deletion. Sample-to-paid updates serialize with free enrolment, revoke sample-source access, and enforce source checks on catalogue, dashboard, lesson, media and purchase paths. Course coaching flags are retained only for compatibility; they do not grant paid personal coaching. Check-ins use the same current Stripe-confirmed coaching entitlement as private support. Recurring checkout rechecks every known monthly subscription, including refunded/revoked records, and refuses duplicates until Stripe confirms a terminal state.
+
+The catalogue/account now show separate coaching plans, purchase history and Stripe Customer Portal actions. Unconnected/sample previews do not permit payment. Portal requests require verified ownership, session/CSRF/origin validation and a server-owned customer reference. Purchase history reports recorded payment state; current coaching eligibility is rechecked when used.
+
+Delayed monthly-payment failures retain subscription/customer identity without granting coaching access. Duplicate purchase and billing management reconcile older completed Checkout sessions whose references were missing; deletion also resolves failed monthly checkouts and cancels their subscriptions before erasing the account. A failed payment does not prove the recurring subscription ended.

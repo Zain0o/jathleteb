@@ -359,6 +359,296 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
     assert.ok(!response.body.includes(destination));
   }
   await t.test(
+    "failed delayed monthly payments retain billing identity without access, block duplicates and cancel on deletion",
+    async () => {
+      const { passwordHash } = await import("./security.mjs");
+      const originalCancel = stripe.subscriptions.cancel;
+      const cancelled = [];
+      stripe.subscriptions.cancel = async (id) => {
+        cancelled.push(id);
+        const sub = subscriptions.get(id);
+        sub.status = "canceled";
+        return copy(sub);
+      };
+      stripe.billingPortal.sessions.create = async () => ({
+        url: "https://billing.stripe.com/p/session/fixture",
+      });
+      try {
+        for (const scenario of [
+          "completed-first",
+          "failure-first",
+          "legacy-missing-references",
+        ]) {
+          const who = await client(),
+            order = await checkout(who, "monthly"),
+            object = providerPaid(order);
+          object.payment_status = "unpaid";
+          sessions.get(order.session_id).payment_status = "unpaid";
+          if (scenario === "legacy-missing-references")
+            await db.query(
+              "UPDATE coaching_orders SET status='failed',subscription_id=NULL,customer_id=NULL WHERE id=$1",
+              [order.id],
+            );
+          else {
+            if (scenario === "completed-first")
+              assert.equal((await hook(object)).response.statusCode, 200);
+            assert.equal(
+              (await hook(object, "checkout.session.async_payment_failed"))
+                .response.statusCode,
+              200,
+            );
+            const saved = (
+              await db.query("SELECT * FROM coaching_orders WHERE id=$1", [
+                order.id,
+              ])
+            ).rows[0];
+            assert.equal(saved.status, "failed");
+            assert.equal(saved.subscription_id, object.subscription);
+            assert.equal(saved.customer_id, object.customer);
+          }
+          assert.equal(
+            (await who.request("/api/coaching/whatsapp")).statusCode,
+            403,
+          );
+          assert.equal(
+            (
+              await who.request("/api/checkins", "POST", {
+                week: "2026-11-02",
+                message: "This should not grant paid access.",
+              })
+            ).statusCode,
+            403,
+          );
+          const before = sequence;
+          assert.equal(
+            (
+              await who.request("/api/coaching/checkout", "POST", {
+                plan: "monthly",
+              })
+            ).statusCode,
+            409,
+          );
+          assert.equal(sequence, before);
+          assert.equal(
+            (await who.request("/api/coaching/portal")).statusCode,
+            200,
+          );
+          if (scenario === "legacy-missing-references") {
+            await db.query(
+              "UPDATE coaching_orders SET subscription_id=NULL,customer_id=NULL WHERE id=$1",
+              [order.id],
+            );
+            networkDown = true;
+            try {
+              assert.equal(
+                (
+                  await who.request("/api/coaching/checkout", "POST", {
+                    plan: "monthly",
+                  })
+                ).statusCode,
+                503,
+              );
+              assert.equal(sequence, before);
+            } finally {
+              networkDown = false;
+            }
+          }
+          await db.query("UPDATE users SET password_hash=$1 WHERE id=$2", [
+            await passwordHash("Deletion sample password!"),
+            who.id,
+          ]);
+          const erased = await who.request("/api/account", "DELETE", {
+            password: "Deletion sample password!",
+            confirmation: "DELETE",
+          });
+          assert.equal(erased.statusCode, 200, erased.body);
+          assert.equal(
+            subscriptions.get(object.subscription).status,
+            "canceled",
+          );
+          assert.ok(cancelled.includes(object.subscription));
+        }
+      } finally {
+        stripe.subscriptions.cancel = originalCancel;
+      }
+    },
+  );
+  await t.test(
+    "coaching history is owner-scoped and billing portal uses only the saved customer",
+    async () => {
+      const { who, order, object } = await paidClient("monthly");
+      const other = await client();
+      const state = await who.request("/api/coaching", "GET");
+      assert.equal(state.statusCode, 200);
+      assert.equal(state.json().checkout, "test");
+      assert.equal(state.json().orders.length, 1);
+      assert.equal(state.json().orders[0].id, order.id);
+      for (const secret of [
+        "customer_id",
+        "subscription_id",
+        "session_id",
+        "checkout_params",
+        destination,
+      ])
+        assert.ok(!state.body.includes(secret));
+      assert.equal(
+        (await other.request("/api/coaching", "GET")).json().orders.length,
+        0,
+      );
+      assert.equal(
+        (await anon("/api/coaching", "GET")).json().orders.length,
+        0,
+      );
+      let params;
+      stripe.billingPortal.sessions.create = async (input) => {
+        params = input;
+        return { url: "https://billing.stripe.com/p/session/fixture" };
+      };
+      assert.equal(
+        (await other.request("/api/coaching/portal")).statusCode,
+        404,
+      );
+      assert.equal(
+        (
+          await who.request("/api/coaching/portal", "POST", {
+            customer: "cus_other",
+          })
+        ).statusCode,
+        400,
+      );
+      assert.equal(
+        (
+          await who.request(
+            "/api/coaching/portal",
+            "POST",
+            {},
+            { origin: "https://attacker.invalid" },
+          )
+        ).statusCode,
+        403,
+      );
+      const opened = await who.request("/api/coaching/portal");
+      assert.equal(opened.statusCode, 200, opened.body);
+      assert.deepEqual(params, {
+        customer: object.customer,
+        return_url: config.origin + "/learn/account",
+      });
+      assert.equal((await anon("/api/coaching/portal")).statusCode, 401);
+    },
+  );
+  await t.test(
+    "existing recurring subscriptions cannot be purchased twice, including unpaid or revoked ones",
+    async () => {
+      const { who, object, order } = await paidClient("monthly");
+      const sub = subscriptions.get(object.subscription),
+        before = sequence;
+      for (const status of [
+        "active",
+        "past_due",
+        "unpaid",
+        "paused",
+        "trialing",
+        "incomplete",
+      ]) {
+        sub.status = status;
+        const response = await who.request("/api/coaching/checkout", "POST", {
+          plan: "monthly",
+        });
+        assert.equal(response.statusCode, 409, response.body);
+        assert.equal(sequence, before);
+      }
+      sub.status = "active";
+      sub.cancel_at_period_end = true;
+      await db.query(
+        "UPDATE coaching_orders SET status='refunded' WHERE id=$1",
+        [order.id],
+      );
+      assert.equal(
+        (
+          await who.request("/api/coaching/checkout", "POST", {
+            plan: "monthly",
+          })
+        ).statusCode,
+        409,
+      );
+      sub.status = "canceled";
+      assert.equal(
+        (
+          await who.request("/api/coaching/checkout", "POST", {
+            plan: "monthly",
+          })
+        ).statusCode,
+        200,
+      );
+      assert.equal(sequence, before + 1);
+      const other = await client();
+      assert.equal(
+        (
+          await other.request("/api/coaching/checkout", "POST", {
+            plan: "monthly",
+          })
+        ).statusCode,
+        200,
+      );
+      const uncertain = await paidClient("monthly");
+      subscriptions.delete(uncertain.object.subscription);
+      const count = sequence;
+      assert.equal(
+        (
+          await uncertain.who.request("/api/coaching/checkout", "POST", {
+            plan: "monthly",
+          })
+        ).statusCode,
+        503,
+      );
+      assert.equal(sequence, count);
+    },
+  );
+  await t.test(
+    "check-ins require current separate coaching payment, not sample enrolment",
+    async () => {
+      const sample = await client();
+      await sample.request("/api/courses/beginner/enrol", "POST", {});
+      const body = {
+        week: "2026-10-26",
+        message: "My training week went very well.",
+      };
+      assert.equal(
+        (await sample.request("/api/checkins", "POST", body)).statusCode,
+        403,
+      );
+      for (const plan of ["twelve-week", "monthly"]) {
+        const { who, object } = await paidClient(plan);
+        const sent = await who.request("/api/checkins", "POST", body);
+        assert.equal(sent.statusCode, 200, sent.body);
+        assert.equal(
+          (await who.request("/api/checkins", "POST", body)).statusCode,
+          409,
+        );
+        // Provider-side revocation must work even before a webhook arrives.
+        if (plan === "monthly")
+          subscriptions.get(object.subscription).status = "past_due";
+        else intents.get(object.payment_intent).latest_charge.refunded = true;
+        const revoked = await who.request("/api/checkins", "POST", {
+          ...body,
+          week: "2026-11-02",
+        });
+        assert.equal(revoked.statusCode, 403, revoked.body);
+      }
+      const pending = await client();
+      await checkout(pending);
+      assert.equal(
+        (await pending.request("/api/checkins", "POST", body)).statusCode,
+        403,
+      );
+      const another = await client();
+      assert.equal(
+        (await another.request("/api/checkins", "POST", body)).statusCode,
+        403,
+      );
+    },
+  );
+  await t.test(
     "anonymous, unverified, unpaid, free enrolments and forged client state cannot reveal the link",
     async () => {
       const who = await client(),

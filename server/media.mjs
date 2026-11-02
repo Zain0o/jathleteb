@@ -4,8 +4,10 @@ import { pipeline } from "node:stream/promises";
 import path from "node:path";
 import { fail, token, digest } from "./security.mjs";
 import { z } from "zod";
+import { createSupabaseStorage } from "./supabase-storage.mjs";
 
 export async function mediaRoutes(app, { db, config }) {
+  const storage = createSupabaseStorage(config);
   await mkdir(config.mediaDirectory, { recursive: true, mode: 0o700 });
   async function authorisedMedia(request) {
     const media = (
@@ -15,7 +17,7 @@ export async function mediaRoutes(app, { db, config }) {
     if (request.user.role !== "coach") {
       const access = (
         await db.query(
-          "SELECT 1 FROM lessons l JOIN courses c ON c.id=l.course_id JOIN enrolments e ON e.course_id=c.id WHERE (l.video_id=$1 OR l.resource_id=$1) AND e.user_id=$2 AND e.active AND c.published LIMIT 1",
+          "SELECT 1 FROM lessons l JOIN courses c ON c.id=l.course_id JOIN enrolments e ON e.course_id=c.id WHERE (l.video_id=$1 OR l.resource_id=$1) AND e.user_id=$2 AND e.active AND c.published AND (c.sample OR e.source='stripe') LIMIT 1",
           [media.id, request.user.id],
         )
       ).rows[0];
@@ -142,13 +144,16 @@ export async function mediaRoutes(app, { db, config }) {
           .basename(file.filename)
           .replace(/[\r\n"\\]/g, "_")
           .slice(0, 180);
+        if (storage) await storage.upload(filename, target, mime, stat.size);
         await db.query(
           "INSERT INTO media(id,filename,original_name,mime,size) VALUES($1,$2,$3,$4,$5)",
           [id, filename, name, mime, stat.size],
         );
+        if (storage) await unlink(target).catch(() => {});
         reply.code(201);
         return { id, original_name: name, mime, size: stat.size };
       } catch (error) {
+        if (storage) await storage.remove(filename).catch(() => {});
         await handle?.close().catch(() => {});
         await unlink(target).catch(() => {});
         throw error;
@@ -186,6 +191,7 @@ export async function mediaRoutes(app, { db, config }) {
           `${media.mime === "application/pdf" ? "attachment" : "inline"}; filename="${media.original_name.replace(/[^\x20-\x7E]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(media.original_name).replace(/['()]/g, (c) => "%" + c.charCodeAt(0).toString(16))}`,
         )
         .header("X-Content-Type-Options", "nosniff");
+      if (storage) return storage.send(media.filename, request, reply);
       return reply.sendFile(media.filename, config.mediaDirectory, {
         cacheControl: false,
       });

@@ -31,3 +31,5 @@ Audit the API host and protect Stripe/coaching administrator accounts before sal
 - [Stripe webhook verification and event ordering](https://docs.stripe.com/webhooks)
 - [Stripe subscription status and invoice handling](https://docs.stripe.com/billing/subscriptions/webhooks)
 - [WhatsApp group membership controls](https://faq.whatsapp.com/841426356990637/)
+
+Weekly check-ins now use the same payment verification as private support. A free sample or a course-level coaching flag cannot send a persistent check-in to Josh. The coaching plan/purchase history and Customer Portal flow are available in the learning interface; actual provider accounts and a deployed API remain required.

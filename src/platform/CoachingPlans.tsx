@@ -1,0 +1,245 @@
+import { useEffect, useState } from "react";
+import { api } from "./api";
+import type { User } from "./types";
+import { displayDate } from "./types";
+import { onlineCoaching } from "../data";
+
+type CoachingOrder = {
+  id: string;
+  plan: "monthly" | "twelve-week";
+  amount: number;
+  currency: string;
+  status: string;
+  created_at: string;
+  recurring: boolean;
+};
+type CoachingState = {
+  checkout: "not-connected" | "test" | "live";
+  orders: CoachingOrder[];
+};
+export function CoachingPlans({
+  user,
+  demo,
+  history = false,
+}: {
+  user: User | null;
+  demo: boolean;
+  history?: boolean;
+}) {
+  const [state, setState] = useState<CoachingState | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [refresh, setRefresh] = useState(0);
+  useEffect(() => {
+    if (demo) return;
+    let alive = true;
+    void api<CoachingState>("/coaching")
+      .then((s) => {
+        if (alive) {
+          setState(s);
+          setError("");
+        }
+      })
+      .catch(() => {
+        if (alive)
+          setError(
+            "Coaching payments are unavailable right now. You can still enquire with Josh.",
+          );
+      });
+    return () => {
+      alive = false;
+    };
+  }, [demo, user?.id, refresh]);
+  async function openPayment(plan: "monthly" | "twelve-week" | "portal") {
+    setBusy(plan);
+    setError("");
+    try {
+      const result = await api<{ url: string }>(
+        plan === "portal" ? "/coaching/portal" : "/coaching/checkout",
+        "POST",
+        plan === "portal" ? {} : { plan },
+      );
+      const url = new URL(result.url);
+      if (
+        url.protocol !== "https:" ||
+        url.hostname !==
+          (plan === "portal" ? "billing.stripe.com" : "checkout.stripe.com") ||
+        url.username ||
+        url.password
+      )
+        throw new Error("The payment page could not be opened.");
+      location.assign(url.href);
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(null);
+    }
+  }
+  const connected = state && state.checkout !== "not-connected";
+  return (
+    <section
+      className="academy-form coaching-purchase"
+      aria-labelledby={
+        history ? "coaching-history-title" : "coaching-plans-title"
+      }
+    >
+      <h2 id={history ? "coaching-history-title" : "coaching-plans-title"}>
+        {history ? "YOUR ONLINE COACHING" : "CHOOSE YOUR COACHING PLAN"}
+      </h2>
+      <p>
+        Personal coaching is separate from courses. Weekly check-ins and private
+        WhatsApp support require a confirmed, current coaching payment.
+      </p>
+      {!history && (
+        <>
+          <p>{onlineCoaching.focus}</p>
+          <ul>
+            {onlineCoaching.includes.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {demo ? (
+        <p className="academy-notice">
+          Sample workspace · coaching purchases are unavailable here.
+        </p>
+      ) : (
+        <>
+          {new URLSearchParams(location.search).get("coaching") ===
+            "confirmation-pending" && (
+            <p role="status" className="academy-notice">
+              We’re waiting for payment confirmation. Returning from Checkout
+              does not unlock coaching. Refresh your purchase status once Stripe
+              confirms payment.
+            </p>
+          )}
+          {state?.checkout === "test" && (
+            <p className="academy-notice">
+              Stripe sandbox · test payments only. No real coaching service is
+              purchased.
+            </p>
+          )}
+          {!connected && (
+            <p className="academy-help">
+              Online payments are not connected. No payment has been taken.
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="academy-error">
+              {error}
+            </p>
+          )}
+          <div className="coaching-plan-grid">
+            {(
+              [
+                {
+                  id: "monthly",
+                  title: "Monthly coaching",
+                  price: "£200",
+                  term: "per month · renews monthly until cancelled",
+                },
+                {
+                  id: "twelve-week",
+                  title: "12-week coaching",
+                  price: "£500",
+                  term: "one payment · 84 days of coaching access",
+                },
+              ] as const
+            ).map((plan) => (
+              <article key={plan.id}>
+                <h3>{plan.title}</h3>
+                <p>
+                  <strong>{plan.price}</strong>
+                </p>
+                <p className="academy-help">{plan.term}</p>
+                {!user ? (
+                  <a href="/learn/login" className="academy-secondary">
+                    Sign in to choose
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    className="academy-button"
+                    disabled={!connected || !user.verified || busy !== null}
+                    onClick={() => void openPayment(plan.id)}
+                  >
+                    {busy === plan.id
+                      ? "Opening secure checkout…"
+                      : state?.checkout === "test"
+                        ? "Try test checkout"
+                        : "Continue to secure checkout"}
+                  </button>
+                )}
+              </article>
+            ))}
+          </div>
+          {user && !user.verified && (
+            <p className="academy-help">
+              Verify your email from your account before purchasing.
+            </p>
+          )}
+          <div className="academy-row">
+            <button
+              type="button"
+              className="academy-secondary"
+              disabled={busy !== null}
+              onClick={() => setRefresh((n) => n + 1)}
+            >
+              Refresh purchase status
+            </button>
+            {state?.orders.some((o) => o.recurring) && (
+              <button
+                type="button"
+                className="academy-secondary"
+                disabled={busy !== null || !user?.verified}
+                onClick={() => void openPayment("portal")}
+              >
+                {busy === "portal"
+                  ? "Opening billing…"
+                  : "Manage subscription & payments"}
+              </button>
+            )}
+          </div>
+          {history && (
+            <div className="academy-history">
+              <h3>COACHING PURCHASE HISTORY</h3>
+              {state?.orders.length ? (
+                state.orders.map((o) => (
+                  <article key={o.id}>
+                    <h4>
+                      {o.plan === "monthly"
+                        ? "Monthly coaching"
+                        : "12-week coaching"}
+                    </h4>
+                    <p>
+                      {new Intl.NumberFormat("en-GB", {
+                        style: "currency",
+                        currency: o.currency,
+                      }).format(o.amount / 100)}{" "}
+                      ·{" "}
+                      {o.status === "paid"
+                        ? "Payment confirmed · current access checked when used"
+                        : o.status}
+                    </p>
+                    <time>{displayDate(o.created_at)}</time>
+                    <p className="academy-help">Order {o.id}</p>
+                  </article>
+                ))
+              ) : (
+                <p>No coaching purchases yet.</p>
+              )}
+            </div>
+          )}
+        </>
+      )}
+      <a
+        href={onlineCoaching.enquiryUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Ask Josh about coaching on Instagram
+        <span className="sr-only"> (opens in a new tab)</span>
+      </a>
+    </section>
+  );
+}

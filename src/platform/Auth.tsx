@@ -4,6 +4,7 @@ import { displayDate } from "./types";
 import { BrandMark } from "../components/BrandMark";
 import { api } from "./api";
 import { PolicyLinks } from "../legal/PolicyLinks";
+import { CoachingPlans } from "./CoachingPlans";
 import { DeleteAccount } from "./ui/DeleteAccount";
 export function Auth({
   mode,
@@ -255,6 +256,7 @@ export function Account({
           )}
         </section>
       </div>
+      <CoachingPlans user={user} demo={demo} history />
       <section className="academy-form" aria-labelledby="private-support-title">
         <h2 id="private-support-title">PRIVATE COACHING SUPPORT</h2>
         <p>
