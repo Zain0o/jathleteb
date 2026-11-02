@@ -1,10 +1,8 @@
 import type { Course } from "./types";
 const artwork: Record<string, string> = {
-  beginner: "Chalk-dusted low parallettes on dark stone with lime rim lighting",
-  intermediate:
-    "Wooden gymnastic rings, a weighted belt and iron plate in a dark studio",
-  advanced:
-    "Tall parallettes on sculptural stone platforms with a lime light streak",
+  beginner: "Black parallettes on a blue outdoor training court",
+  intermediate: "Wooden gymnastic rings at an outdoor training park",
+  advanced: "The grip and steel joint of an outdoor pull-up bar",
 };
 export function CourseCover({
   course,
@@ -14,12 +12,12 @@ export function CourseCover({
   sizes: string;
 }) {
   const level =
-    /^\/images\/course-(beginner|intermediate|advanced)-1280\.webp$/.exec(
+    /^\/images\/course-(beginner|intermediate|advanced)-(?:court-)?1280\.webp$/.exec(
       course.image,
     )?.[1];
   return (
     <img
-      src={course.image}
+      src={level ? `/images/course-${level}-court-1280.webp` : course.image}
       alt={level ? artwork[level] : `${course.title} programme cover`}
       width={1280}
       height={853}
@@ -27,7 +25,7 @@ export function CourseCover({
       loading="lazy"
       srcSet={
         level
-          ? `/images/course-${level}-640.webp 640w, /images/course-${level}-1280.webp 1280w`
+          ? `/images/course-${level}-court-640.webp 640w, /images/course-${level}-court-1280.webp 1280w`
           : undefined
       }
       sizes={level ? sizes : undefined}

@@ -3,7 +3,7 @@ export async function seedCourses(db) {
     [
       "beginner",
       "Beginner foundations",
-      "course-beginner-1280.webp",
+      "course-beginner-court-1280.webp",
       [
         "Warm-up & preparation",
         "The push-up",
@@ -14,7 +14,7 @@ export async function seedCourses(db) {
     [
       "intermediate",
       "Build your strength",
-      "course-intermediate-1280.webp",
+      "course-intermediate-court-1280.webp",
       [
         "Review your foundations",
         "Pulling strength",
@@ -25,7 +25,7 @@ export async function seedCourses(db) {
     [
       "advanced",
       "Own your bodyweight",
-      "course-advanced-1280.webp",
+      "course-advanced-court-1280.webp",
       [
         "Assess your starting point",
         "Strength & skill practice",
@@ -35,7 +35,7 @@ export async function seedCourses(db) {
     ],
   ]) {
     await db.query(
-      "INSERT INTO courses(id,title,level,description,image,published,sample,coaching) VALUES($1,$2,$3,$4,$5,true,true,true) ON CONFLICT(id) DO UPDATE SET image=EXCLUDED.image WHERE courses.sample AND courses.image IN ('/images/training-parallettes.webp','/images/training-bars.webp','/images/athlete.webp')",
+      "INSERT INTO courses(id,title,level,description,image,published,sample,coaching) VALUES($1,$2,$3,$4,$5,true,true,true) ON CONFLICT(id) DO UPDATE SET image=EXCLUDED.image WHERE courses.sample AND courses.image IN ('/images/training-parallettes.webp','/images/training-bars.webp','/images/athlete.webp','/images/course-beginner-1280.webp','/images/course-intermediate-1280.webp','/images/course-advanced-1280.webp')",
       [
         level,
         title,
