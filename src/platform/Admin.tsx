@@ -205,6 +205,15 @@ export function Admin() {
                           Training bars
                         </option>
                         <option value="/images/athlete.webp">Handstand</option>
+                        <option value="/images/course-beginner-court-1280.webp">
+                          Court · parallettes
+                        </option>
+                        <option value="/images/course-intermediate-court-1280.webp">
+                          Court · rings
+                        </option>
+                        <option value="/images/course-advanced-court-1280.webp">
+                          Court · pull-up bar
+                        </option>
                       </select>
                     </label>
                     <label>

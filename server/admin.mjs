@@ -9,6 +9,9 @@ const courseSchema = z.object({
     "/images/training-parallettes.webp",
     "/images/training-bars.webp",
     "/images/athlete.webp",
+    "/images/course-beginner-court-1280.webp",
+    "/images/course-intermediate-court-1280.webp",
+    "/images/course-advanced-court-1280.webp",
   ]),
   sample: z.boolean(),
   coaching: z.boolean(),
@@ -86,20 +89,34 @@ export async function adminRoutes(app, { db }) {
     async (request) => {
       const b = courseSchema.parse(request.body);
       validatePublish(b);
-      await db.query(
-        "UPDATE courses SET title=$1,level=$2,description=$3,image=$4,sample=$5,coaching=$6,published=$7,price_id=$8 WHERE id=$9",
-        [
-          b.title,
-          b.level,
-          b.description,
-          b.image,
-          b.sample,
-          b.coaching,
-          b.published,
-          b.price_id,
-          request.params.id,
-        ],
-      );
+      await db.transaction(async (tx) => {
+        const previous = (
+          await tx.query("SELECT sample FROM courses WHERE id=$1 FOR UPDATE", [
+            request.params.id,
+          ])
+        ).rows[0];
+        if (!previous) fail(404, "Course not found.");
+        await tx.query(
+          "UPDATE courses SET title=$1,level=$2,description=$3,image=$4,sample=$5,coaching=$6,published=$7,price_id=$8 WHERE id=$9",
+          [
+            b.title,
+            b.level,
+            b.description,
+            b.image,
+            b.sample,
+            b.coaching,
+            b.published,
+            b.price_id,
+            request.params.id,
+          ],
+        );
+        if (!b.sample) {
+          await tx.query(
+            "UPDATE enrolments SET active=false WHERE course_id=$1 AND source='sample'",
+            [request.params.id],
+          );
+        }
+      });
       return { ok: true };
     },
   );
@@ -188,7 +205,7 @@ export async function adminRoutes(app, { db }) {
         .parse(request.body);
       // Coaches can suspend/resume existing enrolments; payment records remain immutable.
       const updated = await db.query(
-        "UPDATE enrolments SET active=$1 WHERE user_id=$2 AND course_id=$3 RETURNING course_id",
+        "UPDATE enrolments e SET active=$1 FROM courses c WHERE e.course_id=c.id AND e.user_id=$2 AND e.course_id=$3 AND (NOT $1 OR c.sample OR e.source='stripe') RETURNING e.course_id",
         [active, userId, courseId],
       );
       if (!updated.rows[0])

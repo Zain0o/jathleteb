@@ -16,7 +16,7 @@ export async function learningRoutes(app, { db }) {
     if (!request.user) fail(401, "Please sign in to open your course.");
     const row = (
       await db.query(
-        "SELECT e.course_id FROM enrolments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=$1 AND e.course_id=$2 AND e.active AND c.published",
+        "SELECT e.course_id FROM enrolments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=$1 AND e.course_id=$2 AND e.active AND c.published AND (c.sample OR e.source='stripe')",
         [request.user.id, id],
       )
     ).rows[0];
@@ -26,7 +26,7 @@ export async function learningRoutes(app, { db }) {
   app.get("/api/courses", async (request) => {
     const rows = (
       await db.query(
-        "SELECT c.id,c.title,c.level,c.description,c.image,c.sample,c.coaching,(SELECT count(*)::int FROM lessons l WHERE l.course_id=c.id) AS lesson_count,EXISTS(SELECT 1 FROM enrolments e WHERE e.course_id=c.id AND e.user_id=$1 AND e.active) AS enrolled FROM courses c WHERE published ORDER BY CASE level WHEN 'beginner' THEN 0 WHEN 'intermediate' THEN 1 ELSE 2 END",
+        "SELECT c.id,c.title,c.level,c.description,c.image,c.sample,c.coaching,(SELECT count(*)::int FROM lessons l WHERE l.course_id=c.id) AS lesson_count,EXISTS(SELECT 1 FROM enrolments e WHERE e.course_id=c.id AND e.user_id=$1 AND e.active AND (c.sample OR e.source='stripe')) AS enrolled FROM courses c WHERE published ORDER BY CASE level WHEN 'beginner' THEN 0 WHEN 'intermediate' THEN 1 ELSE 2 END",
         [request.user?.id ?? null],
       )
     ).rows;
@@ -36,18 +36,20 @@ export async function learningRoutes(app, { db }) {
     "/api/courses/:id/enrol",
     { preHandler: app.requireUser },
     async (request) => {
-      const course = (
-        await db.query(
-          "SELECT * FROM courses WHERE id=$1 AND published AND sample",
-          [request.params.id],
-        )
-      ).rows[0];
-      if (!course)
-        fail(403, "Only sample courses can be joined without payment.");
-      await db.query(
-        "INSERT INTO enrolments(user_id,course_id,source) VALUES($1,$2,'sample') ON CONFLICT(user_id,course_id) DO UPDATE SET active=true",
-        [request.user.id, course.id],
-      );
+      await db.transaction(async (tx) => {
+        const course = (
+          await tx.query(
+            "SELECT * FROM courses WHERE id=$1 AND published AND sample FOR UPDATE",
+            [request.params.id],
+          )
+        ).rows[0];
+        if (!course)
+          fail(403, "Only sample courses can be joined without payment.");
+        await tx.query(
+          "INSERT INTO enrolments(user_id,course_id,source) VALUES($1,$2,'sample') ON CONFLICT(user_id,course_id) DO UPDATE SET active=true,source=CASE WHEN enrolments.source='stripe' AND enrolments.active THEN 'stripe' ELSE 'sample' END,session_id=CASE WHEN enrolments.source='stripe' AND enrolments.active THEN enrolments.session_id ELSE NULL END",
+          [request.user.id, course.id],
+        );
+      });
       return { ok: true };
     },
   );
@@ -174,7 +176,7 @@ export async function learningRoutes(app, { db }) {
       const id = request.user.id;
       const [courses, workouts, skills, checkins, orders] = await Promise.all([
         db.query(
-          "SELECT c.id,c.title,c.image,c.level,c.sample,COALESCE((SELECT json_agg(json_build_object('id',l.id,'title',l.title) ORDER BY l.position) FROM lessons l WHERE l.course_id=c.id),'[]') AS outline,(SELECT count(*)::int FROM lessons l WHERE l.course_id=c.id) AS total,(SELECT count(*)::int FROM lesson_progress p JOIN lessons l ON l.id=p.lesson_id WHERE l.course_id=c.id AND p.user_id=$1) AS completed FROM enrolments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=$1 AND e.active AND c.published ORDER BY e.created_at",
+          "SELECT c.id,c.title,c.image,c.level,c.sample,COALESCE((SELECT json_agg(json_build_object('id',l.id,'title',l.title) ORDER BY l.position) FROM lessons l WHERE l.course_id=c.id),'[]') AS outline,(SELECT count(*)::int FROM lessons l WHERE l.course_id=c.id) AS total,(SELECT count(*)::int FROM lesson_progress p JOIN lessons l ON l.id=p.lesson_id WHERE l.course_id=c.id AND p.user_id=$1) AS completed FROM enrolments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=$1 AND e.active AND c.published AND (c.sample OR e.source='stripe') ORDER BY e.created_at",
           [id],
         ),
         db.query(

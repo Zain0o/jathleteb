@@ -136,3 +136,108 @@ test("an old-password login paused across reset cannot issue a new session", asy
   });
   assert.equal(replay.statusCode, 400);
 });
+
+test("sample-to-paid conversion revokes free access, preserves paid access and cannot resume a sample entitlement", async (t) => {
+  const { seedCourses } = await import("./seed.mjs");
+  const { db, client } = await fixture(t);
+  await seedCourses(db);
+  const student = await client(),
+    paid = await client(),
+    coach = await client("coach");
+  assert.equal(
+    (await student.request("/api/courses/beginner/enrol", "POST", {}))
+      .statusCode,
+    200,
+  );
+  await db.query(
+    "INSERT INTO enrolments(user_id,course_id,source) VALUES($1,'beginner','stripe')",
+    [paid.id],
+  );
+  const course = {
+    title: "Beginner paid course",
+    level: "beginner",
+    description: "Full beginner programme description.",
+    image: "/images/course-beginner-court-1280.webp",
+    sample: false,
+    coaching: false,
+    published: true,
+    price_id: "price_PaidBeginner",
+  };
+  const converted = await coach.request(
+    "/api/admin/courses/beginner",
+    "PUT",
+    course,
+  );
+  assert.equal(converted.statusCode, 200, converted.body);
+  assert.equal(
+    (await student.request("/api/courses/beginner")).statusCode,
+    403,
+  );
+  assert.equal((await paid.request("/api/courses/beginner")).statusCode, 200);
+  assert.equal(
+    (await student.request("/api/courses/beginner/enrol", "POST", {}))
+      .statusCode,
+    403,
+  );
+  assert.equal(
+    (await student.request("/api/courses"))
+      .json()
+      .courses.find((c) => c.id === "beginner").enrolled,
+    false,
+  );
+  assert.equal(
+    (await student.request("/api/dashboard")).json().courses.length,
+    0,
+  );
+  assert.equal(
+    (
+      await coach.request("/api/admin/enrolments", "PATCH", {
+        userId: student.id,
+        courseId: "beginner",
+        active: true,
+      })
+    ).statusCode,
+    404,
+  );
+  // Even a legacy active sample row cannot bypass the paid-course guard.
+  await db.query("UPDATE enrolments SET active=true WHERE user_id=$1", [
+    student.id,
+  ]);
+  assert.equal(
+    (await student.request("/api/courses/beginner")).statusCode,
+    403,
+  );
+  const media = randomUUID();
+  await db.query(
+    "INSERT INTO media(id,filename,original_name,mime,size) VALUES($1,$1,'guide.pdf','application/pdf',12)",
+    [media],
+  );
+  await db.query(
+    "UPDATE lessons SET resource_id=$1 WHERE course_id='beginner'",
+    [media],
+  );
+  assert.equal((await student.request(`/api/media/${media}`)).statusCode, 403);
+  assert.equal(
+    (await student.request(`/api/media/${media}`, "HEAD")).statusCode,
+    403,
+  );
+  // A refunded payment cannot become paid access again by joining a free version.
+  await coach.request("/api/admin/courses/beginner", "PUT", {
+    ...course,
+    sample: true,
+  });
+  await db.query("UPDATE enrolments SET active=false WHERE user_id=$1", [
+    paid.id,
+  ]);
+  await paid.request("/api/courses/beginner/enrol", "POST", {});
+  assert.equal(
+    (
+      await db.query("SELECT source FROM enrolments WHERE user_id=$1", [
+        paid.id,
+      ])
+    ).rows[0].source,
+    "sample",
+  );
+  await coach.request("/api/admin/courses/beginner", "PUT", course);
+  assert.equal((await paid.request("/api/courses/beginner")).statusCode, 403);
+});

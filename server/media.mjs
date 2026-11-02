@@ -15,7 +15,7 @@ export async function mediaRoutes(app, { db, config }) {
     if (request.user.role !== "coach") {
       const access = (
         await db.query(
-          "SELECT 1 FROM lessons l JOIN courses c ON c.id=l.course_id JOIN enrolments e ON e.course_id=c.id WHERE (l.video_id=$1 OR l.resource_id=$1) AND e.user_id=$2 AND e.active AND c.published LIMIT 1",
+          "SELECT 1 FROM lessons l JOIN courses c ON c.id=l.course_id JOIN enrolments e ON e.course_id=c.id WHERE (l.video_id=$1 OR l.resource_id=$1) AND e.user_id=$2 AND e.active AND c.published AND (c.sample OR e.source='stripe') LIMIT 1",
           [media.id, request.user.id],
         )
       ).rows[0];
