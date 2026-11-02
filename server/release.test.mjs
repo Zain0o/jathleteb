@@ -10,7 +10,12 @@ import { passwordHash, token, digest } from "./security.mjs";
 
 async function fixture(t, overrides = {}) {
   const directory = await mkdtemp(path.join(os.tmpdir(), "jathleteb-release-"));
-  const db = await openDatabase({ directory: "memory://" });
+  const schema = "qa_" + randomUUID().replaceAll("-", "");
+  const db = await openDatabase({
+    directory: "memory://",
+    url: process.env.RELEASE_TEST_DATABASE_URL,
+    schema,
+  });
   const config = {
     origin: "http://127.0.0.1:5173",
     production: false,
@@ -26,6 +31,8 @@ async function fixture(t, overrides = {}) {
   });
   t.after(async () => {
     await app.close();
+    if (process.env.RELEASE_TEST_DATABASE_URL)
+      await db.query(`DROP SCHEMA "${schema}" CASCADE`);
     await db.close();
     await rm(directory, { recursive: true, force: true });
   });

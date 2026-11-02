@@ -46,10 +46,16 @@ const config = {
   coachingMonthlyPriceId: process.env.COACHING_MONTHLY_PRICE_ID,
   coachingTwelveWeekPriceId: process.env.COACHING_TWELVE_WEEK_PRICE_ID,
   coachingWhatsappUrl: process.env.COACHING_WHATSAPP_URL,
+  supabaseUrl: process.env.SUPABASE_URL,
+  supabaseServiceKey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+  supabaseBucket: process.env.SUPABASE_MEDIA_BUCKET,
   mailKey: process.env.RESEND_API_KEY,
   mailFrom: process.env.MAIL_FROM,
 };
-const db = await openDatabase({ url: process.env.DATABASE_URL });
+const db = await openDatabase({
+  url: process.env.DATABASE_URL,
+  schema: process.env.DATABASE_SCHEMA,
+});
 await db.query("DELETE FROM sessions WHERE expires_at<now()");
 await db.query("DELETE FROM account_tokens WHERE expires_at<now()");
 if (!production || process.env.SEED_SAMPLE_COURSES === "1")

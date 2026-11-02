@@ -116,7 +116,16 @@ export async function authRoutes(app, { db, config, sendMail }) {
       }
       const devLink = await accountLink(user, "verify");
       return {
-        ...(await session(reply, user)),
+        ...(await db.transaction(async (tx) => {
+          const current = (
+            await tx.query("SELECT * FROM users WHERE id=$1 FOR UPDATE", [
+              user.id,
+            ])
+          ).rows[0];
+          if (!current || current.password_hash !== hash)
+            fail(401, "Please sign in again to continue.");
+          return session(reply, current, tx);
+        })),
         message: config.devMail
           ? "Local preview: use the verification link below."
           : "Check your email to verify your account.",

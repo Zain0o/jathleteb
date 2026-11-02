@@ -83,7 +83,7 @@ for (const name of output) {
   if (/\.(js|html)$/.test(name)) {
     const text = await fs.readFile(name, "utf8");
     assert.ok(
-      !/\b(?:gh[pousr]_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|sk_(?:live|test)_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,})\b|-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/.test(
+      !/\b(?:gh[pousr]_[A-Za-z0-9_]{30,}|sb_secret_[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|sk_(?:live|test)_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,})\b|-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/.test(
         text,
       ),
       `Credential-like data in ${name}`,
@@ -98,8 +98,13 @@ for (const name of output) {
       `Private WhatsApp destination in public artifact: ${name}`,
     );
     assert.ok(
-      !text.includes("COACHING_WHATSAPP_URL"),
-      `Server-only coaching configuration in public artifact: ${name}`,
+      ![
+        "COACHING_WHATSAPP_URL",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "DATABASE_URL",
+        "RESEND_API_KEY",
+      ].some((key) => text.includes(key)),
+      `Server-only configuration in public artifact: ${name}`,
     );
   }
   if (/^dist\/images\//.test(name)) {
