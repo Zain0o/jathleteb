@@ -359,6 +359,74 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
     assert.ok(!response.body.includes(destination));
   }
   await t.test(
+    "existing recurring subscriptions cannot be purchased twice, including unpaid or revoked ones",
+    async () => {
+      const { who, object, order } = await paidClient("monthly");
+      const sub = subscriptions.get(object.subscription),
+        before = sequence;
+      for (const status of [
+        "active",
+        "past_due",
+        "unpaid",
+        "paused",
+        "trialing",
+        "incomplete",
+      ]) {
+        sub.status = status;
+        const response = await who.request("/api/coaching/checkout", "POST", {
+          plan: "monthly",
+        });
+        assert.equal(response.statusCode, 409, response.body);
+        assert.equal(sequence, before);
+      }
+      sub.status = "active";
+      sub.cancel_at_period_end = true;
+      await db.query(
+        "UPDATE coaching_orders SET status='refunded' WHERE id=$1",
+        [order.id],
+      );
+      assert.equal(
+        (
+          await who.request("/api/coaching/checkout", "POST", {
+            plan: "monthly",
+          })
+        ).statusCode,
+        409,
+      );
+      sub.status = "canceled";
+      assert.equal(
+        (
+          await who.request("/api/coaching/checkout", "POST", {
+            plan: "monthly",
+          })
+        ).statusCode,
+        200,
+      );
+      assert.equal(sequence, before + 1);
+      const other = await client();
+      assert.equal(
+        (
+          await other.request("/api/coaching/checkout", "POST", {
+            plan: "monthly",
+          })
+        ).statusCode,
+        200,
+      );
+      const uncertain = await paidClient("monthly");
+      subscriptions.delete(uncertain.object.subscription);
+      const count = sequence;
+      assert.equal(
+        (
+          await uncertain.who.request("/api/coaching/checkout", "POST", {
+            plan: "monthly",
+          })
+        ).statusCode,
+        503,
+      );
+      assert.equal(sequence, count);
+    },
+  );
+  await t.test(
     "check-ins require current separate coaching payment, not sample enrolment",
     async () => {
       const sample = await client();

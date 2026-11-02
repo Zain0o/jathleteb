@@ -397,6 +397,43 @@ export async function coachingRoutes(app, { db, config, stripe }) {
         const price = await stripe.prices.retrieve(plan.price);
         if (!matchingPrice(price, plan, config))
           fail(503, "This coaching plan is not configured correctly.");
+        if (key === "monthly") {
+          // A refund/revocation does not itself stop recurring billing. Check
+          // every known subscription, including revoked/refunded orders.
+          const previous = (
+            await tx.query(
+              "SELECT subscription_id,customer_id FROM coaching_orders WHERE user_id=$1 AND plan='monthly' AND (subscription_id IS NOT NULL OR status='paid')",
+              [request.user.id],
+            )
+          ).rows;
+          for (const order of previous) {
+            if (!order.subscription_id)
+              fail(
+                409,
+                "Your previous subscription needs reconciliation. Please contact support.",
+              );
+            const subscription = await stripe.subscriptions.retrieve(
+              order.subscription_id,
+            );
+            if (
+              !subscription ||
+              subscription.id !== order.subscription_id ||
+              reference(subscription.customer) !== order.customer_id ||
+              subscription.livemode !== liveMode(config)
+            )
+              fail(
+                503,
+                "Your existing subscription could not be verified. No new subscription was created.",
+              );
+            if (
+              !["canceled", "incomplete_expired"].includes(subscription.status)
+            )
+              fail(
+                409,
+                "You already have a coaching subscription. Manage it from your account instead of purchasing again.",
+              );
+          }
+        }
         const pending = (
           await tx.query(
             "SELECT * FROM coaching_orders WHERE user_id=$1 AND plan=$2 AND status='pending'",
