@@ -1,0 +1,44 @@
+# Laptop checks and pull requests
+
+Dagger CLI **v1.0.0-beta.23** is installed locally. This follows the current [Dagger getting-started guide](https://docs.dagger.io/getting-started/); the beta uses `dagger.toml` and a small native Dang module. The Node 24 container is pinned by digest. The module does not need a generated SDK or third-party Dagger modules.
+
+Start Docker Desktop, then run:
+
+```sh
+npm run check:dagger
+# Discover checks without running them:
+npm run check:dagger -- --list
+```
+
+For another laptop, review the [official installer](https://docs.dagger.io/getting-started/install/) and install the same version:
+
+```sh
+curl -fsSL https://dl.dagger.io/dagger/install.sh -o /tmp/dagger-install.sh
+DAGGER_VERSION=1.0.0-beta.23 BIN_DIR=/opt/homebrew/bin sh /tmp/dagger-install.sh
+```
+
+The wrapper verifies the CLI version and Docker, rejects remote Docker endpoints, forces the local Docker engine, removes inherited Cloud/remote-engine and external telemetry variables, and requires Dagger to report **not emitting / no credential** before and after checking. It stops if another Dagger installation is logged into Cloud. It never logs you into or out of global accounts. Do not enable `dagger cloud checks on` or use a Cloud engine. No Dagger Cloud account is needed. Image downloads and npm registry access still require internet; execution and caching stay in local Docker. Existing Docker containers and older Dagger engines are preserved.
+
+| Check    | Coverage                                                                   |
+| -------- | -------------------------------------------------------------------------- |
+| content  | Original product links, assets and visible copy                            |
+| types    | TypeScript compiler                                                        |
+| platform | Account, progress, payment, protected media and coaching tests             |
+| build    | Production build, prerendering, headers and artifact security verification |
+| audit    | Current npm advisories; high/critical findings fail                        |
+
+Unchanged work can use Dagger's local cache. The wrapper regenerates an ignored audit nonce on every invocation so registry advisories are refreshed even when the lockfile is unchanged. Always use the wrapper rather than raw `dagger check` for release verification. The app source is explicitly allowlisted; secrets, local account data, dependencies, deployment metadata and the accumulated archive are excluded. Tests create disposable sample data inside their container.
+
+## Commit, push and verify
+
+Work on a task branch and run local checks before committing. Push and open a PR against the appropriate base (`feature-course-branch` for the current platform work), then:
+
+```sh
+npm run pr:verify
+```
+
+This requires an authenticated GitHub CLI (`gh`) with access to this private repository and permission to publish commit statuses. It rejects dirty, unpushed or changed commits. It posts `dagger/local` as pending, runs all checks, then posts success or failure on the exact PR commit. It subsequently waits for GitHub checks and explicitly requires the existing `build` job to pass. If remote CI fails, the local status remains an accurate local result and the command fails overall. There is no merge or deployment action in this helper.
+
+`dagger/local` is a contributor's laptop attestation, visible in GitHub's PR checks. Existing Website checks continue independently in GitHub Actions; Dagger does not run there. Repository branch protection is not changed. Never treat this status as an independent reviewer approval or a tamper-proof service assertion. GitHub's contribution graph applies its own attribution and default-branch rules; pushing a feature branch alone does not guarantee a contribution square.
+
+Run `npm run test:workflow` to check the automation's failure and status-reporting safeguards without contacting GitHub or Docker.

@@ -1,0 +1,9 @@
+# Local checks only. Do not enable Dagger Cloud checks or engines.
+defaults_from_dotenv = false
+ignore = [
+  "accumulated", "node_modules", "dist", ".git", ".vercel", ".env*",
+  ".platform-data", "research/raw", "design", ".DS_Store", "**/*.tsbuildinfo",
+]
+
+[modules.checks]
+source = "./.dagger/modules/checks"

@@ -19,5 +19,6 @@ jobs:
       - run: npm ci
       - run: npm run verify:content
       - run: npm run test:platform
+      - run: npm run test:workflow
       - run: npm run build
       - run: npm audit --audit-level=high
