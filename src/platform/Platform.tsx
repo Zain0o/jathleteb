@@ -221,54 +221,49 @@ export function Platform() {
     });
   }
   async function complete(lesson: Lesson, completed = !lesson.completed) {
-    return run(
-      async () => {
-        if (demo) {
-          const updated = completed
-            ? [...new Set([...demoComplete, lesson.id])]
-            : demoComplete.filter((id) => id !== lesson.id);
-          setDemoComplete(updated);
-          setDemoData((d) => ({
-            ...d,
-            courses: d.courses.map((c) => ({
-              ...c,
-              completed: updated.filter((id) => id.startsWith(`${c.id}-`))
-                .length,
-            })),
-          }));
-        } else {
-          let staleProgress = false;
-          try {
-            await api(`/lessons/${lesson.id}/progress`, "PUT", {
-              completed,
-              progressRevision: courseData?.progressRevision ?? 0,
-            });
-          } catch (cause) {
-            if (!(cause instanceof ApiError) || cause.status !== 412)
-              throw cause;
-            staleProgress = true;
-          }
-          const updated = await api<{
-            course: Course;
-            lessons: Lesson[];
-            progressRevision: number;
-          }>(`/courses/${courseId}`);
-          setCourseData((current) =>
-            current &&
-            current.course.id === courseId &&
-            updated.progressRevision >= current.progressRevision
-              ? updated
-              : current,
-          );
-          await refresh();
-          if (staleProgress)
-            throw new Error(
-              "Your progress was reset in another session. This programme has refreshed. You can start again when you’re ready.",
-            );
+    return run(async () => {
+      if (demo) {
+        const updated = completed
+          ? [...new Set([...demoComplete, lesson.id])]
+          : demoComplete.filter((id) => id !== lesson.id);
+        setDemoComplete(updated);
+        setDemoData((d) => ({
+          ...d,
+          courses: d.courses.map((c) => ({
+            ...c,
+            completed: updated.filter((id) => id.startsWith(`${c.id}-`)).length,
+          })),
+        }));
+      } else {
+        let staleProgress = false;
+        try {
+          await api(`/lessons/${lesson.id}/progress`, "PUT", {
+            completed,
+            progressRevision: courseData?.progressRevision ?? 0,
+          });
+        } catch (cause) {
+          if (!(cause instanceof ApiError) || cause.status !== 412) throw cause;
+          staleProgress = true;
         }
-      },
-      completed ? "Lesson completed. Keep going." : "Lesson marked incomplete.",
-    );
+        const updated = await api<{
+          course: Course;
+          lessons: Lesson[];
+          progressRevision: number;
+        }>(`/courses/${courseId}`);
+        setCourseData((current) =>
+          current &&
+          current.course.id === courseId &&
+          updated.progressRevision >= current.progressRevision
+            ? updated
+            : current,
+        );
+        await refresh();
+        if (staleProgress)
+          throw new Error(
+            "Your progress was reset in another session. This programme has refreshed. You can start again when you’re ready.",
+          );
+      }
+    });
   }
   async function resetProgress(scope: "all" | "course") {
     const resetCourse = scope === "course" ? courseId : undefined;
