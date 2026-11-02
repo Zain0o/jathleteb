@@ -2,89 +2,84 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { fail } from "./security.mjs";
 import { applyCoachingEvent } from "./coaching.mjs";
+import { lockAccount, finishCheckout } from "./account.mjs";
 
 export async function paymentRoutes(app, { db, config, stripe }) {
   app.post(
     "/api/checkout",
     { preHandler: app.requireUser },
     async (request) => {
-      if (!stripe || !config.stripeWebhookSecret)
-        fail(
-          503,
-          "Stripe test payments are not connected yet. No payment has been taken.",
-        );
-      if (!request.user.verified)
-        fail(403, "Verify your email before purchasing.");
-      const { courseId } = z
-        .object({ courseId: z.string().max(100) })
-        .parse(request.body);
-      const course = (
-        await db.query(
-          "SELECT * FROM courses WHERE id=$1 AND published AND NOT sample",
-          [courseId],
+      const attempt = await db.transaction(async (tx) => {
+        await lockAccount(tx, request);
+        if (!stripe || !config.stripeWebhookSecret)
+          fail(
+            503,
+            "Stripe test payments are not connected yet. No payment has been taken.",
+          );
+        if (!request.user.verified)
+          fail(403, "Verify your email before purchasing.");
+        const { courseId } = z
+          .object({ courseId: z.string().max(100) })
+          .parse(request.body);
+        const course = (
+          await tx.query(
+            "SELECT * FROM courses WHERE id=$1 AND published AND NOT sample",
+            [courseId],
+          )
+        ).rows[0];
+        if (!course?.price_id)
+          fail(409, "This programme is not available for purchase yet.");
+        if (
+          (
+            await tx.query(
+              "SELECT 1 FROM enrolments WHERE user_id=$1 AND course_id=$2 AND active",
+              [request.user.id, courseId],
+            )
+          ).rows[0]
         )
-      ).rows[0];
-      if (!course?.price_id)
-        fail(409, "This programme is not available for purchase yet.");
-      if (
-        (
-          await db.query(
-            "SELECT 1 FROM enrolments WHERE user_id=$1 AND course_id=$2 AND active",
+          fail(409, "You already have access to this programme.");
+        const pending = (
+          await tx.query(
+            "SELECT * FROM orders WHERE user_id=$1 AND course_id=$2 AND status='pending'",
             [request.user.id, courseId],
           )
-        ).rows[0]
-      )
-        fail(409, "You already have access to this programme.");
-      const pending = (
-        await db.query(
-          "SELECT session_id FROM orders WHERE user_id=$1 AND course_id=$2 AND status='pending'",
-          [request.user.id, courseId],
-        )
-      ).rows[0];
-      if (pending?.session_id) {
-        const previous = await stripe.checkout.sessions.retrieve(
-          pending.session_id,
-        );
-        if (previous.status === "open" && previous.url)
-          return { url: previous.url };
-        if (previous.status === "expired")
-          await db.query(
-            "UPDATE orders SET status='failed' WHERE session_id=$1 AND status='pending'",
-            [pending.session_id],
+        ).rows[0];
+        if (pending?.session_id) {
+          const previous = await stripe.checkout.sessions.retrieve(
+            pending.session_id,
           );
-        else
-          fail(
-            409,
-            "Your payment is still being confirmed. Please check your account shortly.",
-          );
-      }
-      const id = randomUUID();
-      await db.query(
-        "INSERT INTO orders(id,user_id,course_id,status) VALUES($1,$2,$3,'pending')",
-        [id, request.user.id, courseId],
-      );
-      try {
-        const session = await stripe.checkout.sessions.create(
-          {
-            mode: "payment",
-            customer_email: request.user.email,
-            line_items: [{ price: course.price_id, quantity: 1 }],
-            client_reference_id: id,
-            metadata: { orderId: id },
-            success_url: `${config.origin}/learn/account?checkout=success`,
-            cancel_url: `${config.origin}/learn/courses?checkout=cancelled`,
-          },
-          { idempotencyKey: id },
+          if (previous.status === "open" && previous.url)
+            return { url: previous.url };
+          if (previous.status === "expired")
+            await tx.query(
+              "UPDATE orders SET status='failed' WHERE id=$1 AND status='pending'",
+              [pending.id],
+            );
+          else
+            fail(
+              409,
+              "Your payment is still being confirmed. Please check your account shortly.",
+            );
+        } else if (pending) return { id: pending.id };
+        const id = randomUUID();
+        const params = {
+          mode: "payment",
+          customer_email: request.user.email,
+          line_items: [{ price: course.price_id, quantity: 1 }],
+          client_reference_id: id,
+          metadata: { orderId: id },
+          success_url: `${config.origin}/learn/account?checkout=success`,
+          cancel_url: `${config.origin}/learn/courses?checkout=cancelled`,
+        };
+        await tx.query(
+          "INSERT INTO orders(id,user_id,course_id,status,checkout_params) VALUES($1,$2,$3,'pending',$4)",
+          [id, request.user.id, courseId, params],
         );
-        await db.query("UPDATE orders SET session_id=$1 WHERE id=$2", [
-          session.id,
-          id,
-        ]);
-        return { url: session.url };
-      } catch (error) {
-        await db.query("UPDATE orders SET status='failed' WHERE id=$1", [id]);
-        throw error;
-      }
+        return { id };
+      });
+      return attempt.url
+        ? { url: attempt.url }
+        : finishCheckout(db, stripe, request, "orders", attempt.id);
     },
   );
   app.post(
@@ -110,6 +105,29 @@ export async function paymentRoutes(app, { db, config, stripe }) {
         );
         if (!inserted.rows[0]) return;
         const object = event.data.object;
+        const intent =
+          typeof object.payment_intent === "string"
+            ? object.payment_intent
+            : object.payment_intent?.id;
+        const owners = (
+          await tx.query(
+            `SELECT user_id FROM orders WHERE (id=$1 AND session_id=$2) OR payment_intent=$3
+          UNION SELECT user_id FROM coaching_orders WHERE (id=$4 AND session_id=$2) OR payment_intent=$3 OR subscription_id=$2`,
+            [
+              object.metadata?.orderId ?? "",
+              object.id,
+              intent ?? null,
+              object.metadata?.coachingOrderId ?? "",
+            ],
+          )
+        ).rows
+          .map((row) => row.user_id)
+          .filter(Boolean);
+        if (owners.length)
+          await tx.query(
+            "SELECT id FROM users WHERE id=ANY($1::text[]) ORDER BY id FOR UPDATE",
+            [owners],
+          );
         if (await applyCoachingEvent(tx, event, config)) return;
         if (
           [
@@ -159,7 +177,7 @@ export async function paymentRoutes(app, { db, config, stripe }) {
               paymentState.status,
             ],
           );
-          if (revoked) return;
+          if (revoked || !order.user_id) return;
           await tx.query(
             "INSERT INTO enrolments(user_id,course_id,source,session_id) VALUES($1,$2,'stripe',$3) ON CONFLICT(user_id,course_id) DO UPDATE SET active=true,source='stripe',session_id=EXCLUDED.session_id",
             [order.user_id, order.course_id, object.id],

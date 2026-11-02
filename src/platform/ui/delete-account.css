@@ -1,0 +1,80 @@
+.account-deletion {
+  margin-top: 32px;
+  padding: clamp(20px, 4vw, 30px);
+  border: 1px solid #6d4540;
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+.account-deletion > p,
+.delete-account-body p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.8;
+}
+.account-delete-button {
+  min-height: 46px;
+  padding: 12px 20px;
+  border: 1px solid #ca8f85;
+  background: #482924;
+  color: #ffe5df;
+  font: inherit;
+  font-size: 13px;
+}
+.account-delete-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.delete-account-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+}
+.delete-account-form {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+.delete-account-body {
+  padding: 0 24px 16px;
+  overflow-y: auto;
+  display: grid;
+  gap: 16px;
+}
+.delete-account-body label {
+  display: grid;
+  gap: 9px;
+  font-size: 13px;
+}
+.delete-account-body input {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid var(--line);
+  background: #10140f;
+  color: var(--paper);
+  padding: 12px;
+  font: inherit;
+  font-size: 16px;
+}
+.delete-account-body a {
+  color: var(--lime);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.delete-account-actions {
+  padding: 8px 24px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+@media (max-width: 480px) {
+  .delete-account-actions {
+    flex-direction: column;
+  }
+  .delete-account-actions button {
+    width: 100%;
+  }
+}

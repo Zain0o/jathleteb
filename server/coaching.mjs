@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { fail } from "./security.mjs";
+import { lockAccount, finishCheckout } from "./account.mjs";
 
 const reference = (value) => (typeof value === "string" ? value : value?.id);
 const liveMode = (config) => /^(sk|rk)_live_/.test(config.stripeKey ?? "");
@@ -140,7 +141,7 @@ export async function applyCoachingEvent(tx, event, config) {
         paymentState,
         intent ?? null,
         reference(object.subscription) ?? null,
-        reference(object.customer),
+        order.user_id ? reference(object.customer) : null,
         order.id,
       ],
     );
@@ -341,71 +342,61 @@ export async function coachingRoutes(app, { db, config, stripe }) {
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
     },
     async (request) => {
-      ready();
-      if (!request.user.verified)
-        fail(403, "Verify your email before purchasing.");
-      const { plan: key } = z
-        .object({ plan: z.enum(["monthly", "twelve-week"]) })
-        .strict()
-        .parse(request.body);
-      const plan = plans(config)[key];
-      if (!plan.price) fail(503, "This coaching plan is not configured.");
-      const price = await stripe.prices.retrieve(plan.price);
-      if (!matchingPrice(price, plan, config))
-        fail(503, "This coaching plan is not configured correctly.");
-      const pending = (
-        await db.query(
-          "SELECT * FROM coaching_orders WHERE user_id=$1 AND plan=$2 AND status='pending'",
-          [request.user.id, key],
-        )
-      ).rows[0];
-      if (pending?.session_id) {
-        const previous = await stripe.checkout.sessions.retrieve(
-          pending.session_id,
-        );
-        if (previous.status === "open" && previous.url)
-          return { url: previous.url };
-        if (previous.status === "expired")
-          await db.query(
-            "UPDATE coaching_orders SET status='failed' WHERE id=$1 AND status='pending'",
-            [pending.id],
+      const attempt = await db.transaction(async (tx) => {
+        await lockAccount(tx, request);
+        ready();
+        if (!request.user.verified)
+          fail(403, "Verify your email before purchasing.");
+        const { plan: key } = z
+          .object({ plan: z.enum(["monthly", "twelve-week"]) })
+          .strict()
+          .parse(request.body);
+        const plan = plans(config)[key];
+        if (!plan.price) fail(503, "This coaching plan is not configured.");
+        const price = await stripe.prices.retrieve(plan.price);
+        if (!matchingPrice(price, plan, config))
+          fail(503, "This coaching plan is not configured correctly.");
+        const pending = (
+          await tx.query(
+            "SELECT * FROM coaching_orders WHERE user_id=$1 AND plan=$2 AND status='pending'",
+            [request.user.id, key],
+          )
+        ).rows[0];
+        if (pending?.session_id) {
+          const previous = await stripe.checkout.sessions.retrieve(
+            pending.session_id,
           );
-        else fail(409, "Your coaching payment is still being confirmed.");
-      } else if (pending)
-        fail(409, "Your coaching checkout is being prepared.");
-      const id = randomUUID();
-      await db.query(
-        "INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status) VALUES($1,$2,$3,$4,$5,'gbp','pending')",
-        [id, request.user.id, key, plan.price, plan.amount],
-      );
-      try {
-        const session = await stripe.checkout.sessions.create(
-          {
-            mode: plan.mode,
-            customer_email: request.user.email,
-            client_reference_id: id,
-            line_items: [{ price: plan.price, quantity: 1 }],
-            metadata: { coachingOrderId: id },
-            ...(plan.mode === "subscription"
-              ? { subscription_data: { metadata: { coachingOrderId: id } } }
-              : { customer_creation: "always" }),
-            success_url: `${config.origin}/learn/account?coaching=confirmation-pending`,
-            cancel_url: `${config.origin}/#coaching`,
-          },
-          { idempotencyKey: id },
+          if (previous.status === "open" && previous.url)
+            return { url: previous.url };
+          if (previous.status === "expired")
+            await tx.query(
+              "UPDATE coaching_orders SET status='failed' WHERE id=$1 AND status='pending'",
+              [pending.id],
+            );
+          else fail(409, "Your coaching payment is still being confirmed.");
+        } else if (pending) return { id: pending.id };
+        const id = randomUUID();
+        const params = {
+          mode: plan.mode,
+          customer_email: request.user.email,
+          client_reference_id: id,
+          line_items: [{ price: plan.price, quantity: 1 }],
+          metadata: { coachingOrderId: id },
+          ...(plan.mode === "subscription"
+            ? { subscription_data: { metadata: { coachingOrderId: id } } }
+            : { customer_creation: "always" }),
+          success_url: `${config.origin}/learn/account?coaching=confirmation-pending`,
+          cancel_url: `${config.origin}/#coaching`,
+        };
+        await tx.query(
+          "INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status,checkout_params) VALUES($1,$2,$3,$4,$5,'gbp','pending',$6)",
+          [id, request.user.id, key, plan.price, plan.amount, params],
         );
-        await db.query("UPDATE coaching_orders SET session_id=$1 WHERE id=$2", [
-          session.id,
-          id,
-        ]);
-        return { url: session.url };
-      } catch (error) {
-        await db.query(
-          "UPDATE coaching_orders SET status='failed' WHERE id=$1 AND status='pending'",
-          [id],
-        );
-        throw error;
-      }
+        return { id };
+      });
+      return attempt.url
+        ? { url: attempt.url }
+        : finishCheckout(db, stripe, request, "coaching_orders", attempt.id);
     },
   );
   app.post(

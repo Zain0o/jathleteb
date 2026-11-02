@@ -4,6 +4,7 @@ import { displayDate } from "./types";
 import { BrandMark } from "../components/BrandMark";
 import { api } from "./api";
 import { PolicyLinks } from "../legal/PolicyLinks";
+import { DeleteAccount } from "./ui/DeleteAccount";
 export function Auth({
   mode,
   onSubmit,
@@ -36,6 +37,13 @@ export function Auth({
                 ? "VERIFY YOUR EMAIL."
                 : "WELCOME BACK."}
       </h1>
+      {mode === "login" &&
+        new URLSearchParams(location.search).get("account") === "deleted" && (
+          <p className="academy-success" role="status">
+            Your account and personal training data have been deleted. You are
+            signed out on every device.
+          </p>
+        )}
       <p>
         {register
           ? "Create your account and explore the sample programmes."
@@ -146,6 +154,7 @@ export function Account({
   onResend,
   busy,
   demo,
+  onDelete,
 }: {
   user: User;
   orders: Order[];
@@ -153,6 +162,7 @@ export function Account({
   onResend: () => void;
   busy: boolean;
   demo: boolean;
+  onDelete: (password: string) => Promise<void>;
 }) {
   const [name, setName] = useState(user.name);
   const [supportUrl, setSupportUrl] = useState<string | null>(null);
@@ -313,6 +323,7 @@ export function Account({
           </>
         )}
       </section>
+      <DeleteAccount demo={demo} busy={busy} onDelete={onDelete} />
     </>
   );
 }

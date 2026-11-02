@@ -6,7 +6,7 @@ export const sampleCourses: Course[] = [
     level: "beginner",
     description:
       "Build familiarity with the basics. This is an illustrative curriculum awaiting Josh’s programme content.",
-    image: "/images/training-parallettes.webp",
+    image: "/images/course-beginner-1280.webp",
     sample: true,
     coaching: true,
     lesson_count: 4,
@@ -17,7 +17,7 @@ export const sampleCourses: Course[] = [
     level: "intermediate",
     description:
       "Explore the structure of a progressive strength programme. Sample curriculum only.",
-    image: "/images/training-bars.webp",
+    image: "/images/course-intermediate-1280.webp",
     sample: true,
     coaching: true,
     lesson_count: 4,
@@ -28,7 +28,7 @@ export const sampleCourses: Course[] = [
     level: "advanced",
     description:
       "A preview of how advanced skill lessons will be organised. Sample curriculum only.",
-    image: "/images/athlete.webp",
+    image: "/images/course-advanced-1280.webp",
     sample: true,
     coaching: true,
     lesson_count: 4,

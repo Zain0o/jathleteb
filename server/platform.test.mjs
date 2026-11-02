@@ -77,6 +77,7 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
   const stripe = new Stripe("sk_test_local_fixture");
   stripe.checkout.sessions.create = async () => ({
     id: `cs_fixture_${++checkoutCount}`,
+    status: "open",
     url: "https://checkout.stripe.com/c/pay/fixture",
   });
   stripe.checkout.sessions.retrieve = async (id) => ({
