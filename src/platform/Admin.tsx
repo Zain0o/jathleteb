@@ -142,7 +142,7 @@ export function Admin() {
                           description: f.get("description"),
                           image: f.get("image"),
                           sample: f.has("sample"),
-                          coaching: f.has("coaching"),
+                          coaching: false,
                           published: f.has("published"),
                           price_id: f.get("price_id") || null,
                         };
@@ -232,14 +232,6 @@ export function Admin() {
                         defaultChecked={editing?.sample ?? true}
                       />
                       Sample programme (free enrolment)
-                    </label>
-                    <label className="academy-checkbox">
-                      <input
-                        name="coaching"
-                        type="checkbox"
-                        defaultChecked={editing?.coaching ?? true}
-                      />
-                      Include coaching check-ins
                     </label>
                     <label className="academy-checkbox">
                       <input

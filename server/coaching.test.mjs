@@ -359,6 +359,69 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
     assert.ok(!response.body.includes(destination));
   }
   await t.test(
+    "coaching history is owner-scoped and billing portal uses only the saved customer",
+    async () => {
+      const { who, order, object } = await paidClient("monthly");
+      const other = await client();
+      const state = await who.request("/api/coaching", "GET");
+      assert.equal(state.statusCode, 200);
+      assert.equal(state.json().checkout, "test");
+      assert.equal(state.json().orders.length, 1);
+      assert.equal(state.json().orders[0].id, order.id);
+      for (const secret of [
+        "customer_id",
+        "subscription_id",
+        "session_id",
+        "checkout_params",
+        destination,
+      ])
+        assert.ok(!state.body.includes(secret));
+      assert.equal(
+        (await other.request("/api/coaching", "GET")).json().orders.length,
+        0,
+      );
+      assert.equal(
+        (await anon("/api/coaching", "GET")).json().orders.length,
+        0,
+      );
+      let params;
+      stripe.billingPortal.sessions.create = async (input) => {
+        params = input;
+        return { url: "https://billing.stripe.com/p/session/fixture" };
+      };
+      assert.equal(
+        (await other.request("/api/coaching/portal")).statusCode,
+        404,
+      );
+      assert.equal(
+        (
+          await who.request("/api/coaching/portal", "POST", {
+            customer: "cus_other",
+          })
+        ).statusCode,
+        400,
+      );
+      assert.equal(
+        (
+          await who.request(
+            "/api/coaching/portal",
+            "POST",
+            {},
+            { origin: "https://attacker.invalid" },
+          )
+        ).statusCode,
+        403,
+      );
+      const opened = await who.request("/api/coaching/portal");
+      assert.equal(opened.statusCode, 200, opened.body);
+      assert.deepEqual(params, {
+        customer: object.customer,
+        return_url: config.origin + "/learn/account",
+      });
+      assert.equal((await anon("/api/coaching/portal")).statusCode, 401);
+    },
+  );
+  await t.test(
     "existing recurring subscriptions cannot be purchased twice, including unpaid or revoked ones",
     async () => {
       const { who, object, order } = await paidClient("monthly");

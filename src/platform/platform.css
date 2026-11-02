@@ -1238,3 +1238,33 @@
     border-color: var(--lime);
   }
 }
+
+.coaching-purchase {
+  max-width: none;
+  margin-block: 32px;
+}
+.coaching-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.coaching-plan-grid article {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--line, #353a30);
+}
+.coaching-plan-grid strong {
+  font-size: 2rem;
+}
+.coaching-plan-grid .academy-button {
+  width: 100%;
+}
+.coaching-purchase .academy-history {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .coaching-plan-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}

@@ -376,6 +376,69 @@ export async function coachingRoutes(app, { db, config, stripe }) {
     if (!stripe || !config.stripeWebhookSecret || !config.coachingWhatsappUrl)
       fail(503, "Online coaching is not connected yet.");
   };
+  app.get("/api/coaching", async (request) => {
+    const configured = Boolean(
+      stripe &&
+      config.stripeWebhookSecret &&
+      config.coachingWhatsappUrl &&
+      config.coachingMonthlyPriceId &&
+      config.coachingTwelveWeekPriceId,
+    );
+    const orders = request.user
+      ? (
+          await db.query(
+            "SELECT id,plan,amount,currency,status,confirmed_at,created_at,subscription_id IS NOT NULL AS recurring FROM coaching_orders WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100",
+            [request.user.id],
+          )
+        ).rows
+      : [];
+    return {
+      checkout: configured
+        ? liveMode(config)
+          ? "live"
+          : "test"
+        : "not-connected",
+      orders,
+    };
+  });
+  app.post(
+    "/api/coaching/portal",
+    {
+      preHandler: app.requireUser,
+      config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
+    },
+    async (request) => {
+      z.object({}).strict().parse(request.body);
+      return db.transaction(async (tx) => {
+        const user = await lockAccount(tx, request);
+        if (!user.verified)
+          fail(403, "Verify your email before managing billing.");
+        if (!stripe) fail(503, "Coaching billing is not connected yet.");
+        const order = (
+          await tx.query(
+            "SELECT * FROM coaching_orders WHERE user_id=$1 AND subscription_id IS NOT NULL AND customer_id IS NOT NULL ORDER BY created_at DESC LIMIT 1",
+            [user.id],
+          )
+        ).rows[0];
+        if (!order)
+          fail(404, "You do not have a coaching subscription to manage.");
+        const subscription = await stripe.subscriptions.retrieve(
+          order.subscription_id,
+        );
+        if (
+          !subscription ||
+          reference(subscription.customer) !== order.customer_id ||
+          subscription.livemode !== liveMode(config)
+        )
+          fail(503, "Your coaching billing account could not be verified.");
+        const portal = await stripe.billingPortal.sessions.create({
+          customer: order.customer_id,
+          return_url: `${config.origin}/learn/account`,
+        });
+        return { url: portal.url };
+      });
+    },
+  );
   app.post(
     "/api/coaching/checkout",
     {
