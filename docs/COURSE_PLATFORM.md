@@ -47,7 +47,7 @@ Before real students or sales: supply and approve Josh's actual course videos, P
 
 ## Release hardening and Supabase
 
-See [Supabase setup](SUPABASE_SETUP.md) for the private database/storage integration, same-origin API hosting, migration boundaries, provider rehearsal and backup/restore launch gates. No business provider accounts have been supplied yet. Supabase Auth is not installed; application account/session authority remains in the Node API and PostgreSQL.
+See [Supabase setup](SUPABASE_SETUP.md) for the private database/storage integration, same-origin API hosting, migration boundaries, provider rehearsal and backup/restore launch gates. Supabase and Resend development resources are now provisioned; see the setup guide for their verified state. Resend domain verification and delivery, Stripe and the persistent API host remain outstanding. Supabase Auth is not installed; application account/session authority remains in the Node API and PostgreSQL.
 
 Login session issuance rechecks the verified password hash under an account-row lock shared with password reset/deletion. Sample-to-paid updates serialize with free enrolment, revoke sample-source access, and enforce source checks on catalogue, dashboard, lesson, media and purchase paths. Course coaching flags are retained only for compatibility; they do not grant paid personal coaching. Check-ins use the same current Stripe-confirmed coaching entitlement as private support. Recurring checkout rechecks every known monthly subscription, including refunded/revoked records, and refuses duplicates until Stripe confirms a terminal state.
 
