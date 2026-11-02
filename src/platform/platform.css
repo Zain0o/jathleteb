@@ -452,6 +452,7 @@
 .academy input,
 .academy textarea,
 .academy select {
+  font-size: 16px;
   color: var(--paper);
   background: #191d17;
   border: 1px solid #46513e;

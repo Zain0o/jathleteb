@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
@@ -6,6 +6,10 @@ import { levels, programmes, coursePrice } from "../data";
 import type { Level } from "../data";
 import { Reveal } from "./Motion";
 import { OnlineCoaching } from "./OnlineCoaching";
+import { BrandLoader } from "./BrandLoader";
+const ProgrammePreview = lazy(
+  () => import("./programme-preview/ProgrammePreview"),
+);
 
 function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -113,6 +117,31 @@ function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
 
 export function Programmes() {
   const [level, setLevel] = useState<Level>("beginner");
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const previewTrigger = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    const requested = new URLSearchParams(location.search).get("preview");
+    if (levels.includes(requested as Level)) {
+      setLevel(requested as Level);
+      setPreviewOpen(true);
+    }
+  }, []);
+  function openPreview(trigger: HTMLButtonElement) {
+    previewTrigger.current = trigger;
+    const url = new URL(location.href);
+    url.searchParams.set("preview", level);
+    history.replaceState({}, "", url);
+    setPreviewOpen(true);
+  }
+  function closePreview() {
+    setPreviewOpen(false);
+    const url = new URL(location.href);
+    url.searchParams.delete("preview");
+    history.replaceState({}, "", url);
+    requestAnimationFrame(() =>
+      previewTrigger.current?.focus({ preventScroll: true }),
+    );
+  }
   const [tabInput, setTabInput] = useState<"pointer" | "keyboard">("keyboard");
   const p = programmes[level];
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -205,9 +234,14 @@ export function Programmes() {
                 <span>Starting point</span>
                 <p>{p.entry}</p>
               </div>
-              <a className="button button-primary" href="/learn/courses">
+              <button
+                className="button button-primary"
+                type="button"
+                aria-haspopup="dialog"
+                onClick={(e) => openPreview(e.currentTarget)}
+              >
                 Preview {level} course
-              </a>
+              </button>
             </article>
             <article className="offer offer-pdf">
               <div className="offer-title">
@@ -232,9 +266,14 @@ export function Programmes() {
                 <span>Starting point</span>
                 <p>{p.pdfEntry}</p>
               </div>
-              <a className="button button-outline" href="/learn/courses">
+              <button
+                className="button button-outline"
+                type="button"
+                aria-haspopup="dialog"
+                onClick={(e) => openPreview(e.currentTarget)}
+              >
                 Preview learning platform
-              </a>
+              </button>
             </article>
           </div>
         </div>
@@ -251,6 +290,13 @@ export function Programmes() {
         around you, explore <a href="#coaching">personalised online coaching</a>
         .
       </p>
+      {previewOpen && (
+        <Suspense
+          fallback={<BrandLoader label="Loading the programme preview" />}
+        >
+          <ProgrammePreview level={level} onClose={closePreview} />
+        </Suspense>
+      )}
     </section>
   );
 }

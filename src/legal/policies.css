@@ -14,9 +14,6 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.policy-links a:hover {
-  color: var(--lime);
-}
 .site-footer:has(> .policy-links) {
   flex-wrap: wrap;
   row-gap: 18px;
@@ -72,8 +69,11 @@
   color: var(--muted);
   font-size: 13px;
 }
-.policy-layout > nav a:hover {
-  color: var(--lime);
+@media (hover: hover) and (pointer: fine) {
+  .policy-links a:hover,
+  .policy-layout > nav a:hover {
+    color: var(--lime, var(--accent));
+  }
 }
 .policy-layout section {
   scroll-margin-top: calc(110px + var(--safe-top));

@@ -1,5 +1,6 @@
 /* Layers: page 0; hero foreground 1; navigation 10; native dialogs top layer. */
 :root {
+  -webkit-text-size-adjust: 100%;
   font-family: "Manrope", sans-serif;
   color: #f1f1eb;
   background: #121412;
@@ -55,6 +56,8 @@ input {
 button {
   color: inherit;
   cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
 }
 button:disabled {
   cursor: default;

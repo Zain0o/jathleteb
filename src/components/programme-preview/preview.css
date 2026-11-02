@@ -1,0 +1,99 @@
+.programme-preview-dialog {
+  width: min(850px, calc(100% - 32px - var(--safe-left) - var(--safe-right)));
+  max-height: calc(100dvh - 32px - var(--safe-top) - var(--safe-bottom));
+  padding: 0;
+  margin: auto;
+  border: 1px solid #424b3a;
+  background: #121412;
+  color: #f1f1eb;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  &::backdrop {
+    background: #090c09dd;
+  }
+  .programme-preview-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 24px 28px 12px;
+  }
+  .preview-eyebrow {
+    font-size: 11px;
+    color: #c2ed60;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 10px;
+  }
+  h2 {
+    font-size: clamp(30px, 4vw, 44px);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+  .icon-button {
+    flex: none;
+    min-width: 44px;
+    min-height: 44px;
+    border: 1px solid #424b3a;
+  }
+  .programme-preview-description {
+    padding: 0 28px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #b5bdae;
+  }
+  .programme-preview-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+    padding: 20px 28px 28px;
+    border-top: 1px solid #30382b;
+  }
+  .programme-preview-footer p {
+    font-size: 12px;
+    color: #a9b0a5;
+    line-height: 1.6;
+    max-width: 330px;
+  }
+  .programme-preview-footer .button {
+    min-height: 52px;
+    font-size: 16px;
+    white-space: normal;
+    text-align: center;
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 679px) {
+  .programme-preview-dialog {
+    width: calc(100% - 20px - var(--safe-left) - var(--safe-right));
+    max-height: calc(100dvh - 20px - var(--safe-top) - var(--safe-bottom));
+    .programme-preview-heading {
+      padding: 20px 18px 12px;
+      gap: 12px;
+    }
+    .programme-preview-description {
+      padding-inline: 18px;
+      font-size: 13px;
+    }
+    .programme-preview-footer {
+      padding: 18px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 16px;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .programme-preview-dialog[open] {
+    animation: programme-preview-in 160ms ease-out;
+  }
+  @keyframes programme-preview-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
