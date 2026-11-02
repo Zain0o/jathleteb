@@ -47,11 +47,13 @@ export function assertLocalDocker(endpoint) {
 }
 
 export function runDagger({
+  workspace = root,
   list = false,
   run = spawnSync,
   env = localEnvironment(),
 } = {}) {
-  const options = { cwd: root, env: { ...env }, encoding: "utf8" };
+  const workspaceRoot = resolve(workspace);
+  const options = { cwd: workspaceRoot, env: { ...env }, encoding: "utf8" };
   const version = run("dagger", ["version"], options);
   if (
     version.status !== 0 ||
@@ -96,11 +98,15 @@ export function runDagger({
   if (docker.status !== 0)
     throw new Error("Start Docker Desktop before running local checks.");
   assertNoCloud(run("dagger", ["cloud", "traces", "status"], options));
-  mkdirSync(resolve(root, ".dagger"), { recursive: true });
+  mkdirSync(resolve(workspaceRoot, ".dagger"), { recursive: true });
   // Invalidate advisory results, including Dagger's inner exec cache, every run.
-  writeFileSync(resolve(root, ".dagger/local-run-id"), `${randomUUID()}\n`, {
-    mode: 0o600,
-  });
+  writeFileSync(
+    resolve(workspaceRoot, ".dagger/local-run-id"),
+    `${randomUUID()}\n`,
+    {
+      mode: 0o600,
+    },
+  );
   console.log("Dagger: local Docker engine; Cloud tracing off.");
   const result = run(
     "dagger",

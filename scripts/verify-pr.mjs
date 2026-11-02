@@ -1,6 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
+import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { root, runDagger } from "./dagger-check.mjs";
 
 export function command(program, args, { input, inherit = false } = {}) {
@@ -69,7 +71,25 @@ export function assertSameCommit(before, after) {
   }
 }
 
-export function verifyPr({ exec = command, checks = runDagger } = {}) {
+export function withCommittedWorkspace(sha, exec, verify) {
+  const directory = mkdtempSync(resolve(tmpdir(), "jathleteb-check-"));
+  try {
+    const workspace = resolve(directory, "source");
+    mkdirSync(workspace);
+    const archive = resolve(directory, "commit.tar");
+    exec("git", ["archive", "--format=tar", `--output=${archive}`, sha]);
+    exec("tar", ["-xf", archive, "-C", workspace]);
+    return verify(workspace);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+export function verifyPr({
+  exec = command,
+  checks = runDagger,
+  withWorkspace = withCommittedWorkspace,
+} = {}) {
   const before = snapshot(exec);
   const status = (state, description) =>
     exec(
@@ -94,7 +114,7 @@ export function verifyPr({ exec = command, checks = runDagger } = {}) {
     );
   status("pending", "Running local Dagger checks on the contributor's laptop");
   try {
-    checks();
+    withWorkspace(before.sha, exec, (workspace) => checks({ workspace }));
     assertSameCommit(before, snapshot(exec));
   } catch (error) {
     status(

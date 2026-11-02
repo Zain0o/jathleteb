@@ -10,6 +10,12 @@ import {
 } from "./dagger-check.mjs";
 import { verifyPr } from "./verify-pr.mjs";
 
+const verify = (options) =>
+  verifyPr({
+    withWorkspace: (_sha, _exec, run) => run("/committed/source"),
+    ...options,
+  });
+
 test("local execution strips remote engines, credentials and external telemetry", () => {
   const env = localEnvironment({
     PATH: "/usr/bin",
@@ -136,7 +142,7 @@ test("dirty or unpushed changes never publish a status or run checks", () => {
   for (const options of [{ dirty: true }, { pushed: false }]) {
     const h = prHarness(options);
     assert.throws(() =>
-      verifyPr({ exec: h.exec, checks: () => assert.fail("must not run") }),
+      verify({ exec: h.exec, checks: () => assert.fail("must not run") }),
     );
     assert.deepEqual(h.statuses, []);
   }
@@ -146,7 +152,7 @@ test("failed checks or a changed commit publish failure, never success", () => {
   for (const change of [false, true]) {
     const h = prHarness();
     assert.throws(() =>
-      verifyPr({
+      verify({
         exec: h.exec,
         checks: () => {
           if (change) h.changeCommit();
@@ -164,7 +170,10 @@ test("failed checks or a changed commit publish failure, never success", () => {
 
 test("successful local checks are attached to their exact commit", () => {
   const h = prHarness();
-  verifyPr({ exec: h.exec, checks: () => {} });
+  verify({
+    exec: h.exec,
+    checks: ({ workspace }) => assert.equal(workspace, "/committed/source"),
+  });
   assert.deepEqual(
     h.statuses.map((s) => s.state),
     ["pending", "success"],
@@ -180,7 +189,7 @@ test("successful local checks are attached to their exact commit", () => {
 test("remote CI failure fails the overall command even when local checks passed", () => {
   const h = prHarness({ remoteFailed: true });
   assert.throws(
-    () => verifyPr({ exec: h.exec, checks: () => {} }),
+    () => verify({ exec: h.exec, checks: () => {} }),
     /remote CI failed/,
   );
   assert.deepEqual(
@@ -196,7 +205,7 @@ test("a missing GitHub build job cannot be reported as verified", () => {
       ? "[]"
       : h.exec(program, args, options);
   assert.throws(
-    () => verifyPr({ exec, checks: () => {} }),
+    () => verify({ exec, checks: () => {} }),
     /build checks are missing/,
   );
 });
