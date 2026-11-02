@@ -1,7 +1,5 @@
 import { useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { ArrowRightIcon } from "@phosphor-icons/react/dist/csr/ArrowRight";
-import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { levels, programmes, coursePrice } from "../data";
@@ -22,7 +20,7 @@ function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
           dialog.current?.showModal();
         }}
       >
-        Find your level <ArrowUpRightIcon size={21} />
+        Find your level
       </button>
       <dialog
         ref={dialog}
@@ -84,7 +82,7 @@ function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
             ))}
           </div>
           <button className="button button-primary" type="submit">
-            Find my starting point <ArrowRightIcon size={20} />
+            Find my starting point
           </button>
         </form>
         {result && (
@@ -99,7 +97,7 @@ function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
                 dialog.current?.close();
               }}
             >
-              See {result} programmes <ArrowUpRightIcon size={20} />
+              See {result} programmes
             </button>
           </div>
         )}
@@ -208,7 +206,7 @@ export function Programmes() {
                 <p>{p.entry}</p>
               </div>
               <a className="button button-primary" href="/learn/courses">
-                Preview {level} course <ArrowUpRightIcon size={22} />
+                Preview {level} course
               </a>
             </article>
             <article className="offer offer-pdf">
@@ -235,7 +233,7 @@ export function Programmes() {
                 <p>{p.pdfEntry}</p>
               </div>
               <a className="button button-outline" href="/learn/courses">
-                Preview learning platform <ArrowUpRightIcon size={22} />
+                Preview learning platform
               </a>
             </article>
           </div>

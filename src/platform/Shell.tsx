@@ -70,7 +70,7 @@ export function Shell({
         </nav>
         <div className="academy-rail-bottom">
           <p>BUILT BY THE BASICS.</p>
-          <a href="/">Back to the website ↗</a>
+          <a href="/">Back to the website</a>
         </div>
       </aside>
       <div className="academy-body">
@@ -84,7 +84,7 @@ export function Shell({
             <NavigationSearch prefix={prefix} />
             <div className="workspace-user-actions">
               {demo ? (
-                <a href="/learn/register">Create an account ↗</a>
+                <a href="/learn/register">Create an account</a>
               ) : user ? (
                 <>
                   <span className="academy-avatar" aria-hidden="true">
@@ -96,7 +96,7 @@ export function Shell({
                   </button>
                 </>
               ) : (
-                <a href="/learn/login">Sign in ↗</a>
+                <a href="/learn/login">Sign in</a>
               )}
             </div>
           </div>

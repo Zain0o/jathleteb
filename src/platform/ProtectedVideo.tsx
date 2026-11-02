@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { BrandLoader } from "../components/BrandLoader";
+import { PlayIcon } from "@phosphor-icons/react/dist/csr/Play";
+import { CornersOutIcon } from "@phosphor-icons/react/dist/csr/CornersOut";
 import "./protected-video.css";
 type Grant = { url: string; playbackToken: string; watermark: string };
 export function ProtectedVideo({
@@ -185,7 +187,8 @@ export function ProtectedVideo({
               onClick={() => void open()}
               disabled={busy}
             >
-              {busy ? "Checking access…" : "Open lesson video →"}
+              <PlayIcon size={18} weight="fill" aria-hidden="true" />
+              {busy ? "Checking access…" : "Open lesson video"}
             </button>
           </div>
         )}
@@ -205,7 +208,8 @@ export function ProtectedVideo({
               void video.current?.play().catch(() => setNeedsPlay(true));
             }}
           >
-            Play video →
+            <PlayIcon size={18} weight="fill" aria-hidden="true" />
+            Play video
           </button>
         </div>
       )}
@@ -213,7 +217,7 @@ export function ProtectedVideo({
         <p>
           Personal viewing only. No sharing, downloading, screenshots or
           recording, except where permitted by law.{" "}
-          <a href="/copyright">Content licence ↗</a>
+          <a href="/copyright">Content licence</a>
         </p>
         {grant && fullscreen && (
           <button
@@ -225,7 +229,8 @@ export function ProtectedVideo({
               else void frame.current?.requestFullscreen().catch(() => {});
             }}
           >
-            Expand video ↗
+            <CornersOutIcon size={18} aria-hidden="true" />
+            Toggle fullscreen
           </button>
         )}
       </div>

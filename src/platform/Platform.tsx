@@ -333,7 +333,7 @@ export function Platform() {
         <p className="academy-notice">
           Local email preview:{" "}
           <a href={new URL(devLink).pathname + new URL(devLink).search}>
-            {devLink.includes("/reset") ? "Reset password" : "Verify email"} →
+            {devLink.includes("/reset") ? "Reset password" : "Verify email"}
           </a>
         </p>
       )}
@@ -417,10 +417,10 @@ export function Platform() {
           </div>
           <div className="academy-actions">
             <a className="academy-button" href="/learn/register">
-              Create an account →
+              Create an account
             </a>
             <a className="academy-secondary" href="/learn/demo">
-              Explore sample workspace ↗
+              Explore sample workspace
             </a>
           </div>
           <Courses courses={courses} onJoin={join} busy={busy} />
@@ -460,7 +460,7 @@ export function Platform() {
           <BrandLoader label="Loading your lessons…" />
         ) : (
           <a href={`${prefix}/courses`} className="academy-button">
-            Back to programmes →
+            Back to programmes
           </a>
         )
       ) : mode === "workouts" ? (
@@ -596,7 +596,7 @@ export function Platform() {
       ) : (
         <div className="academy-empty">
           <h1>BACK TO THE BASICS.</h1>
-          <a href={prefix}>Return to dashboard →</a>
+          <a href={prefix}>Return to dashboard</a>
         </div>
       )}
     </Shell>

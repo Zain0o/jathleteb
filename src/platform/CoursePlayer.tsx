@@ -129,7 +129,6 @@ export function CoursePlayer({
               />
             ) : (
               <div>
-                <span aria-hidden="true">↗</span>
                 <h2>Your lesson video will appear here</h2>
                 <p>Sample curriculum — no video uploaded yet.</p>
               </div>
@@ -181,7 +180,7 @@ export function CoursePlayer({
               disabled={busy}
               onClick={() => void videoEnded()}
             >
-              Retry saving completion →
+              Retry saving completion
             </button>
           )}
         </section>

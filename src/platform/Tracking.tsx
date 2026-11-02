@@ -144,7 +144,7 @@ export function Workouts({
             />
           </label>
           <button disabled={busy} className="academy-button">
-            Save workout →
+            Save workout
           </button>
         </form>
         <section className="academy-history">
@@ -280,7 +280,7 @@ export function Progress({
             <input name="day" type="date" defaultValue={today()} required />
           </label>
           <button className="academy-button" disabled={busy}>
-            Save skill record →
+            Save skill record
           </button>
           <p className="academy-help">
             Records are self-reported. Compare the same skill, unit and
@@ -382,7 +382,7 @@ export function Checkins({
             sensitive personal information.
           </p>
           <button className="academy-button" disabled={busy}>
-            {demo ? "Save sample check-in" : "Send check-in"} →
+            {demo ? "Save sample check-in" : "Send check-in"}
           </button>
         </form>
         <section className="academy-history">

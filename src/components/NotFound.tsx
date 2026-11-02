@@ -1,6 +1,5 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowLeft";
 import { BrandMark } from "./BrandMark";
-import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { SocialLinks } from "./SocialLinks";
 
 export function NotFound() {
@@ -31,7 +30,6 @@ export function NotFound() {
             </a>
             <a href="/#training" className="text-link">
               Back to training
-              <ArrowUpRightIcon size={22} />
             </a>
           </div>
         </div>

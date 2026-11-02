@@ -1,6 +1,4 @@
 import { LazyMotion, domAnimation, MotionConfig } from "motion/react";
-import { ArrowRightIcon } from "@phosphor-icons/react/dist/csr/ArrowRight";
-import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
 import { Header } from "./components/Header";
 import { HeroImage, Reveal } from "./components/Motion";
@@ -34,10 +32,10 @@ function Hero() {
         </p>
         <div className="hero-actions">
           <a className="button button-primary" href="#programmes">
-            Find your programme <ArrowUpRightIcon size={23} />
+            Find your programme
           </a>
           <a className="text-link" href="#athlete">
-            Meet Josh <ArrowRightIcon size={20} />
+            Meet Josh
           </a>
         </div>
       </div>
@@ -78,20 +76,14 @@ function Athlete() {
         </Reveal>
         <div className="principles">
           <Reveal>
-            <a href="#programmes">
-              Strength that carries over.
-              <ArrowUpRightIcon size={26} />
-            </a>
+            <p>Strength that carries over.</p>
           </Reveal>
           <Reveal delay={0.06}>
-            <a href="#programmes">
-              Progress you can build on.
-              <ArrowUpRightIcon size={26} />
-            </a>
+            <p>Progress you can build on.</p>
           </Reveal>
         </div>
         <a href="#coaching" className="text-link">
-          Train with Josh <ArrowRightIcon size={22} />
+          Train with Josh
         </a>
       </div>
     </section>
@@ -160,10 +152,10 @@ function Contact() {
           </h2>
           <div className="closing-actions">
             <a href="#programmes" className="button button-primary">
-              Find your programme <ArrowUpRightIcon size={23} />
+              Find your programme
             </a>
             <a href="mailto:jathleteb@gmail.com" className="text-link">
-              Email Josh <ArrowUpRightIcon size={22} />
+              Email Josh
             </a>
           </div>
         </Reveal>

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { BrandMark } from "./BrandMark";
 
 const nav = [
@@ -107,7 +106,7 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
         </nav>
         <div className="header-actions">
           <a href="/learn" className="button button-outline header-cta">
-            My training <ArrowUpRightIcon size={17} />
+            My training
           </a>
           <button
             ref={menuTrigger}
@@ -198,7 +197,6 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
               <span className="menu-item-mask">
                 <span className="menu-item-label">{n.label}</span>
               </span>
-              <ArrowUpRightIcon aria-hidden="true" />
             </a>
           ))}
         </nav>
@@ -214,7 +212,7 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
           className="button button-primary"
           onClick={() => close(false)}
         >
-          My training <ArrowUpRightIcon />
+          My training
         </a>
         <p className="menu-meta">Calisthenics coaching with Josh.</p>
       </dialog>

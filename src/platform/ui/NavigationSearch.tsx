@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
-import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { workspacePages } from "./navigation";
 
 export function NavigationSearch({ prefix }: { prefix: string }) {
@@ -186,7 +185,6 @@ export function NavigationSearch({ prefix }: { prefix: string }) {
                   <strong>{page.label}</strong>
                   <small>{page.hint}</small>
                 </span>
-                <ArrowUpRightIcon size={17} aria-hidden="true" />
               </a>
             );
           })}

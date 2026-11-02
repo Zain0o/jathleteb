@@ -232,8 +232,8 @@ input:focus-visible,
 .button {
   display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 28px;
+  justify-content: center;
+  gap: 12px;
   min-height: 60px;
   padding: 17px 25px;
   font-size: 18px;
@@ -283,10 +283,9 @@ input:focus-visible,
   padding: 6px 0;
   border-bottom: 1px solid var(--line);
   width: fit-content;
-}
-.text-link svg {
-  color: var(--accent);
-  transition: transform 200ms var(--ease);
+  transition:
+    color 180ms ease,
+    border-color 180ms ease;
 }
 .hero {
   position: relative;
@@ -413,11 +412,7 @@ input:focus-visible,
 .principles {
   margin: 38px 0 28px;
 }
-.principles a {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
+.principles p {
   padding: 21px 0;
   border-bottom: 1px solid var(--line);
   font-size: clamp(17px, 1.9vw, 28px);
@@ -425,9 +420,6 @@ input:focus-visible,
   text-transform: uppercase;
   font-weight: 700;
   letter-spacing: 0.02em;
-}
-.principles svg {
-  color: var(--accent);
 }
 .programme-section {
   border-top: 1px solid var(--line);
@@ -902,8 +894,9 @@ html:has(dialog[open]) {
     color: var(--bg);
     border-color: var(--text);
   }
-  .text-link:hover svg {
-    transform: translate(3px, -3px);
+  .text-link:hover {
+    color: var(--accent);
+    border-color: var(--accent);
   }
   .training-frame:hover img {
     transform: scale(1.04);

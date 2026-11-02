@@ -104,14 +104,14 @@ export function Auth({
           {busy
             ? "Please wait…"
             : register
-              ? "Create account →"
+              ? "Create account"
               : forgot
-                ? "Send reset link →"
+                ? "Send reset link"
                 : reset
-                  ? "Update password →"
+                  ? "Update password"
                   : verify
-                    ? "Verify email →"
-                    : "Sign in →"}
+                    ? "Verify email"
+                    : "Sign in"}
         </button>
       </form>
       <div className="auth-links">
@@ -124,7 +124,7 @@ export function Auth({
           <a href="/learn/login">Back to sign in</a>
         )}
         <a href="/learn/forgot">Forgot your password?</a>
-        <a href="/learn/demo">Explore the sample workspace →</a>
+        <a href="/learn/demo">Explore the sample workspace</a>
       </div>
       <footer className="academy-auth-footer">
         <a
@@ -206,9 +206,9 @@ export function Account({
             </button>
           )}
           <button className="academy-button" disabled={busy || demo}>
-            Save profile →
+            Save profile
           </button>
-          <a href="/learn/forgot">Reset your password ↗</a>
+          <a href="/learn/forgot">Reset your password</a>
         </form>
         <section className="academy-history">
           <h2>COURSE PURCHASE HISTORY</h2>
@@ -292,7 +292,7 @@ export function Account({
               >
                 {supportBusy
                   ? "Checking coaching access…"
-                  : "Access WhatsApp support →"}
+                  : "Access WhatsApp support"}
               </button>
             ) : (
               <a
@@ -301,7 +301,7 @@ export function Account({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Open private WhatsApp support ↗
+                Open private WhatsApp support
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
             )}

@@ -32,9 +32,7 @@ export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
                 max={Math.max(course.total ?? 4, 1)}
                 aria-label={`${course.title} completion`}
               />
-              <strong className="academy-button">
-                Continue learning <span>→</span>
-              </strong>
+              <strong className="academy-button">Continue learning</strong>
             </div>
           </a>
         ) : (
@@ -42,7 +40,7 @@ export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
             <h2>YOUR FIRST REP STARTS HERE.</h2>
             <p>Choose a programme to start building your learning dashboard.</p>
             <a className="academy-button" href={`${prefix}/courses`}>
-              Explore programmes →
+              Explore programmes
             </a>
           </div>
         )}
@@ -61,7 +59,7 @@ export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
               ? "Keep showing up. Every session counts."
               : "Start with one session."}
           </p>
-          <a href={`${prefix}/workouts`}>Log a workout →</a>
+          <a href={`${prefix}/workouts`}>Log a workout</a>
         </section>
       </div>
       <div className="dashboard-lower">
@@ -81,7 +79,7 @@ export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
                   >
                     <span className="row-number">0{i + 1}</span>
                     <strong>{lesson.title}</strong>
-                    <span>Open lesson →</span>
+                    <span>Open lesson</span>
                   </a>
                 ))
             ) : (
@@ -94,11 +92,11 @@ export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
           <p>Reflect on your week. Get feedback on your next step.</p>
           <img src="/images/training-2.webp" alt="Josh at the training bars" />
           <a href={`${prefix}/checkins`} className="academy-button">
-            Write a check-in →
+            Write a check-in
           </a>
           <a href="/#coaching" className="coach-service-link">
             Online coaching: £{onlineCoaching.monthlyPrice}/month or £
-            {onlineCoaching.twelveWeekPrice}/12 weeks ↗
+            {onlineCoaching.twelveWeekPrice}/12 weeks
           </a>
         </section>
       </div>

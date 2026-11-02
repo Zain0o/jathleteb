@@ -123,7 +123,7 @@ export function Admin() {
                         {c.sample ? "Sample" : "Paid"}
                       </small>
                     </span>
-                    <span>Edit programme →</span>
+                    <span>Edit programme</span>
                   </button>
                 ))}
               </div>
@@ -241,7 +241,7 @@ export function Admin() {
                       Published
                     </label>
                     <button disabled={busy} className="academy-button">
-                      Save programme →
+                      Save programme
                     </button>
                   </form>
                   <section>
@@ -257,7 +257,7 @@ export function Admin() {
                               <strong>
                                 {l.position + 1}. {l.title}
                               </strong>
-                              <span>Edit →</span>
+                              <span>Edit</span>
                             </button>
                           ))}
                         </div>
@@ -368,7 +368,7 @@ export function Admin() {
                               </select>
                             </label>
                             <button disabled={busy} className="academy-button">
-                              Save lesson →
+                              Save lesson
                             </button>
                           </form>
                         )}
@@ -458,7 +458,7 @@ export function Admin() {
                   disabled={busy || !data.students.length}
                   className="academy-button"
                 >
-                  Update access →
+                  Update access
                 </button>
               </form>
             </>
@@ -494,7 +494,7 @@ export function Admin() {
                         />
                       </label>
                       <button disabled={busy} className="academy-button">
-                        Save feedback →
+                        Save feedback
                       </button>
                     </form>
                   </article>
@@ -579,7 +579,7 @@ export function Admin() {
                   permission to publish.
                 </p>
                 <button disabled={busy} className="academy-button">
-                  {busy ? "Uploading…" : "Upload file →"}
+                  {busy ? "Uploading…" : "Upload file"}
                 </button>
               </form>
               <div className="academy-table-wrap">

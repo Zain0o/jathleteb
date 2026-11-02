@@ -1,4 +1,4 @@
-import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
+import { InstagramLogoIcon } from "@phosphor-icons/react/dist/csr/InstagramLogo";
 import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
 import { onlineCoaching } from "../data";
 import "../coaching.css";
@@ -41,9 +41,11 @@ export function OnlineCoaching() {
         href={onlineCoaching.enquiryUrl}
         target="_blank"
         rel="noopener noreferrer"
+        title="Send COACHING to Josh on Instagram"
       >
-        DM COACHING <ArrowUpRightIcon size={22} aria-hidden="true" />
-        <span className="sr-only"> on Instagram (opens in a new tab)</span>
+        <InstagramLogoIcon size={21} aria-hidden="true" />
+        Enquire on Instagram
+        <span className="sr-only"> (opens in a new tab)</span>
       </a>
     </article>
   );

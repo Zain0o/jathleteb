@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { InstagramLogoIcon } from "@phosphor-icons/react/dist/csr/InstagramLogo";
 import type { Course } from "./types";
 import { onlineCoaching } from "../data";
 import { ProgrammeFilters } from "./ui/ProgrammeFilters";
@@ -55,7 +56,7 @@ export function Courses({
                 className="academy-secondary"
                 onClick={() => setLevel("all")}
               >
-                View all programmes →
+                View all programmes
               </button>
             )}
           </div>
@@ -83,8 +84,7 @@ export function Courses({
                   ? "Open programme"
                   : c.sample
                     ? "Explore sample course"
-                    : "Purchase programme"}{" "}
-                →
+                    : "Purchase programme"}
               </button>
             </div>
           </article>
@@ -118,9 +118,11 @@ export function Courses({
             href={onlineCoaching.enquiryUrl}
             target="_blank"
             rel="noopener noreferrer"
+            title="Send COACHING to Josh on Instagram"
           >
-            DM COACHING ↗
-            <span className="sr-only"> on Instagram (opens in a new tab)</span>
+            <InstagramLogoIcon size={20} aria-hidden="true" />
+            Enquire on Instagram
+            <span className="sr-only"> (opens in a new tab)</span>
           </a>
           <p className="academy-help">
             Course purchases do not include this personalised coaching service.

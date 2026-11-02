@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
 import { DotsThreeIcon } from "@phosphor-icons/react/dist/csr/DotsThree";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
-import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { workspacePages } from "./navigation";
 
 export function MobileNavigation({
@@ -106,18 +105,16 @@ export function MobileNavigation({
                   {page.label}
                   <small>{page.hint}</small>
                 </span>
-                <ArrowUpRightIcon size={18} aria-hidden="true" />
               </a>
             );
           })}
           {coach && (
             <a href="/learn/admin" onClick={() => close(false)}>
-              Coach studio <ArrowUpRightIcon size={18} />
+              Coach studio
             </a>
           )}
           <a href="/" onClick={() => close(false)}>
-            Back to the website{" "}
-            <ArrowUpRightIcon size={18} aria-hidden="true" />
+            Back to the website
           </a>
         </nav>
       </dialog>

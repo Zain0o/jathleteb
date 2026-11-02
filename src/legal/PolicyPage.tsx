@@ -31,7 +31,7 @@ export function PolicyPage({ policy }: { policy: PolicyKey }) {
           ))}
           <p className="policy-contact">
             Questions?{" "}
-            <a href="mailto:jathleteb@gmail.com">jathleteb@gmail.com ↗</a>
+            <a href="mailto:jathleteb@gmail.com">jathleteb@gmail.com</a>
           </p>
         </div>
       </div>
