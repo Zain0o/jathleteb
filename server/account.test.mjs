@@ -1,0 +1,687 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import Stripe from "stripe";
+import { openDatabase } from "./db.mjs";
+import { seedCourses } from "./seed.mjs";
+import { buildApp } from "./app.mjs";
+import { digest } from "./security.mjs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+const password = "A private deletion password!";
+async function fixture(t, { connected = true } = {}) {
+  const db = await openDatabase({ directory: "memory://" });
+  await seedCourses(db);
+  const config = {
+    origin: "http://127.0.0.1:5173",
+    production: false,
+    devMail: true,
+    mediaDirectory: "/tmp/jathleteb-unused-media",
+    stripeWebhookSecret: "whsec_account_fixture",
+  };
+  const calls = [],
+    sessions = new Map(),
+    subscriptions = new Map();
+  let down = false,
+    ip = 0;
+  const stripe = new Stripe("sk_test_account_fixture");
+  const available = () => {
+    if (down)
+      throw Object.assign(new Error("private provider outage"), {
+        type: "StripeConnectionError",
+      });
+  };
+  stripe.checkout.sessions.retrieve = async (id) => {
+    available();
+    return { ...sessions.get(id) };
+  };
+  stripe.checkout.sessions.expire = async (id) => {
+    available();
+    calls.push(["expire", id]);
+    const session = { ...sessions.get(id), status: "expired" };
+    sessions.set(id, session);
+    return session;
+  };
+  stripe.subscriptions.retrieve = async (id) => {
+    available();
+    return { ...subscriptions.get(id) };
+  };
+  stripe.subscriptions.cancel = async (id, params) => {
+    available();
+    calls.push(["cancel", id, params]);
+    const subscription = { ...subscriptions.get(id), status: "canceled" };
+    subscriptions.set(id, subscription);
+    return subscription;
+  };
+  const app = await buildApp({
+    db,
+    config,
+    ...(connected ? { stripe } : {}),
+    sendMail: async () => {},
+  });
+  t.after(async () => {
+    await app.close();
+    await db.close();
+  });
+  const client = () => ({
+    cookie: "",
+    csrf: "",
+    id: "",
+    async request(url, method = "GET", payload, headers = {}) {
+      const response = await app.inject({
+        url,
+        method,
+        remoteAddress: `127.0.1.${(++ip % 250) + 1}`,
+        headers: {
+          origin: config.origin,
+          cookie: this.cookie,
+          "x-csrf-token": this.csrf,
+          ...headers,
+        },
+        ...(payload === undefined ? {} : { payload }),
+      });
+      const data = response.json();
+      if (response.cookies[0])
+        this.cookie = `${response.cookies[0].name}=${response.cookies[0].value}`;
+      if (data.csrf) this.csrf = data.csrf;
+      if (data.user) this.id = data.user.id;
+      return { status: response.statusCode, data, response };
+    },
+  });
+  const register = async (email) => {
+    const user = client();
+    const result = await user.request("/api/auth/register", "POST", {
+      email,
+      name: "Deletion fixture",
+      password,
+    });
+    assert.equal(result.status, 200);
+    return user;
+  };
+  return {
+    db,
+    app,
+    config,
+    stripe,
+    calls,
+    sessions,
+    subscriptions,
+    client,
+    register,
+    offline: (value) => {
+      down = value;
+    },
+  };
+}
+const body = { password, confirmation: "DELETE" };
+
+test("password attempts are limited per account even when requests use different IPs", async (t) => {
+  const f = await fixture(t),
+    user = await f.register("limited@example.test");
+  for (let i = 0; i < 5; i++)
+    assert.equal(
+      (
+        await user.request("/api/account", "DELETE", {
+          ...body,
+          password: "incorrect",
+        })
+      ).status,
+      401,
+    );
+  assert.equal(
+    (
+      await user.request("/api/account", "DELETE", {
+        ...body,
+        password: "incorrect",
+      })
+    ).status,
+    429,
+  );
+  assert.equal((await user.request("/api/session")).data.user.id, user.id);
+});
+
+test("confirmed invalid checkout parameters do not trap the account or reuse a rejected attempt", async (t) => {
+  const f = await fixture(t),
+    user = await f.register("rejected@example.test");
+  await f.db.query("UPDATE users SET verified=true WHERE id=$1", [user.id]);
+  await f.db.query(
+    "UPDATE courses SET sample=false,price_id='price_invalid' WHERE id='beginner'",
+  );
+  const keys = [];
+  f.stripe.checkout.sessions.create = async (params, options) => {
+    keys.push(options.idempotencyKey);
+    if (params.line_items[0].price === "price_invalid")
+      throw Object.assign(new Error("private invalid price"), {
+        type: "StripeInvalidRequestError",
+        statusCode: 400,
+        requestId: "req_rejected",
+        param: "line_items[0][price]",
+        code: "resource_missing",
+      });
+    const session = {
+      id: "cs_recovered",
+      status: "open",
+      url: "https://checkout.stripe.com/c/pay/recovered",
+    };
+    f.sessions.set(session.id, session);
+    return session;
+  };
+  assert.equal(
+    (await user.request("/api/checkout", "POST", { courseId: "beginner" }))
+      .status,
+    503,
+  );
+  const failed = (await f.db.query("SELECT status,checkout_params FROM orders"))
+    .rows[0];
+  assert.equal(failed.status, "failed");
+  assert.equal(failed.checkout_params, null);
+  await f.db.query(
+    "UPDATE courses SET price_id='price_valid' WHERE id='beginner'",
+  );
+  assert.equal(
+    (await user.request("/api/checkout", "POST", { courseId: "beginner" }))
+      .status,
+    200,
+  );
+  assert.notEqual(keys[0], keys[1]);
+  assert.equal(
+    (await user.request("/api/account", "DELETE", body)).status,
+    200,
+  );
+});
+
+test("an uncertain provider response remains recoverable and cannot escape deletion cleanup", async (t) => {
+  for (const kind of ["course", "coaching"])
+    await t.test(kind, async (t) => {
+      const f = await fixture(t),
+        user = await f.register(`${kind}-unknown@example.test`);
+      await f.db.query("UPDATE users SET verified=true WHERE id=$1", [user.id]);
+      await f.db.query(
+        "UPDATE courses SET sample=false,price_id='price_course' WHERE id='beginner'",
+      );
+      f.config.coachingMonthlyPriceId = "price_monthly";
+      f.config.coachingWhatsappUrl = "https://wa.me/447700900123";
+      f.stripe.prices.retrieve = async () => ({
+        id: "price_monthly",
+        active: true,
+        livemode: false,
+        currency: "gbp",
+        unit_amount: 20000,
+        type: "recurring",
+        recurring: { interval: "month", interval_count: 1 },
+      });
+      let first = true;
+      const attempts = [];
+      f.stripe.checkout.sessions.create = async (params, options) => {
+        attempts.push({ params, key: options.idempotencyKey });
+        const id = `cs_${options.idempotencyKey}`;
+        if (!f.sessions.has(id))
+          f.sessions.set(id, {
+            id,
+            status: "open",
+            url: "https://checkout.stripe.com/c/pay/uncertain",
+          });
+        if (first) {
+          first = false;
+          throw Object.assign(
+            new Error("provider created a session but response was lost"),
+            { type: "StripeConnectionError" },
+          );
+        }
+        return { ...f.sessions.get(id) };
+      };
+      const endpoint =
+        kind === "course" ? "/api/checkout" : "/api/coaching/checkout";
+      const payload =
+        kind === "course" ? { courseId: "beginner" } : { plan: "monthly" };
+      assert.equal((await user.request(endpoint, "POST", payload)).status, 503);
+      const table = kind === "course" ? "orders" : "coaching_orders";
+      const pending = (
+        await f.db.query(`SELECT * FROM ${table} WHERE user_id=$1`, [user.id])
+      ).rows[0];
+      assert.equal(pending.session_id, null);
+      assert.ok(pending.checkout_params);
+      assert.equal(
+        (await user.request("/api/account", "DELETE", body)).status,
+        200,
+      );
+      assert.equal(f.sessions.size, 1);
+      assert.equal([...f.sessions.values()][0].status, "expired");
+      assert.equal(attempts.length, 2);
+      assert.deepEqual(attempts[0], attempts[1]);
+      const retained = (
+        await f.db.query(
+          `SELECT user_id,checkout_params FROM ${table} WHERE id=$1`,
+          [pending.id],
+        )
+      ).rows[0];
+      assert.equal(retained.user_id, null);
+      assert.equal(retained.checkout_params, null);
+    });
+});
+
+test("uncertain checkouts beyond the safe idempotency window require reconciliation without new provider calls", async (t) => {
+  const f = await fixture(t),
+    user = await f.register("old-attempt@example.test");
+  await f.db.query(
+    "INSERT INTO orders(id,user_id,course_id,status,checkout_params,created_at) VALUES('old-attempt',$1,'beginner','pending',$2,now()-interval '2 days')",
+    [user.id, { mode: "payment" }],
+  );
+  assert.equal(
+    (await user.request("/api/account", "DELETE", body)).status,
+    409,
+  );
+  assert.equal((await user.request("/api/session")).data.user.id, user.id);
+  assert.deepEqual(f.calls, []);
+});
+
+test("existing purchase records survive the deletion migration and repeat startup", async () => {
+  const directory = await mkdtemp(
+    path.join(tmpdir(), "jathleteb-deletion-migration-"),
+  );
+  let db;
+  try {
+    db = await openDatabase({ directory });
+    await seedCourses(db);
+    await db.query(
+      "INSERT INTO users(id,email,name,password_hash) VALUES('legacy','legacy@example.test','Legacy','unused')",
+    );
+    await db.query(
+      "INSERT INTO orders(id,user_id,course_id,status) VALUES('legacy-order','legacy','beginner','paid')",
+    );
+    await db.query(
+      "INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status) VALUES('legacy-coaching','legacy','monthly','price_legacy',20000,'gbp','paid')",
+    );
+    // Reproduce the pre-feature non-null/restrict foreign keys before upgrading.
+    for (const table of ["orders", "coaching_orders"]) {
+      await db.query(
+        `ALTER TABLE ${table} DROP CONSTRAINT ${table}_user_id_fkey`,
+      );
+      await db.query(`ALTER TABLE ${table} ALTER COLUMN user_id SET NOT NULL`);
+      await db.query(
+        `ALTER TABLE ${table} ADD CONSTRAINT ${table}_user_id_fkey FOREIGN KEY(user_id) REFERENCES users(id)`,
+      );
+    }
+    await db.query(
+      "DELETE FROM schema_migrations WHERE version='0005-account-deletion'",
+    );
+    await db.close();
+    db = null;
+    db = await openDatabase({ directory });
+    await db.query("DELETE FROM users WHERE id='legacy'");
+    for (const table of ["orders", "coaching_orders"])
+      assert.equal(
+        (await db.query(`SELECT user_id FROM ${table}`)).rows[0].user_id,
+        null,
+      );
+    await db.close();
+    db = null;
+    db = await openDatabase({ directory });
+    assert.equal(
+      (await db.query("SELECT count(*)::int AS n FROM orders")).rows[0].n,
+      1,
+    );
+  } finally {
+    if (db) await db.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("checkout creation and deletion serialize so no live checkout escapes cleanup", async (t) => {
+  const f = await fixture(t),
+    user = await f.register("racing@example.test");
+  await f.db.query("UPDATE users SET verified=true WHERE id=$1", [user.id]);
+  await f.db.query(
+    "UPDATE courses SET sample=false,price_id='price_race' WHERE id='beginner'",
+  );
+  let entered,
+    release,
+    creates = 0;
+  const started = new Promise((resolve) => {
+    entered = resolve;
+  });
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  f.stripe.checkout.sessions.create = async () => {
+    creates++;
+    entered();
+    await gate;
+    const session = {
+      id: "cs_racing",
+      url: "https://checkout.stripe.com/c/pay/racing",
+      status: "open",
+    };
+    f.sessions.set(session.id, session);
+    return session;
+  };
+  const checkout = user.request("/api/checkout", "POST", {
+    courseId: "beginner",
+  });
+  await started;
+  const deletion = user.request("/api/account", "DELETE", body);
+  release();
+  const [payment, deleted] = await Promise.all([checkout, deletion]);
+  assert.equal(payment.status, 200);
+  assert.equal(deleted.status, 200);
+  assert.equal(f.sessions.get("cs_racing").status, "expired");
+  assert.equal(
+    (await user.request("/api/checkout", "POST", { courseId: "beginner" }))
+      .status,
+    401,
+  );
+  assert.equal(creates, 1);
+});
+
+test("account deletion requires its owner, current password, exact confirmation, CSRF and origin", async (t) => {
+  const f = await fixture(t),
+    user = await f.register("owner@example.test");
+  assert.equal(
+    (await f.client().request("/api/account", "DELETE", body)).status,
+    401,
+  );
+  assert.equal(
+    (
+      await user.request("/api/account", "DELETE", {
+        ...body,
+        password: "wrong",
+      })
+    ).status,
+    401,
+  );
+  assert.equal(
+    (
+      await user.request("/api/account", "DELETE", {
+        ...body,
+        confirmation: "delete",
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await user.request("/api/account", "DELETE", {
+        ...body,
+        userId: "other-user",
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await user.request("/api/account", "DELETE", body, {
+        "x-csrf-token": "forged",
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await user.request("/api/account", "DELETE", body, {
+        origin: "https://untrusted.example",
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (await f.db.query("SELECT count(*)::int AS n FROM users")).rows[0].n,
+    1,
+  );
+  assert.deepEqual(f.calls, []);
+});
+
+test("deletion erases personal records, revokes every session and detaches payment evidence without affecting others", async (t) => {
+  const f = await fixture(t),
+    user = await f.register("erase@example.test"),
+    other = await f.register("other@example.test"),
+    second = f.client();
+  await second.request("/api/auth/login", "POST", {
+    email: "erase@example.test",
+    password,
+  });
+  const oldCookie = second.cookie;
+  await f.db.query(
+    "INSERT INTO enrolments(user_id,course_id,source) VALUES($1,'beginner','sample'),($2,'beginner','sample')",
+    [user.id, other.id],
+  );
+  await f.db.query(
+    "INSERT INTO lesson_progress(user_id,lesson_id) VALUES($1,'beginner-1'),($2,'beginner-1')",
+    [user.id, other.id],
+  );
+  await f.db.query(
+    "INSERT INTO workouts(id,user_id,title,day,exercises,notes) VALUES('own-workout',$1,'Private','2026-11-02','[]','Private notes')",
+    [user.id],
+  );
+  await f.db.query(
+    "INSERT INTO skills(id,user_id,name,value,unit,day) VALUES('own-skill',$1,'Private',1,'reps','2026-11-02')",
+    [user.id],
+  );
+  await f.db.query(
+    "INSERT INTO checkins(id,user_id,week,message,feedback) VALUES('own-checkin',$1,'2026-11-02','Private update','Private feedback')",
+    [user.id],
+  );
+  await f.db.query(
+    "INSERT INTO coach_audit(user_id,action,route) VALUES($1,'PATCH','/api/admin/courses')",
+    [user.id],
+  );
+  await f.db.query(
+    "INSERT INTO media(id,filename,original_name,mime,size) VALUES('shared-video','shared.webm','Shared lesson','video/webm',1)",
+  );
+  await f.db.query(
+    "INSERT INTO video_playback(user_id,session_hash,media_id,token_hash,expires_at) VALUES($1,$2,'shared-video','old-playback',now()+interval '90 seconds')",
+    [user.id, digest(second.cookie.split("=")[1])],
+  );
+  await f.db.query(
+    "INSERT INTO orders(id,user_id,course_id,session_id,status,amount,currency) VALUES('retained-order',$1,'beginner','cs_paid','paid',25000,'gbp')",
+    [user.id],
+  );
+  await f.db.query(
+    "INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status,subscription_id,customer_id) VALUES('retained-coaching',$1,'monthly','price_monthly',20000,'gbp','paid','sub_active','cus_private')",
+    [user.id],
+  );
+  f.subscriptions.set("sub_active", { status: "active" });
+  const result = await user.request("/api/account", "DELETE", body);
+  assert.equal(result.status, 200);
+  assert.match(result.response.headers["set-cookie"], /Max-Age=0/);
+  for (const table of [
+    "users",
+    "sessions",
+    "account_tokens",
+    "enrolments",
+    "lesson_progress",
+    "workouts",
+    "skills",
+    "checkins",
+    "coach_audit",
+    "video_playback",
+  ]) {
+    const column = table === "users" ? "id" : "user_id";
+    assert.equal(
+      (
+        await f.db.query(
+          `SELECT count(*)::int AS n FROM ${table} WHERE ${column}=$1`,
+          [user.id],
+        )
+      ).rows[0].n,
+      0,
+      table,
+    );
+  }
+  const order = (
+    await f.db.query("SELECT * FROM orders WHERE id='retained-order'")
+  ).rows[0];
+  assert.equal(order.user_id, null);
+  assert.equal(Number(order.amount), 25000);
+  const coaching = (
+    await f.db.query(
+      "SELECT * FROM coaching_orders WHERE id='retained-coaching'",
+    )
+  ).rows[0];
+  assert.equal(coaching.user_id, null);
+  assert.equal(coaching.customer_id, null);
+  assert.deepEqual(f.calls, [
+    ["cancel", "sub_active", { invoice_now: false, prorate: false }],
+  ]);
+  second.cookie = oldCookie;
+  assert.equal((await second.request("/api/session")).data.user, null);
+  for (const endpoint of [
+    "/api/dashboard",
+    "/api/courses/beginner",
+    "/api/media/shared-video",
+  ])
+    assert.equal((await second.request(endpoint)).status, 401);
+  assert.equal(
+    (
+      await second.request("/api/auth/login", "POST", {
+        email: "erase@example.test",
+        password,
+      })
+    ).status,
+    401,
+  );
+  assert.equal(
+    (await other.request("/api/courses/beginner")).data.lessons[0].completed,
+    true,
+  );
+  assert.equal(
+    (await f.db.query("SELECT count(*)::int AS n FROM media")).rows[0].n,
+    1,
+  );
+  const replacement = await f.register("erase@example.test");
+  assert.notEqual(replacement.id, user.id);
+  assert.equal(
+    (await replacement.request("/api/dashboard")).data.courses.length,
+    0,
+  );
+});
+
+test("pending checkouts expire and newly completed monthly checkout subscriptions are cancelled before erasure", async (t) => {
+  const f = await fixture(t),
+    user = await f.register("pending@example.test");
+  await f.db.query(
+    "INSERT INTO orders(id,user_id,course_id,session_id,status) VALUES('pending-course',$1,'beginner','cs_open','pending')",
+    [user.id],
+  );
+  await f.db.query(
+    "INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status,session_id) VALUES('pending-monthly',$1,'monthly','price_monthly',20000,'gbp','pending','cs_completed')",
+    [user.id],
+  );
+  f.sessions.set("cs_open", { status: "open" });
+  f.sessions.set("cs_completed", {
+    status: "complete",
+    subscription: "sub_new",
+  });
+  f.subscriptions.set("sub_new", { status: "active" });
+  assert.equal(
+    (await user.request("/api/account", "DELETE", body)).status,
+    200,
+  );
+  assert.deepEqual(f.calls, [
+    ["expire", "cs_open"],
+    ["cancel", "sub_new", { invoice_now: false, prorate: false }],
+  ]);
+  // Webhooks can arrive after deletion. Retain transaction evidence without
+  // recreating an enrolment, customer link or account for a reused email.
+  for (const [id, metadata, extra] of [
+    [
+      "cs_open",
+      { orderId: "pending-course" },
+      { mode: "payment", amount_total: 25000 },
+    ],
+    [
+      "cs_completed",
+      { coachingOrderId: "pending-monthly" },
+      {
+        mode: "subscription",
+        amount_total: 20000,
+        subscription: "sub_new",
+        client_reference_id: "pending-monthly",
+        customer: "cus_late",
+      },
+    ],
+  ]) {
+    const payload = JSON.stringify({
+      id: `evt_late_${id}`,
+      type: "checkout.session.completed",
+      livemode: false,
+      data: {
+        object: {
+          id,
+          metadata,
+          payment_status: "paid",
+          payment_intent: `pi_${id}`,
+          currency: "gbp",
+          livemode: false,
+          ...extra,
+        },
+      },
+    });
+    const signature = f.stripe.webhooks.generateTestHeaderString({
+      payload,
+      secret: f.config.stripeWebhookSecret,
+    });
+    const response = await f.app.inject({
+      method: "POST",
+      url: "/api/stripe/webhook",
+      payload,
+      headers: {
+        "content-type": "application/json",
+        "stripe-signature": signature,
+      },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+  }
+  assert.equal(
+    (await f.db.query("SELECT count(*)::int AS n FROM enrolments")).rows[0].n,
+    0,
+  );
+  const retained = (
+    await f.db.query(
+      "SELECT user_id,customer_id FROM coaching_orders WHERE id='pending-monthly'",
+    )
+  ).rows[0];
+  assert.equal(retained.user_id, null);
+  assert.equal(retained.customer_id, null);
+});
+
+test("provider failure leaves the account intact and deletion can safely be retried", async (t) => {
+  const f = await fixture(t),
+    user = await f.register("outage@example.test");
+  await f.db.query(
+    "INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status,subscription_id) VALUES('retry-coaching',$1,'monthly','price_monthly',20000,'gbp','paid','sub_retry')",
+    [user.id],
+  );
+  f.subscriptions.set("sub_retry", { status: "active" });
+  f.offline(true);
+  const result = await user.request("/api/account", "DELETE", body);
+  assert.equal(result.status, 503);
+  assert.ok(!JSON.stringify(result.data).includes("private provider outage"));
+  assert.equal((await user.request("/api/session")).data.user.id, user.id);
+  f.offline(false);
+  f.subscriptions.set("sub_retry", { status: "canceled" });
+  assert.equal(
+    (await user.request("/api/account", "DELETE", body)).status,
+    200,
+  );
+  assert.deepEqual(f.calls, []);
+});
+
+test("unconfigured payment cleanup and unfinished checkout creation cannot report successful deletion", async (t) => {
+  const f = await fixture(t, { connected: false }),
+    user = await f.register("no-provider@example.test");
+  await f.db.query(
+    "INSERT INTO orders(id,user_id,course_id,session_id,status) VALUES('unconfigured',$1,'beginner','cs_missing','pending')",
+    [user.id],
+  );
+  assert.equal(
+    (await user.request("/api/account", "DELETE", body)).status,
+    503,
+  );
+  await f.db.query("UPDATE orders SET session_id=NULL WHERE id='unconfigured'");
+  assert.equal(
+    (await user.request("/api/account", "DELETE", body)).status,
+    409,
+  );
+  assert.equal((await user.request("/api/session")).data.user.id, user.id);
+});

@@ -3,6 +3,7 @@ import { InstagramLogoIcon } from "@phosphor-icons/react/dist/csr/InstagramLogo"
 import type { Course } from "./types";
 import { onlineCoaching } from "../data";
 import { ProgrammeFilters } from "./ui/ProgrammeFilters";
+import { CourseCover } from "./CourseCover";
 export function Courses({
   courses,
   onJoin,
@@ -63,7 +64,10 @@ export function Courses({
         )}
         {visible.map((c) => (
           <article key={c.id}>
-            <img src={c.image} alt="Josh practising calisthenics outdoors" />
+            <CourseCover
+              course={c}
+              sizes="(max-width: 600px) calc(100vw - 36px), (max-width: 1100px) 45vw, 30vw"
+            />
             <div>
               <p className="academy-eyebrow">
                 {c.level} · {c.lesson_count ?? c.total ?? 0} lessons

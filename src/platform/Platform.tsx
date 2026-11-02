@@ -559,6 +559,16 @@ export function Platform() {
           orders={workspace.orders}
           demo={demo}
           busy={busy}
+          onDelete={async (password) => {
+            await api("/account", "DELETE", {
+              password,
+              confirmation: "DELETE",
+            });
+            setCsrf(null);
+            // Full navigation discards private state. Avoid re-rendering the
+            // signed-out workspace and starting new requests during unload.
+            location.replace("/learn/login?account=deleted");
+          }}
           onResend={() =>
             void run(async () => {
               const response = await api<{ message: string; devLink?: string }>(

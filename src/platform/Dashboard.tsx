@@ -1,3 +1,4 @@
+import { CourseCover } from "./CourseCover";
 import type { Dashboard as Data } from "./types";
 import { sampleLessons } from "./sample";
 import { onlineCoaching } from "../data";
@@ -20,7 +21,10 @@ export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
       <div className="dashboard-lead">
         {course ? (
           <a className="continue-course" href={`${prefix}/course/${course.id}`}>
-            <img src={course.image} alt="Josh training at the outdoor bars" />
+            <CourseCover
+              course={course}
+              sizes="(max-width: 800px) calc(100vw - 36px), 40vw"
+            />
             <div>
               <p>{course.sample ? "Sample course" : "Your programme"}</p>
               <h2>{course.title}</h2>

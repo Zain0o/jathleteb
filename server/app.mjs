@@ -14,6 +14,7 @@ import { mediaRoutes } from "./media.mjs";
 import { paymentRoutes } from "./payments.mjs";
 import { fail } from "./security.mjs";
 import { coachingRoutes, validateCoachingConfig } from "./coaching.mjs";
+import { accountRoutes } from "./account.mjs";
 
 export async function buildApp({
   db,
@@ -144,6 +145,7 @@ export async function buildApp({
       : null);
   await paymentRoutes(app, { db, config, stripe });
   await coachingRoutes(app, { db, config, stripe });
+  await accountRoutes(app, { db, config, stripe });
   if (config.serveWebsite) {
     for (const policy of ["terms", "privacy", "copyright"])
       app.get(`/${policy}`, async (_request, reply) =>

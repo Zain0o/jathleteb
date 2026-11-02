@@ -142,6 +142,7 @@ export const policies: Record<
       {
         title: "Retention",
         paragraphs: [
+          "Connected account holders can use Account → Delete my account, confirm their current password and type DELETE. This permanently removes their profile, sessions, reset and verification tokens, course access, lesson progress, workouts, skill records and coaching check-ins from the active learning database. Coaching subscriptions are cancelled and open checkouts closed before deletion can finish. Deletion does not automatically refund a purchase. Limited transaction evidence is retained without the account link for accounting, payment disputes and payment-event reconciliation; it is not a usable training account. Payment-provider records and conversations held in WhatsApp are managed separately.",
           "Training and account information is kept while needed to provide your account and service, resolve an outstanding issue or meet a legal obligation. After an account closes or you request deletion, records should be deleted or anonymised unless there is a specific lawful reason to retain them, such as an unresolved payment dispute or required accounting evidence. Retained data must be limited to that purpose. Backups and operational cleanup must follow the final retention schedule, which remains to be confirmed before live launch.",
         ],
       },
