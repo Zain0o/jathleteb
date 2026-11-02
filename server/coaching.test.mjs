@@ -359,6 +359,50 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
     assert.ok(!response.body.includes(destination));
   }
   await t.test(
+    "check-ins require current separate coaching payment, not sample enrolment",
+    async () => {
+      const sample = await client();
+      await sample.request("/api/courses/beginner/enrol", "POST", {});
+      const body = {
+        week: "2026-10-26",
+        message: "My training week went very well.",
+      };
+      assert.equal(
+        (await sample.request("/api/checkins", "POST", body)).statusCode,
+        403,
+      );
+      for (const plan of ["twelve-week", "monthly"]) {
+        const { who, object } = await paidClient(plan);
+        const sent = await who.request("/api/checkins", "POST", body);
+        assert.equal(sent.statusCode, 200, sent.body);
+        assert.equal(
+          (await who.request("/api/checkins", "POST", body)).statusCode,
+          409,
+        );
+        // Provider-side revocation must work even before a webhook arrives.
+        if (plan === "monthly")
+          subscriptions.get(object.subscription).status = "past_due";
+        else intents.get(object.payment_intent).latest_charge.refunded = true;
+        const revoked = await who.request("/api/checkins", "POST", {
+          ...body,
+          week: "2026-11-02",
+        });
+        assert.equal(revoked.statusCode, 403, revoked.body);
+      }
+      const pending = await client();
+      await checkout(pending);
+      assert.equal(
+        (await pending.request("/api/checkins", "POST", body)).statusCode,
+        403,
+      );
+      const another = await client();
+      assert.equal(
+        (await another.request("/api/checkins", "POST", body)).statusCode,
+        403,
+      );
+    },
+  );
+  await t.test(
     "anonymous, unverified, unpaid, free enrolments and forged client state cannot reveal the link",
     async () => {
       const who = await client(),

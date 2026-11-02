@@ -8,7 +8,7 @@ const liveMode = (config) => /^(sk|rk)_live_/.test(config.stripeKey ?? "");
 const denied = () =>
   fail(
     403,
-    "WhatsApp support requires a confirmed, active online coaching payment.",
+    "This benefit requires a confirmed, active online coaching payment.",
   );
 const plans = (config) => ({
   monthly: {
@@ -330,7 +330,48 @@ async function verifyCurrentPayment(stripe, order, config) {
   );
 }
 
+export async function requirePaidCoaching(request, { db, stripe, config }) {
+  if (!request.user.verified) denied();
+  const orders = (
+    await db.query(
+      "SELECT * FROM coaching_orders WHERE user_id=$1 AND status='paid' ORDER BY confirmed_at DESC LIMIT 10",
+      [request.user.id],
+    )
+  ).rows;
+  if (!orders.length) denied();
+  if (!stripe || !config.stripeWebhookSecret)
+    fail(503, "Online coaching is not connected yet.");
+  let eligible = false;
+  for (const order of orders) {
+    let intent;
+    try {
+      intent = await verifyCurrentPayment(stripe, order, config);
+    } catch (error) {
+      if (error.statusCode === 403) continue;
+      throw error;
+    }
+    // Recheck after provider reads: concurrent refund/cancellation must not reuse stale DB state.
+    const current = (
+      await db.query(
+        `SELECT 1 FROM coaching_orders o WHERE o.id=$1 AND o.user_id=$2 AND o.status='paid'
+        AND NOT EXISTS(SELECT 1 FROM stripe_payment_states p WHERE p.payment_intent=$3 AND p.status IN ('refunded','disputed'))
+        AND NOT EXISTS(SELECT 1 FROM coaching_payment_blocks b WHERE b.payment_intent=$3)
+        AND EXISTS(SELECT 1 FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$4 AND s.user_id=$2 AND s.expires_at>now() AND u.verified)`,
+        [order.id, request.user.id, intent, request.session.token_hash],
+      )
+    ).rows[0];
+    if (current) {
+      eligible = true;
+      break;
+    }
+  }
+  if (!eligible) denied();
+}
+
 export async function coachingRoutes(app, { db, config, stripe }) {
+  app.decorate("requirePaidCoaching", (request) =>
+    requirePaidCoaching(request, { db, stripe, config }),
+  );
   const ready = () => {
     if (!stripe || !config.stripeWebhookSecret || !config.coachingWhatsappUrl)
       fail(503, "Online coaching is not connected yet.");
@@ -407,40 +448,8 @@ export async function coachingRoutes(app, { db, config, stripe }) {
     },
     async (request, reply) => {
       z.object({}).strict().parse(request.body);
-      if (!request.user.verified) denied();
-      const orders = (
-        await db.query(
-          "SELECT * FROM coaching_orders WHERE user_id=$1 AND status='paid' ORDER BY confirmed_at DESC LIMIT 10",
-          [request.user.id],
-        )
-      ).rows;
-      if (!orders.length) denied();
       ready();
-      let eligible = false;
-      for (const order of orders) {
-        let intent;
-        try {
-          intent = await verifyCurrentPayment(stripe, order, config);
-        } catch (error) {
-          if (error.statusCode === 403) continue;
-          throw error;
-        }
-        // Recheck after provider reads: concurrent refund/cancellation must not reuse stale DB state.
-        const current = (
-          await db.query(
-            `SELECT 1 FROM coaching_orders o WHERE o.id=$1 AND o.user_id=$2 AND o.status='paid'
-        AND NOT EXISTS(SELECT 1 FROM stripe_payment_states p WHERE p.payment_intent=$3 AND p.status IN ('refunded','disputed'))
-        AND NOT EXISTS(SELECT 1 FROM coaching_payment_blocks b WHERE b.payment_intent=$3)
-        AND EXISTS(SELECT 1 FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$4 AND s.user_id=$2 AND s.expires_at>now() AND u.verified)`,
-            [order.id, request.user.id, intent, request.session.token_hash],
-          )
-        ).rows[0];
-        if (current) {
-          eligible = true;
-          break;
-        }
-      }
-      if (!eligible) denied();
+      await requirePaidCoaching(request, { db, stripe, config });
       reply.header("Cache-Control", "private, no-store");
       reply.header("Vary", "Cookie, Origin");
       reply.header("Referrer-Policy", "no-referrer");

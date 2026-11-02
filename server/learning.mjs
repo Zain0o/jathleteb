@@ -272,14 +272,7 @@ export async function learningRoutes(app, { db }) {
       const b = z
         .object({ week: date, message: z.string().trim().min(10).max(5000) })
         .parse(request.body);
-      const access = (
-        await db.query(
-          "SELECT 1 FROM enrolments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=$1 AND e.active AND c.published AND c.coaching",
-          [request.user.id],
-        )
-      ).rows[0];
-      if (!access)
-        fail(403, "Join a programme with coaching before sending a check-in.");
+      await app.requirePaidCoaching(request);
       const week = new Date(b.week);
       week.setUTCDate(week.getUTCDate() - ((week.getUTCDay() + 6) % 7));
       try {
