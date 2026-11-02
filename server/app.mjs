@@ -41,6 +41,7 @@ export async function buildApp({
   await app.register(staticPlugin, {
     root: path.resolve("dist"),
     serve: config.serveWebsite ?? false,
+    dotfiles: "ignore",
   });
   const websiteConfig = JSON.parse(
     await readFile(new URL("../vercel.json", import.meta.url), "utf8"),

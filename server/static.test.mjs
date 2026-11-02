@@ -1,0 +1,95 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import Fastify from "fastify";
+import staticPlugin from "@fastify/static";
+import { randomUUID } from "node:crypto";
+import { buildApp } from "./app.mjs";
+import { openDatabase } from "./db.mjs";
+
+test("the application static server ignores hidden files in its public root", async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "jathleteb-hidden-"));
+  const db = await openDatabase({ directory: "memory://" });
+  const filename = `.private-fixture-${randomUUID()}`;
+  await mkdir("dist", { recursive: true });
+  await writeFile(path.join("dist", filename), "Hidden application fixture");
+  const app = await buildApp({
+    db,
+    config: {
+      origin: "http://127.0.0.1:5173",
+      serveWebsite: true,
+      devMail: true,
+      mediaDirectory: directory,
+    },
+    sendMail: async () => {},
+  });
+  t.after(async () => {
+    await app.close();
+    await db.close();
+    await rm(path.join("dist", filename), { force: true });
+    await rm(directory, { recursive: true, force: true });
+  });
+  const response = await app.inject(`/${filename}`);
+  assert.notEqual(response.statusCode, 200);
+  assert.doesNotMatch(response.body, /Hidden application fixture/);
+});
+
+// Exercise both the normal static handler and its dependency-backed glob walk.
+for (const wildcard of [true, false]) {
+  test(`static assets remain contained and deliver correctly (wildcard=${wildcard})`, async (t) => {
+    const directory = await mkdtemp(
+      path.join(os.tmpdir(), "jathleteb-static-"),
+    );
+    const root = path.join(directory, "public");
+    await mkdir(path.join(root, "assets"), { recursive: true });
+    await writeFile(
+      path.join(root, "index.html"),
+      "<!doctype html><title>Local static fixture</title>",
+    );
+    await writeFile(
+      path.join(root, "assets", "site.css"),
+      "body { color: lime; }",
+    );
+    await writeFile(path.join(root, ".private-fixture"), "Hidden fixture");
+    await writeFile(
+      path.join(directory, "private.txt"),
+      "Outside public root fixture",
+    );
+    const app = Fastify();
+    t.after(async () => {
+      await app.close();
+      await rm(directory, { recursive: true, force: true });
+    });
+    await app.register(staticPlugin, {
+      root,
+      wildcard,
+      serveDotFiles: false,
+      dotfiles: "ignore",
+    });
+    const index = await app.inject("/");
+    assert.equal(index.statusCode, 200);
+    assert.match(index.body, /Local static fixture/);
+    const css = await app.inject("/assets/site.css");
+    assert.equal(css.statusCode, 200);
+    assert.match(css.headers["content-type"], /text\/css/);
+    assert.equal(css.body, "body { color: lime; }");
+    const head = await app.inject({ url: "/assets/site.css", method: "HEAD" });
+    assert.equal(head.statusCode, 200);
+    assert.equal(head.body, "");
+    for (const url of [
+      "/.private-fixture",
+      "/missing.css",
+      "/%2e%2e/private.txt",
+      "/assets/%2e%2e/%2e%2e/private.txt",
+    ]) {
+      const response = await app.inject(url);
+      assert.notEqual(response.statusCode, 200, url);
+      assert.doesNotMatch(
+        response.body,
+        /Hidden fixture|Outside public root fixture/,
+      );
+    }
+  });
+}

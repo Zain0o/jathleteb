@@ -6,7 +6,7 @@
   "scripts": {
     "dev:api": "node --env-file-if-exists=.env server/index.mjs",
     "coach:create": "node --env-file-if-exists=.env server/create-coach.mjs",
-    "test:platform": "node --test server/platform.test.mjs server/coaching.test.mjs server/account.test.mjs server/release.test.mjs server/storage.test.mjs",
+    "test:platform": "node --test server/platform.test.mjs server/coaching.test.mjs server/account.test.mjs server/release.test.mjs server/storage.test.mjs server/static.test.mjs",
     "test:postgres": "node --test server/concurrency.test.mjs",
     "test:session-ui": "node scripts/check-session-race.mjs",
     "test:workflow": "node --test scripts/workflow.test.mjs scripts/ship-pr.test.mjs",
@@ -50,5 +50,10 @@
     "sharp": "^0.35.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.5"
+  },
+  "overrides": {
+    "@fastify/static": {
+      "glob": "^14.0.3"
+    }
   }
 }

@@ -47,4 +47,6 @@ The build includes the artifact security guard, so Vercel deployments and CI bot
 
 Keep the GitHub repository private, protect GitHub and Vercel accounts with MFA, and review access, branch protection, deployment protection and spend alerts. Account MFA and all account-level policies must be verified by the owner; application headers cannot enforce them.
 
+The `@fastify/static` dependency has a scoped `glob` override while its upstream dependency range remains on version 13. The lockfile resolves patched `glob` 14.0.3 and `minimatch` 11.0.4, addressing [the glob cancellation advisory](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) and [the minimatch amplification advisory](https://github.com/advisories/GHSA-g3hv-75wg-m249). Static delivery, HEAD responses, hidden files and traversal rejection are tested in both wildcard and precomputed-glob modes. Reassess the override when the plugin adopts patched dependencies; do not downgrade the Fastify plugin across incompatible major versions merely to silence an audit.
+
 Report suspected vulnerabilities privately to the repository owner. Do not publish credentials, personal data or proof-of-concept attack traffic. Do not load-test production without an agreed test plan and hosting-provider approval.
