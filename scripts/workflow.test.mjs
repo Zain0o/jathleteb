@@ -8,13 +8,42 @@ import {
   daggerVersion,
   runDagger,
 } from "./dagger-check.mjs";
-import { verifyPr } from "./verify-pr.mjs";
+import { verifyPr, withCommittedWorkspace } from "./verify-pr.mjs";
+import { existsSync } from "node:fs";
 
 const verify = (options) =>
   verifyPr({
     withWorkspace: (_sha, _exec, run) => run("/committed/source"),
     ...options,
   });
+
+test("committed snapshots get an independent Git root and are removed on failure", () => {
+  const calls = [];
+  let workspace;
+  assert.throws(
+    () =>
+      withCommittedWorkspace(
+        "recorded-sha",
+        (program, args) => calls.push([program, args]),
+        (directory) => {
+          workspace = directory;
+          assert.ok(existsSync(workspace));
+          assert.deepEqual(calls[0][1].slice(0, 2), [
+            "archive",
+            "--format=tar",
+          ]);
+          assert.equal(calls[0][1].at(-1), "recorded-sha");
+          assert.deepEqual(calls.at(-1), [
+            "git",
+            ["-C", workspace, "init", "--quiet"],
+          ]);
+          throw new Error("snapshot check failed");
+        },
+      ),
+    /snapshot check failed/,
+  );
+  assert.equal(existsSync(workspace), false);
+});
 
 test("local execution strips remote engines, credentials and external telemetry", () => {
   const env = localEnvironment({

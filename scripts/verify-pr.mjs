@@ -79,6 +79,9 @@ export function withCommittedWorkspace(sha, exec, verify) {
     const archive = resolve(directory, "commit.tar");
     exec("git", ["archive", "--format=tar", `--output=${archive}`, sha]);
     exec("tar", ["-xf", archive, "-C", workspace]);
+    // Dagger 1.0 discovers workspace configuration from a Git root. A fresh
+    // empty repository provides that marker without linking the live checkout.
+    exec("git", ["-C", workspace, "init", "--quiet"]);
     return verify(workspace);
   } finally {
     rmSync(directory, { recursive: true, force: true });
