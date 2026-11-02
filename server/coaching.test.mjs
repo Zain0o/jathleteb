@@ -359,6 +359,121 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
     assert.ok(!response.body.includes(destination));
   }
   await t.test(
+    "failed delayed monthly payments retain billing identity without access, block duplicates and cancel on deletion",
+    async () => {
+      const { passwordHash } = await import("./security.mjs");
+      const originalCancel = stripe.subscriptions.cancel;
+      const cancelled = [];
+      stripe.subscriptions.cancel = async (id) => {
+        cancelled.push(id);
+        const sub = subscriptions.get(id);
+        sub.status = "canceled";
+        return copy(sub);
+      };
+      stripe.billingPortal.sessions.create = async () => ({
+        url: "https://billing.stripe.com/p/session/fixture",
+      });
+      try {
+        for (const scenario of [
+          "completed-first",
+          "failure-first",
+          "legacy-missing-references",
+        ]) {
+          const who = await client(),
+            order = await checkout(who, "monthly"),
+            object = providerPaid(order);
+          object.payment_status = "unpaid";
+          sessions.get(order.session_id).payment_status = "unpaid";
+          if (scenario === "legacy-missing-references")
+            await db.query(
+              "UPDATE coaching_orders SET status='failed',subscription_id=NULL,customer_id=NULL WHERE id=$1",
+              [order.id],
+            );
+          else {
+            if (scenario === "completed-first")
+              assert.equal((await hook(object)).response.statusCode, 200);
+            assert.equal(
+              (await hook(object, "checkout.session.async_payment_failed"))
+                .response.statusCode,
+              200,
+            );
+            const saved = (
+              await db.query("SELECT * FROM coaching_orders WHERE id=$1", [
+                order.id,
+              ])
+            ).rows[0];
+            assert.equal(saved.status, "failed");
+            assert.equal(saved.subscription_id, object.subscription);
+            assert.equal(saved.customer_id, object.customer);
+          }
+          assert.equal(
+            (await who.request("/api/coaching/whatsapp")).statusCode,
+            403,
+          );
+          assert.equal(
+            (
+              await who.request("/api/checkins", "POST", {
+                week: "2026-11-02",
+                message: "This should not grant paid access.",
+              })
+            ).statusCode,
+            403,
+          );
+          const before = sequence;
+          assert.equal(
+            (
+              await who.request("/api/coaching/checkout", "POST", {
+                plan: "monthly",
+              })
+            ).statusCode,
+            409,
+          );
+          assert.equal(sequence, before);
+          assert.equal(
+            (await who.request("/api/coaching/portal")).statusCode,
+            200,
+          );
+          if (scenario === "legacy-missing-references") {
+            await db.query(
+              "UPDATE coaching_orders SET subscription_id=NULL,customer_id=NULL WHERE id=$1",
+              [order.id],
+            );
+            networkDown = true;
+            try {
+              assert.equal(
+                (
+                  await who.request("/api/coaching/checkout", "POST", {
+                    plan: "monthly",
+                  })
+                ).statusCode,
+                503,
+              );
+              assert.equal(sequence, before);
+            } finally {
+              networkDown = false;
+            }
+          }
+          await db.query("UPDATE users SET password_hash=$1 WHERE id=$2", [
+            await passwordHash("Deletion sample password!"),
+            who.id,
+          ]);
+          const erased = await who.request("/api/account", "DELETE", {
+            password: "Deletion sample password!",
+            confirmation: "DELETE",
+          });
+          assert.equal(erased.statusCode, 200, erased.body);
+          assert.equal(
+            subscriptions.get(object.subscription).status,
+            "canceled",
+          );
+          assert.ok(cancelled.includes(object.subscription));
+        }
+      } finally {
+        stripe.subscriptions.cancel = originalCancel;
+      }
+    },
+  );
+  await t.test(
     "coaching history is owner-scoped and billing portal uses only the saved customer",
     async () => {
       const { who, order, object } = await paidClient("monthly");

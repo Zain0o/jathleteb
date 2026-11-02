@@ -104,7 +104,7 @@ async function stopBilling(tx, userId, stripe) {
   const checkouts = (
     await tx.query(
       `SELECT id,session_id,checkout_params,created_at,'course' AS kind,NULL::text AS plan FROM orders WHERE user_id=$1 AND status='pending'
-    UNION ALL SELECT id,session_id,checkout_params,created_at,'coaching' AS kind,plan FROM coaching_orders WHERE user_id=$1 AND status='pending'`,
+    UNION ALL SELECT id,session_id,checkout_params,created_at,'coaching' AS kind,plan FROM coaching_orders WHERE user_id=$1 AND (status='pending' OR (plan='monthly' AND subscription_id IS NULL AND (session_id IS NOT NULL OR status='paid')))`,
       [userId],
     )
   ).rows;

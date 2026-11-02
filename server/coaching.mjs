@@ -73,10 +73,82 @@ function matchingPrice(price, plan, config) {
   );
 }
 
+// Billing identity and payment entitlement are independent: an unpaid or
+// failed asynchronous payment can still leave a live recurring subscription.
+async function recordCoachingBilling(tx, order, session, config) {
+  const customer = reference(session.customer),
+    subscription = reference(session.subscription);
+  if (
+    session.id !== order.session_id ||
+    session.livemode !== liveMode(config) ||
+    session.client_reference_id !== order.id ||
+    session.metadata?.coachingOrderId !== order.id ||
+    session.amount_total !== order.amount ||
+    session.currency !== order.currency ||
+    session.mode !== plans(config)[order.plan].mode ||
+    !customer ||
+    (order.plan === "monthly" && !subscription) ||
+    (order.subscription_id && order.subscription_id !== subscription) ||
+    (order.customer_id && order.customer_id !== customer)
+  )
+    fail(400, "Billing references do not match the coaching order.");
+  const current = {
+    ...order,
+    subscription_id: subscription ?? null,
+    customer_id: order.user_id ? customer : null,
+  };
+  await tx.query(
+    "UPDATE coaching_orders SET subscription_id=$1,customer_id=$2 WHERE id=$3",
+    [current.subscription_id, current.customer_id, order.id],
+  );
+  return current;
+}
+async function reconcileMonthlyBilling(tx, stripe, order, config) {
+  if (order.subscription_id && order.customer_id) return order;
+  if (!order.session_id)
+    fail(
+      409,
+      "Your previous subscription needs reconciliation. Please contact support.",
+    );
+  const session = await stripe.checkout.sessions.retrieve(order.session_id);
+  if (session.status === "complete")
+    return recordCoachingBilling(tx, order, session, config);
+  if (
+    session.status === "expired" ||
+    (session.status === "open" && order.status === "pending")
+  )
+    return null;
+  fail(
+    409,
+    "Your coaching checkout needs reconciliation before another subscription can be created.",
+  );
+}
+
 // Called only inside the existing signed, raw-body, idempotent webhook transaction.
 export async function applyCoachingEvent(tx, event, config) {
   const object = event.data.object;
   const orderId = object.metadata?.coachingOrderId;
+  if (
+    orderId &&
+    [
+      "checkout.session.completed",
+      "checkout.session.async_payment_failed",
+    ].includes(event.type) &&
+    object.payment_status !== "paid"
+  ) {
+    const order = (
+      await tx.query(
+        "SELECT * FROM coaching_orders WHERE id=$1 AND session_id=$2 FOR UPDATE",
+        [orderId, object.id],
+      )
+    ).rows[0];
+    if (!order) fail(409, "The coaching order is not ready. Retry this event.");
+    if (event.livemode !== liveMode(config))
+      fail(400, "Payment environment mismatch.");
+    if (order.plan === "monthly")
+      await recordCoachingBilling(tx, order, object, config);
+    if (event.type === "checkout.session.completed") return true;
+  }
   if (
     [
       "checkout.session.completed",
@@ -387,7 +459,7 @@ export async function coachingRoutes(app, { db, config, stripe }) {
     const orders = request.user
       ? (
           await db.query(
-            "SELECT id,plan,amount,currency,status,confirmed_at,created_at,subscription_id IS NOT NULL AS recurring FROM coaching_orders WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100",
+            "SELECT id,plan,amount,currency,status,confirmed_at,created_at,(plan='monthly' AND (subscription_id IS NOT NULL OR session_id IS NOT NULL)) AS recurring FROM coaching_orders WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100",
             [request.user.id],
           )
         ).rows
@@ -414,14 +486,20 @@ export async function coachingRoutes(app, { db, config, stripe }) {
         if (!user.verified)
           fail(403, "Verify your email before managing billing.");
         if (!stripe) fail(503, "Coaching billing is not connected yet.");
-        const order = (
+        let order = (
           await tx.query(
-            "SELECT * FROM coaching_orders WHERE user_id=$1 AND subscription_id IS NOT NULL AND customer_id IS NOT NULL ORDER BY created_at DESC LIMIT 1",
+            "SELECT * FROM coaching_orders WHERE user_id=$1 AND plan='monthly' AND (subscription_id IS NOT NULL OR session_id IS NOT NULL) ORDER BY created_at DESC LIMIT 1",
             [user.id],
           )
         ).rows[0];
         if (!order)
           fail(404, "You do not have a coaching subscription to manage.");
+        order = await reconcileMonthlyBilling(tx, stripe, order, config);
+        if (!order)
+          fail(
+            409,
+            "Your coaching subscription is not ready for billing management.",
+          );
         const subscription = await stripe.subscriptions.retrieve(
           order.subscription_id,
         );
@@ -465,16 +543,18 @@ export async function coachingRoutes(app, { db, config, stripe }) {
           // every known subscription, including revoked/refunded orders.
           const previous = (
             await tx.query(
-              "SELECT subscription_id,customer_id FROM coaching_orders WHERE user_id=$1 AND plan='monthly' AND (subscription_id IS NOT NULL OR status='paid')",
+              "SELECT * FROM coaching_orders WHERE user_id=$1 AND plan='monthly' AND (subscription_id IS NOT NULL OR session_id IS NOT NULL OR status='paid')",
               [request.user.id],
             )
           ).rows;
-          for (const order of previous) {
-            if (!order.subscription_id)
-              fail(
-                409,
-                "Your previous subscription needs reconciliation. Please contact support.",
-              );
+          for (const saved of previous) {
+            const order = await reconcileMonthlyBilling(
+              tx,
+              stripe,
+              saved,
+              config,
+            );
+            if (!order) continue;
             const subscription = await stripe.subscriptions.retrieve(
               order.subscription_id,
             );
