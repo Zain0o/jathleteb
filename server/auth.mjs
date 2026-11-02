@@ -183,6 +183,18 @@ export async function authRoutes(app, { db, config, sendMail }) {
       .object({ token: z.string().min(32).max(100) })
       .parse(request.body);
     await db.transaction(async (tx) => {
+      const pending = (
+        await tx.query(
+          "SELECT user_id FROM account_tokens WHERE token_hash=$1 AND purpose='verify' AND expires_at>now()",
+          [digest(value)],
+        )
+      ).rows[0];
+      if (!pending)
+        fail(400, "That verification link has expired or was already used.");
+      // Match reset/deletion lock ordering: account first, then its tokens.
+      await tx.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [
+        pending.user_id,
+      ]);
       const rows = await tx.query(
         "DELETE FROM account_tokens WHERE token_hash=$1 AND purpose='verify' AND expires_at>now() RETURNING user_id",
         [digest(value)],

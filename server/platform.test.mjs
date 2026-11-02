@@ -52,6 +52,13 @@ test("API limits stay active without rate-limiting public page assets", async (t
       code: "23505",
     });
   });
+  for (const code of ["55P03", "57014"])
+    app.get(`/api/busy-${code}`, async () => {
+      throw Object.assign(
+        new Error("private database statement and relation"),
+        { code },
+      );
+    });
   t.after(async () => {
     await app.close();
     await db.close();
@@ -60,6 +67,13 @@ test("API limits stay active without rate-limiting public page assets", async (t
   const conflict = await app.inject("/api/conflict-fixture");
   assert.equal(conflict.statusCode, 409);
   assert.deepEqual(conflict.json(), { error: "That record already exists." });
+  for (const code of ["55P03", "57014"]) {
+    const busy = await app.inject(`/api/busy-${code}`);
+    assert.equal(busy.statusCode, 503);
+    assert.equal(busy.headers["retry-after"], "2");
+    assert.match(busy.json().error, /busy/);
+    assert.doesNotMatch(busy.body, /private database|relation/);
+  }
   for (let i = 0; i < 185; i++)
     assert.equal((await app.inject("/public-fixture")).statusCode, 200);
   let limited = false;

@@ -43,7 +43,7 @@ Before real students or sales: supply and approve Josh's actual course videos, P
 
 ## Checks
 
-`npm run check`, `npm run test:platform`, `npm run verify:content`, `npm run build`, `npm audit --audit-level=high`. The build's artifact guard continues to exclude secrets, private/source files and image location metadata. Backend tests exercise real PostgreSQL semantics through PGlite, not the production Postgres network/TLS connection.
+`npm run check`, `npm run test:platform`, `npm run verify:content`, `npm run build`, `npm audit --audit-level=high`. The build's artifact guard continues to exclude secrets, private/source files and image location metadata. Most backend tests use PGlite; local Dagger also runs a disposable PostgreSQL 17 service for concurrent billing, recovery-token locking and database deadline checks. The delayed-session sign-in regression runs separately with `npm run test:session-ui` against a local frontend. See [local checks](LOCAL_CHECKS.md). None of these connect to the production database or verify its TLS configuration.
 
 ## Release hardening and Supabase
 

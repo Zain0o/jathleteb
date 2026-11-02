@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, setCsrf } from "./api";
 import type {
   Course,
@@ -30,6 +30,7 @@ const sampleUser: User = {
   verified: false,
 };
 export function Platform() {
+  const authRevision = useRef(0);
   const dismissMessage = useCallback(() => setMessage(""), []);
   const [path, setPath] = useState(location.pathname.replace(/\/$/, "")),
     [query, setQuery] = useState(location.search),
@@ -62,6 +63,8 @@ export function Platform() {
     setQuery(location.search);
   };
   useEffect(() => {
+    let active = true;
+    const revision = authRevision.current;
     const pop = () => {
       setPath(location.pathname.replace(/\/$/, ""));
       setQuery(location.search);
@@ -90,12 +93,17 @@ export function Platform() {
     document.addEventListener("click", click);
     void api<{ user: User | null; csrf: string | null }>("/session")
       .then((s) => {
-        setUser(s.user);
-        setCsrf(s.csrf);
+        if (active && revision === authRevision.current) {
+          setUser(s.user);
+          setCsrf(s.csrf);
+        }
       })
       .catch(() => {})
-      .finally(() => setReady(true));
+      .finally(() => {
+        if (active) setReady(true);
+      });
     return () => {
+      active = false;
       window.removeEventListener("popstate", pop);
       document.removeEventListener("click", click);
     };
@@ -351,8 +359,10 @@ export function Platform() {
                 devLink?: string;
               }>(`/auth/${action}`, "POST", body);
               if (result.user) {
+                authRevision.current++;
                 setUser(result.user);
                 setCsrf(result.csrf ?? null);
+                setReady(true);
               }
               if (action === "login") navigate("/learn");
               else if (action === "register") {
@@ -366,10 +376,12 @@ export function Platform() {
                   const session = await api<{ user: User; csrf: string }>(
                     "/session",
                   );
+                  authRevision.current++;
                   setUser(session.user);
                   setCsrf(session.csrf);
                 }
                 if (action === "reset") {
+                  authRevision.current++;
                   setUser(null);
                   setCsrf(null);
                   setData(emptyDashboard);

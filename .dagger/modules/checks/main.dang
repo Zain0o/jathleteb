@@ -46,6 +46,21 @@ type JathletebChecks {
     null
   }
 
+  """Exercise real PostgreSQL billing concurrency and account-token lock ordering."""
+  pub postgres: Void @check {
+    let database = container
+      .from("postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b")
+      .withEnvVariable("POSTGRES_HOST_AUTH_METHOD", "trust")
+      .withExposedPort(5432)
+      .asService
+    app
+      .withServiceBinding("postgres", database)
+      .withEnvVariable("TEST_POSTGRES_URL", "postgres://postgres@postgres/postgres")
+      .withExec(["npm", "run", "test:postgres"])
+      .sync
+    null
+  }
+
   """Build the website and verify production security headers and artifacts."""
   pub build: Void @check {
     app.withExec(["npm", "run", "build"]).sync
