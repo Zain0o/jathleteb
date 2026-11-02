@@ -74,6 +74,10 @@ export async function buildApp({
       fail(403, "Cross-site requests are not allowed.");
   });
   app.setErrorHandler((error, _request, reply) => {
+    if (error.code === "55P03" || error.code === "57014")
+      return reply.header("Retry-After", "2").code(503).send({
+        error: "This account or service is busy. Please try again shortly.",
+      });
     const paymentProviderError = String(error.type ?? "").startsWith("Stripe");
     const status = paymentProviderError
       ? 503

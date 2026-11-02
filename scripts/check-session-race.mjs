@@ -1,0 +1,104 @@
+import assert from "node:assert/strict";
+import { chromium, webkit, expect } from "@playwright/test";
+
+const origin = process.env.BROWSER_TEST_ORIGIN ?? "http://127.0.0.1:5173";
+if (!["127.0.0.1", "localhost"].includes(new URL(origin).hostname))
+  throw new Error("Run this fixture against a local frontend only.");
+for (const engine of [chromium, webkit]) {
+  const browser = await engine.launch({
+    ...(engine === chromium ? { channel: "chromium" } : {}),
+    headless: true,
+  });
+  try {
+    for (const action of ["login", "register"]) {
+      const page = await browser.newPage({
+        viewport: { width: 393, height: 852 },
+      });
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      let release;
+      const snapshot = new Promise((resolve) => {
+        release = resolve;
+      });
+      await page.route("**/api/**", async (route) => {
+        const path = new URL(route.request().url()).pathname;
+        let data;
+        if (path === "/api/session") {
+          await snapshot;
+          data = { user: null, csrf: null };
+        } else if (path === `/api/auth/${action}`) {
+          data = {
+            user: {
+              id: "fixture",
+              name: "Session QA",
+              email: "qa@example.invalid",
+              role: "student",
+              verified: true,
+            },
+            csrf: "fixture-csrf",
+          };
+        } else if (path === "/api/courses") data = { courses: [] };
+        else if (path === "/api/coaching")
+          data = { checkout: "not-connected", orders: [] };
+        else if (path === "/api/dashboard")
+          data = {
+            courses: [],
+            workouts: [],
+            skills: [],
+            checkins: [],
+            orders: [],
+          };
+        else throw new Error(`Unexpected fixture request: ${path}`);
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify(data),
+        });
+      });
+      try {
+        await page.goto(`${origin}/learn/${action}`);
+        if (action === "register")
+          await page
+            .getByLabel("Your name", { exact: true })
+            .fill("Session QA");
+        await page
+          .getByLabel("Email address", { exact: true })
+          .fill("qa@example.invalid");
+        await page
+          .getByLabel("Password", { exact: true })
+          .fill("Private local fixture password!");
+        await page
+          .getByRole("button", {
+            name: action === "login" ? "Sign in" : "Create account",
+            exact: true,
+          })
+          .click();
+        await expect(
+          page.getByRole("heading", { name: "MAKE EVERY REP COUNT." }),
+        ).toBeVisible();
+        const response = page.waitForResponse(
+          (r) => new URL(r.url()).pathname === "/api/session",
+        );
+        release();
+        await (await response).finished();
+        // Give React the late response, then check the newer identity survived.
+        await page.waitForTimeout(300);
+        await expect(
+          page.getByRole("button", { name: "Sign out", exact: true }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("heading", { name: "YOUR TRAINING. YOUR SPACE." }),
+        ).toHaveCount(0);
+        assert.deepEqual(errors, []);
+        console.log(
+          `PASS ${engine.name()} ${action}: late anonymous session cannot overwrite new sign-in`,
+        );
+      } finally {
+        release();
+        await page.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+}

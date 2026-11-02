@@ -26,7 +26,7 @@ export async function openDatabase({
   const client = url
     ? new pg.Pool({
         connectionString: url,
-        options: `-c search_path=${schema}`,
+        options: `-c search_path=${schema} -c lock_timeout=2000 -c statement_timeout=15000`,
         max: 10,
         connectionTimeoutMillis: 10000,
       })

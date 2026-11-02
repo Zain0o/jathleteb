@@ -24,8 +24,13 @@ The wrapper verifies the CLI version and Docker, rejects remote Docker endpoints
 | content  | Original product links, assets and visible copy                            |
 | types    | TypeScript compiler                                                        |
 | platform | Account, progress, payment, protected media and coaching tests             |
+| postgres | Disposable local PostgreSQL: billing concurrency and recovery lock order   |
 | build    | Production build, prerendering, headers and artifact security verification |
 | audit    | Current npm advisories; high/critical findings fail                        |
+
+The `postgres` check creates an isolated PostgreSQL 17 service inside local Dagger. It uses generated test schemas and no provider credentials. To run it directly against an already running disposable local PostgreSQL service, use `TEST_POSTGRES_URL=postgres://postgres@127.0.0.1:55433/postgres npm run test:postgres`; never point this at application data.
+
+For the delayed-session browser regression, start the local frontend with `npm run dev`, then run `npm run test:session-ui`. It uses Playwright Chromium and WebKit with intercepted account API fixtures; no real accounts or payments are created. Install the corresponding Playwright browsers locally if they are not present. This browser check is separate from the container checks.
 
 Unchanged work can use Dagger's local cache. The wrapper regenerates an ignored audit nonce on every invocation so registry advisories are refreshed even when the lockfile is unchanged. Always use the wrapper rather than raw `dagger check` for release verification. The app source is explicitly allowlisted; secrets, local account data, dependencies, deployment metadata and the accumulated archive are excluded. Tests create disposable sample data inside their container.
 

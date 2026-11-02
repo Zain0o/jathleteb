@@ -2,10 +2,11 @@ import { z } from "zod";
 import { fail, passwordMatches } from "./security.mjs";
 
 // Checkout and deletion use the same row lock. A concurrent checkout must finish
-// before cleanup starts, or discover that the account no longer exists.
+// before cleanup starts, or discover that the account no longer exists. Reject
+// overlap instead of filling the shared pool with waiters behind a Stripe call.
 export async function lockAccount(tx, request) {
   const user = (
-    await tx.query("SELECT * FROM users WHERE id=$1 FOR UPDATE", [
+    await tx.query("SELECT * FROM users WHERE id=$1 FOR UPDATE NOWAIT", [
       request.user.id,
     ])
   ).rows[0];
