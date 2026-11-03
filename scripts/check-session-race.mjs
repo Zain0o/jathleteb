@@ -1,26 +1,63 @@
 import assert from "node:assert/strict";
 import { chromium, webkit, expect } from "@playwright/test";
+import {
+  assertChromeVersion,
+  assertSandboxArguments,
+  browserEnvironment,
+  fixtureOrigin,
+} from "./browser-policy.mjs";
 
-const origin = process.env.BROWSER_TEST_ORIGIN ?? "http://127.0.0.1:5173";
-if (!["127.0.0.1", "localhost"].includes(new URL(origin).hostname))
-  throw new Error("Run this fixture against a local frontend only.");
+const origin = fixtureOrigin(
+  process.env.BROWSER_TEST_ORIGIN ?? "http://127.0.0.1:5173",
+);
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch({
     ...(engine === chromium
       ? {
-          channel: "chromium",
+          channel: "chrome",
+          args: ["--enable-automation"],
           // Playwright's Chromium sandbox defaults to off. Keep browser
           // content inside Chromium's OS sandbox during local QA.
           chromiumSandbox: true,
         }
       : {}),
     headless: true,
+    env: browserEnvironment(),
   });
   try {
+    if (engine === chromium) {
+      // Check before loading application content. Never fall back to the older
+      // bundled Chromium if Chrome is absent, outdated, or fails to launch.
+      assertChromeVersion(browser.version());
+      const session = await browser.newBrowserCDPSession();
+      try {
+        const { arguments: args } = await session.send(
+          "Browser.getBrowserCommandLine",
+        );
+        assertSandboxArguments(args);
+      } finally {
+        await session.detach();
+      }
+    }
+    console.log(
+      `Browser QA: ${engine === chromium ? "installed Chrome" : "WebKit"} ${browser.version()}`,
+    );
     for (const action of ["login", "register"]) {
       const page = await browser.newPage({
         viewport: { width: 393, height: 852 },
+        serviceWorkers: "block",
       });
+      await page.context().route("**/*", async (route) => {
+        if (new URL(route.request().url()).origin !== origin)
+          return route.abort("blockedbyclient");
+        // route.continue() can follow redirects without routing the new URL.
+        // This fixture needs no redirects: reject them before they are followed.
+        const response = await route.fetch({ maxRedirects: 0 });
+        if (response.status() >= 300 && response.status() < 400)
+          return route.abort("blockedbyclient");
+        return route.fulfill({ response });
+      });
+      await page.context().routeWebSocket(/.*/, (route) => route.close());
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
       let release;
@@ -28,6 +65,8 @@ for (const engine of [chromium, webkit]) {
         release = resolve;
       });
       await page.route("**/api/**", async (route) => {
+        if (new URL(route.request().url()).origin !== origin)
+          return route.abort("blockedbyclient");
         const path = new URL(route.request().url()).pathname;
         let data;
         if (path === "/api/session") {
