@@ -6,7 +6,14 @@ if (!["127.0.0.1", "localhost"].includes(new URL(origin).hostname))
   throw new Error("Run this fixture against a local frontend only.");
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch({
-    ...(engine === chromium ? { channel: "chromium" } : {}),
+    ...(engine === chromium
+      ? {
+          channel: "chromium",
+          // Playwright's Chromium sandbox defaults to off. Keep browser
+          // content inside Chromium's OS sandbox during local QA.
+          chromiumSandbox: true,
+        }
+      : {}),
     headless: true,
   });
   try {
