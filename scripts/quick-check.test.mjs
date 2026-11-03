@@ -8,6 +8,7 @@ import {
   writeFile,
   rm,
   symlink,
+  chmod,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -57,6 +58,19 @@ test("pre-push checks validate the pushed commit and block formatting, type and 
     });
   const good = check(first);
   assert.equal(good.status, 0, good.stdout + good.stderr);
+  git([
+    "-c",
+    "tag.gpgsign=false",
+    "tag",
+    "-a",
+    "fixture-tag",
+    "-m",
+    "Synthetic tag fixture",
+  ]);
+  const tagObject = git(["rev-parse", "fixture-tag"]);
+  assert.notEqual(tagObject, first);
+  const tagged = check(tagObject);
+  assert.equal(tagged.status, 0, tagged.stdout + tagged.stderr);
   await writeFile(join(root, "src/example.ts"), "export const value=2;\n");
   const unformatted = commit();
   assert.notEqual(check(unformatted, first).status, 0);
@@ -75,4 +89,22 @@ test("pre-push checks validate the pushed commit and block formatting, type and 
   const dirty = check(invalid);
   assert.notEqual(dirty.status, 0);
   assert.match(dirty.stderr, /Commit or stash/);
+
+  // Installing a pre-push hook must not silently disable another hook.
+  await copyFile(
+    new URL("install-hooks.mjs", import.meta.url),
+    join(root, "scripts/install-hooks.mjs"),
+  );
+  await mkdir(join(root, ".githooks"));
+  await writeFile(join(root, ".githooks/pre-push"), "#!/bin/sh\nexit 0\n");
+  const existing = join(root, ".git/hooks/pre-commit");
+  await writeFile(existing, "#!/bin/sh\nexit 0\n");
+  await chmod(existing, 0o755);
+  const install = spawnSync(process.execPath, ["scripts/install-hooks.mjs"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.notEqual(install.status, 0);
+  assert.match(install.stderr, /Existing active hooks/);
+  assert.throws(() => git(["config", "--local", "--get", "core.hooksPath"]));
 });

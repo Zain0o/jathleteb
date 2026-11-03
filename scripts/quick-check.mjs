@@ -34,7 +34,8 @@ export function quickCheck({ prePush = false } = {}) {
       const [localRef, sha, , remoteSha] = line.split(/\s+/);
       if (/^0+$/.test(sha)) continue; // Deleting a remote ref has no code to validate.
       pushesCommit = true;
-      if (sha !== head)
+      const commit = git(["rev-parse", "--verify", `${sha}^{commit}`]);
+      if (commit !== head)
         throw new Error(
           `Check out ${localRef} before pushing it; this checkout has another HEAD.`,
         );
@@ -43,7 +44,10 @@ export function quickCheck({ prePush = false } = {}) {
       if (!/^0+$/.test(remoteSha)) {
         // Include every changed file relative to the actual pushed remote tip.
         // An unavailable tip cannot silently reduce the checked set.
-        ranges.push([remoteSha, head]);
+        ranges.push([
+          git(["rev-parse", "--verify", `${remoteSha}^{commit}`]),
+          head,
+        ]);
       }
     }
     if (!pushesCommit) return;

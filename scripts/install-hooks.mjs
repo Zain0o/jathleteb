@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { chmodSync, existsSync } from "node:fs";
+import { chmodSync, accessSync, constants, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const git = (args) =>
@@ -15,13 +15,33 @@ try {
     throw new Error(
       "Existing core.hooksPath is configured; preserve it and integrate the quick check manually.",
     );
-  if (
-    !current &&
-    existsSync(git(["rev-parse", "--git-path", "hooks/pre-push"]))
-  )
-    throw new Error(
-      "An existing pre-push hook is installed; preserve it and integrate the quick check manually.",
-    );
+  if (!current) {
+    const hooks = git([
+      "rev-parse",
+      "--path-format=absolute",
+      "--git-path",
+      "hooks",
+    ]);
+    let names = [];
+    try {
+      names = readdirSync(hooks);
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+    const active = names.filter((name) => {
+      if (name.endsWith(".sample")) return false;
+      try {
+        accessSync(`${hooks}/${name}`, constants.X_OK);
+        return true;
+      } catch {
+        return false;
+      }
+    });
+    if (active.length)
+      throw new Error(
+        `Existing active hooks (${active.join(", ")}) must be preserved; integrate the quick check manually.`,
+      );
+  }
   chmodSync(new URL("../.githooks/pre-push", import.meta.url), 0o755);
   git(["config", "--local", "core.hooksPath", ".githooks"]);
   console.log("Installed read-only pre-push checks for this checkout.");
