@@ -10,6 +10,12 @@ import { buildApp } from "./app.mjs";
 import { openDatabase } from "./db.mjs";
 
 test("the application static server ignores hidden files in its public root", async (t) => {
+  const warnings = [];
+  const onWarning = (warning) => {
+    if (warning.name === "MaxListenersExceededWarning") warnings.push(warning);
+  };
+  process.on("warning", onWarning);
+  t.after(() => process.off("warning", onWarning));
   const directory = await mkdtemp(path.join(os.tmpdir(), "jathleteb-hidden-"));
   const db = await openDatabase({ directory: "memory://" });
   const filename = `.private-fixture-${randomUUID()}`;
@@ -34,6 +40,23 @@ test("the application static server ignores hidden files in its public root", as
   const response = await app.inject(`/${filename}`);
   assert.notEqual(response.statusCode, 200);
   assert.doesNotMatch(response.body, /Hidden application fixture/);
+  for (const url of ["/missing.css", "/another-missing-page"]) {
+    const missing = await app.inject(url);
+    assert.equal(missing.statusCode, 404);
+    assert.match(missing.headers["content-type"], /text\/html/);
+    const head = await app.inject({ url, method: "HEAD" });
+    assert.equal(head.statusCode, 404);
+    assert.equal(head.body, "");
+  }
+  const api = await app.inject("/api/missing");
+  assert.equal(api.statusCode, 404);
+  assert.equal(api.json().error, "Route not found.");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(
+    warnings.length,
+    0,
+    "Not-found responses must not accumulate response listeners",
+  );
 });
 
 // Exercise both the normal static handler and its dependency-backed glob walk.

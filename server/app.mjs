@@ -152,6 +152,19 @@ export async function buildApp({
   await coachingRoutes(app, { db, config, stripe });
   await accountRoutes(app, { db, config, stripe });
   if (config.serveWebsite) {
+    // A second sendFile() inside the static plugin's not-found handler nests
+    // response thenables and accumulates close listeners. Send built HTML
+    // directly, with a terminal fallback when the website has not been built.
+    const [notFoundPage, learningPage] = await Promise.all(
+      ["404.html", "learn/index.html"].map(async (filename) => {
+        try {
+          return await readFile(path.resolve("dist", filename), "utf8");
+        } catch (error) {
+          if (error.code === "ENOENT") return null;
+          throw error;
+        }
+      }),
+    );
     for (const policy of ["terms", "privacy", "copyright"])
       app.get(`/${policy}`, async (_request, reply) =>
         reply.sendFile(`${policy}/index.html`),
@@ -161,10 +174,24 @@ export async function buildApp({
         ["GET", "HEAD"].includes(request.method) &&
         /^\/learn(?:\/|$)/.test(request.url)
       )
-        return reply.sendFile("learn/index.html");
+        return learningPage
+          ? reply
+              .type("text/html; charset=utf-8")
+              .header("Content-Length", Buffer.byteLength(learningPage))
+              .send(request.method === "HEAD" ? undefined : learningPage)
+          : reply
+              .code(503)
+              .send({ error: "The learning website is not built yet." });
       if (request.url.startsWith("/api/"))
         return reply.code(404).send({ error: "Route not found." });
-      return reply.code(404).sendFile("404.html");
+      const body =
+        notFoundPage ??
+        '<!doctype html><html lang="en"><title>Page not found</title><h1>Page not found</h1></html>';
+      return reply
+        .code(404)
+        .type("text/html; charset=utf-8")
+        .header("Content-Length", Buffer.byteLength(body))
+        .send(request.method === "HEAD" ? undefined : body);
     });
   }
   app.get("/api/health", async () => ({
