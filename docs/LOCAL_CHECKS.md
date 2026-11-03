@@ -1,5 +1,7 @@
 # Laptop checks and pull requests
 
+For quick feedback before pushing, run `npm run check:quick`. Install the optional checkout-local pre-push hook with `npm run hooks:install`. It checks changed-file formatting and the full TypeScript project without editing files. See [CI feedback loop](CI_FEEDBACK_LOOP.md) for the article-derived decisions, measured baseline, profiling and benchmark commands. These quick checks supplement all release gates below.
+
 Dagger CLI **v1.0.0-beta.23** is installed locally. This follows the current [Dagger getting-started guide](https://docs.dagger.io/getting-started/); the beta uses `dagger.toml` and a small native Dang module. The Node 24 container is pinned by digest. The module does not need a generated SDK or third-party Dagger modules.
 
 Start Docker Desktop, then run:

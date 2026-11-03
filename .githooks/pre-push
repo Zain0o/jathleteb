@@ -1,0 +1,2 @@
+#!/bin/sh
+exec node scripts/quick-check.mjs --pre-push
