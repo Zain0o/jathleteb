@@ -26,9 +26,9 @@ export function summarizeJob(job, createdAt) {
     )
       continue;
     const duration = seconds(step.started_at, step.completed_at);
-    const category = /^(Post |Complete job)/.test(step.name)
+    const category = /^(Post |Complete job|Stop containers)/.test(step.name)
       ? "cleanup"
-      : /Set up job|actions\/checkout|actions\/setup-node|Install dependencies|Run npm ci/.test(
+      : /Set up job|Initialize containers|actions\/checkout|actions\/setup-node|Install dependencies|Run npm ci/.test(
             step.name,
           )
         ? "setup"

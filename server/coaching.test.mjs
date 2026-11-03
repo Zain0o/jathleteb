@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import Stripe from "stripe";
 import { openDatabase } from "./db.mjs";
+import { openTestDatabase } from "./test-support/database.mjs";
 import { buildApp } from "./app.mjs";
 import { seedCourses } from "./seed.mjs";
 import { validateCoachingConfig } from "./coaching.mjs";
@@ -91,7 +92,7 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
   const directory = await mkdtemp(
     path.join(os.tmpdir(), "jathleteb-coaching-"),
   );
-  const db = await openDatabase({ directory: "memory://" });
+  const db = await openTestDatabase();
   await seedCourses(db);
   const sessions = new Map(),
     intents = new Map(),

@@ -11,6 +11,12 @@ test("CI timing separates queue/setup/checks/cleanup and ignores skipped steps",
       completed_at: at(40),
       steps: [
         {
+          name: "Initialize containers",
+          started_at: at(5),
+          completed_at: at(6),
+          conclusion: "success",
+        },
+        {
           name: "Install dependencies",
           started_at: at(6),
           completed_at: at(12),
@@ -29,6 +35,12 @@ test("CI timing separates queue/setup/checks/cleanup and ignores skipped steps",
           conclusion: "success",
         },
         {
+          name: "Stop containers",
+          started_at: at(34),
+          completed_at: at(35),
+          conclusion: "success",
+        },
+        {
           name: "Skipped build",
           started_at: at(34),
           completed_at: at(36),
@@ -39,12 +51,12 @@ test("CI timing separates queue/setup/checks/cleanup and ignores skipped steps",
     at(0),
   );
   assert.equal(report.queue, 5);
-  assert.equal(report.setup, 6);
+  assert.equal(report.setup, 7);
   assert.equal(report.checks, 20);
-  assert.equal(report.cleanup, 2);
+  assert.equal(report.cleanup, 3);
   assert.equal(report.elapsed, 35);
-  assert.equal(report.other, 7);
-  assert.equal(report.steps.length, 3);
+  assert.equal(report.other, 5);
+  assert.equal(report.steps.length, 5);
 });
 
 test("invalid timing evidence cannot produce a plausible performance report", () => {

@@ -22,6 +22,18 @@ A separate disposable local Node 24 container used two CPU equivalents and 3 GiB
 | Check before pushing         | Add a read-only changed-file formatting and full typecheck gate. It checks the pushed HEAD and refuses dirty/mismatched checkouts.                                                   |
 | Avoid wasted feedback        | Cancel superseded runs for the same PR. Protected branch push checks remain uncancelled. Bound jobs to ten minutes.                                                                  |
 
+## Native PostgreSQL follow-up
+
+The next investigation located the dominant cost in repeated embedded database startup: merged-branch run [41618487091](https://github.com/Zain0o/jathleteb/actions/runs/41618487091) took 79 seconds, of which 56 were platform tests. A CI-only disposable PostgreSQL 17 service now runs ordinary account, coaching, platform and static fixtures through the existing production database adapter. Every fixture creates and drops its own generated schema. Release tests use their existing PostgreSQL option. Persistence and migration tests still exercise fresh PGlite directories explicitly.
+
+The required local Dagger platform check retains the complete PGlite suite, including the new fixture-isolation regression; its separate real-PostgreSQL concurrency check is also retained. GitHub runs the same behavioral tests against PostgreSQL. No assertions, process isolation, crypto parameters, migrations, audits or release gates are removed. There is no production/server-code change.
+
+Initial alternating comparisons ran the same 61 tests in pinned Node 24, with one test-file worker, a two-CPU/3-GiB Node container and a separate disposable PostgreSQL service: PGlite took 21.51/21.48 seconds and PostgreSQL 9.56/9.65 seconds. Both variants passed. These are local ARM container test-step timings, not end-to-end GitHub measurements; service initialization and different runner hardware must be included before claiming an overall CI gain. Two additional isolation/connection-guard cases were added afterward.
+
+A follow-up with all 63 tests pinned both containers to the same two CPU cores: PGlite took 23.51 seconds, PostgreSQL 9.95 seconds; both passed. This includes the new fixture safety cases. The profiler categorizes GitHub service initialization as setup and service teardown as cleanup, so the cost of the database service remains visible in the final hosted comparison.
+
+`PLATFORM_TEST_DATABASE_URL` is only for an explicit disposable local service (`127.0.0.1`, `localhost`, or the local container alias `postgres`). Query parameters and fragments are rejected so a URL cannot override its host or schema. The helper never reads `DATABASE_URL` or loads `.env`. With no explicit test URL, local tests retain in-memory PGlite. A configured but unavailable PostgreSQL service fails the run rather than silently falling back. Never supply an application or provider database URL.
+
 ## Commands
 
 ```sh

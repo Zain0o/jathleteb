@@ -6,7 +6,7 @@ import path from "node:path";
 import Stripe from "stripe";
 import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { openDatabase } from "./db.mjs";
+import { openTestDatabase } from "./test-support/database.mjs";
 import { buildApp } from "./app.mjs";
 import { seedCourses } from "./seed.mjs";
 import { passwordHash } from "./security.mjs";
@@ -36,7 +36,7 @@ test("startup rejects missing production services and live keys in local preview
 
 test("API limits stay active without rate-limiting public page assets", async (t) => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "jathleteb-limits-"));
-  const db = await openDatabase({ directory: "memory://" });
+  const db = await openTestDatabase();
   const app = await buildApp({
     db,
     config: {
@@ -84,7 +84,7 @@ test("API limits stay active without rate-limiting public page assets", async (t
 
 test("accounts, access, coaching, private media and payment fulfilment", async (t) => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "jathleteb-test-"));
-  const db = await openDatabase({ directory: "memory://" });
+  const db = await openTestDatabase();
   await seedCourses(db);
   const outbox = [];
   let checkoutCount = 0;

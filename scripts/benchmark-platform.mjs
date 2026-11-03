@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { performance } from "node:perf_hooks";
 import { readFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
 
 // Run in a disposable environment. Every variant retains Node's per-file
 // isolation and executes exactly the package.json platform suite.
@@ -31,6 +32,13 @@ for (const concurrency of variants) {
   );
   console.log(
     JSON.stringify({
+      databaseBackend: process.env.PLATFORM_TEST_DATABASE_URL
+        ? "postgres"
+        : "pglite",
+      releaseBackend: process.env.RELEASE_TEST_DATABASE_URL
+        ? "postgres"
+        : "pglite",
+      logicalCpus: availableParallelism(),
       concurrency,
       seconds: Number(((performance.now() - start) / 1000).toFixed(2)),
       passed: result.status === 0,
