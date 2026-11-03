@@ -27,6 +27,12 @@ type JathletebChecks {
 
   let app: Container! { dependencies.withDirectory("/app", source) }
 
+  """Git for hook integration tests; cached before source, with no host Git state."""
+  let testApp: Container! { dependencies
+    .withExec(["sh", "-ec", "apt-get update && apt-get install --yes --no-install-recommends git"])
+    .withDirectory("/app", source)
+  }
+
   """Validate original product links, media and customer-facing content."""
   pub content: Void @check {
     app.withExec(["npm", "run", "verify:content"]).sync
@@ -42,7 +48,7 @@ type JathletebChecks {
   """Test account, progress, media, payment and coaching access boundaries."""
   pub platform: Void @check {
     app.withExec(["npm", "run", "test:platform"]).sync
-    app.withExec(["npm", "run", "test:workflow"]).sync
+    testApp.withExec(["npm", "run", "test:workflow"]).sync
     null
   }
 
