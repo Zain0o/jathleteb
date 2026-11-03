@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import Stripe from "stripe";
 import { openDatabase } from "./db.mjs";
+import { openTestDatabase } from "./test-support/database.mjs";
 import { seedCourses } from "./seed.mjs";
 import { buildApp } from "./app.mjs";
 import { digest } from "./security.mjs";
@@ -11,7 +12,7 @@ import path from "node:path";
 
 const password = "A private deletion password!";
 async function fixture(t, { connected = true } = {}) {
-  const db = await openDatabase({ directory: "memory://" });
+  const db = await openTestDatabase();
   await seedCourses(db);
   const config = {
     origin: "http://127.0.0.1:5173",

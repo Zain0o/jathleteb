@@ -7,7 +7,79 @@ import Fastify from "fastify";
 import staticPlugin from "@fastify/static";
 import { randomUUID } from "node:crypto";
 import { buildApp } from "./app.mjs";
-import { openDatabase } from "./db.mjs";
+import { openTestDatabase } from "./test-support/database.mjs";
+
+test("fixture databases isolate identical records and clean up only their own schema", async (t) => {
+  const left = await openTestDatabase();
+  let leftClosed = false;
+  t.after(async () => {
+    if (!leftClosed) await left.close();
+  });
+  const right = await openTestDatabase();
+  t.after(() => right.close());
+  await left.query(
+    "INSERT INTO users(id,email,name,password_hash) VALUES('same-fixture-id','fixture@example.invalid','Left fixture','synthetic hash')",
+  );
+  assert.equal(
+    (await right.query("SELECT count(*)::int AS n FROM users")).rows[0].n,
+    0,
+  );
+  await right.query(
+    "INSERT INTO users(id,email,name,password_hash) VALUES('same-fixture-id','fixture@example.invalid','Right fixture','synthetic hash')",
+  );
+  assert.equal(
+    (await left.query("SELECT name FROM users WHERE id='same-fixture-id'"))
+      .rows[0].name,
+    "Left fixture",
+  );
+  assert.equal(
+    (await right.query("SELECT name FROM users WHERE id='same-fixture-id'"))
+      .rows[0].name,
+    "Right fixture",
+  );
+  if (process.env.PLATFORM_TEST_DATABASE_URL) {
+    const leftSchema = (await left.query("SELECT current_schema() AS name"))
+      .rows[0].name;
+    const rightSchema = (await right.query("SELECT current_schema() AS name"))
+      .rows[0].name;
+    assert.notEqual(leftSchema, rightSchema);
+    assert.match(leftSchema, /^platform_test_[a-f0-9]{32}$/);
+    await left.close();
+    leftClosed = true;
+    assert.equal(
+      (
+        await right.query(
+          "SELECT count(*)::int AS n FROM pg_namespace WHERE nspname=$1",
+          [leftSchema],
+        )
+      ).rows[0].n,
+      0,
+    );
+    assert.equal(
+      (await right.query("SELECT count(*)::int AS n FROM users")).rows[0].n,
+      1,
+    );
+  }
+});
+
+test("fixture connection guard rejects remote hosts and URL overrides before connecting", async () => {
+  const previous = process.env.PLATFORM_TEST_DATABASE_URL;
+  try {
+    for (const url of [
+      "postgres://example.invalid/test",
+      "https://localhost/test",
+      "postgres://localhost/test?host=example.invalid",
+      "postgres://localhost/test?options=unsafe",
+      "postgres://localhost/test#fragment",
+    ]) {
+      process.env.PLATFORM_TEST_DATABASE_URL = url;
+      await assert.rejects(openTestDatabase(), /disposable local PostgreSQL/);
+    }
+  } finally {
+    if (previous === undefined) delete process.env.PLATFORM_TEST_DATABASE_URL;
+    else process.env.PLATFORM_TEST_DATABASE_URL = previous;
+  }
+});
 
 test("the application static server ignores hidden files in its public root", async (t) => {
   const warnings = [];
@@ -17,7 +89,7 @@ test("the application static server ignores hidden files in its public root", as
   process.on("warning", onWarning);
   t.after(() => process.off("warning", onWarning));
   const directory = await mkdtemp(path.join(os.tmpdir(), "jathleteb-hidden-"));
-  const db = await openDatabase({ directory: "memory://" });
+  const db = await openTestDatabase();
   const filename = `.private-fixture-${randomUUID()}`;
   await mkdir("dist", { recursive: true });
   await writeFile(path.join("dist", filename), "Hidden application fixture");
