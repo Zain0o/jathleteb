@@ -8,14 +8,14 @@ The initial read-only GitHub sample covered 20 successful Website checks jobs, o
 
 The latest comparable PR baseline was [run 41615912322](https://github.com/Zain0o/jathleteb/actions/runs/41615912322): 53 seconds for the job, including 36 seconds in platform tests, 6 installing packages, and 2 building. The larger sample includes older commits with different test suites; it is context, not a controlled before/after comparison.
 
-A separate disposable local Node 24 container used two CPU equivalents and 3 GiB RAM, with only the source allowlist copied in. Platform test concurrency 1 took 21.51/21.81 seconds; concurrency 2 took 20.33/20.62 seconds. A prior concurrency-4 attempt failed four worker files under this cap. Its cause was not conclusively diagnosed. These ARM-container measurements do not establish GitHub x64 performance. The small passing difference does not justify a scheduler change; retain Node's default scheduling and per-file isolation.
+A separate disposable local Node 24 container used two CPU equivalents and 3 GiB RAM, with only the source allowlist copied in. Platform test concurrency 1 took 21.51/21.81 seconds; concurrency 2 took 20.33/20.62 seconds. A prior concurrency-4 attempt failed four worker files under this cap. Its cause was not conclusively diagnosed. These ARM-container measurements do not establish GitHub x64 performance. That initial all-PGlite experiment did not justify a scheduler change. The later native-PostgreSQL experiment below supports two isolated workers specifically for hosted CI.
 
 | Article idea                 | Decision for Jathleteb                                                                                                                                                               |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Faster paid runners          | Keep existing runners: observed queueing is small. No new paid service or billing change.                                                                                            |
 | Replace ESLint with Oxlint   | No ESLint pipeline exists to replace; do not add a tool solely for a benchmark.                                                                                                      |
 | Faster typechecker           | Already TypeScript 7. Keep the compiler until equivalent coverage and worthwhile gains are measured.                                                                                 |
-| More shards / shared workers | Keep process isolation and the full suite. The constrained concurrency experiment gave no compelling gain.                                                                           |
+| More shards / shared workers | Keep process isolation and the full suite. Hosted PostgreSQL fixtures use two workers following the measured follow-up below; local Dagger keeps its original scheduling.            |
 | Fix dependency setup         | Keep npm's package cache and feature-branch push runs, which already seed the target branch cache. Disable install-time auditing because the explicit fresh audit remains mandatory. |
 | Parallel checks              | Local Dagger already runs independent checks concurrently. Do not race the build (which recreates `dist`) with static tests that use it.                                             |
 | Run only affected tests      | This is a small single app. Keep every existing required check; add no skip path or stale-success reuse.                                                                             |
@@ -33,6 +33,20 @@ Initial alternating comparisons ran the same 61 tests in pinned Node 24, with on
 A follow-up with all 63 tests pinned both containers to the same two CPU cores: PGlite took 23.51 seconds, PostgreSQL 9.95 seconds; both passed. This includes the new fixture safety cases. The profiler categorizes GitHub service initialization as setup and service teardown as cleanup, so the cost of the database service remains visible in the final hosted comparison.
 
 `PLATFORM_TEST_DATABASE_URL` is only for an explicit disposable local service (`127.0.0.1`, `localhost`, or the local container alias `postgres`). Query parameters and fragments are rejected so a URL cannot override its host or schema. The helper never reads `DATABASE_URL` or loads `.env`. With no explicit test URL, local tests retain in-memory PGlite. A configured but unavailable PostgreSQL service fails the run rather than silently falling back. Never supply an application or provider database URL.
+
+## Two-worker hosted follow-up
+
+After native PostgreSQL landed, the full hosted jobs passed in [62 seconds](https://github.com/Zain0o/jathleteb/actions/runs/41626239793) and [57 seconds](https://github.com/Zain0o/jathleteb/actions/runs/41626427268). Platform tests took 24/25 seconds; the latter job also spent 9 seconds starting its database and 12 installing dependencies.
+
+Rebenchmarking all 63 tests with pinned Node 24, both containers on the same two CPU cores and a 3-GiB limit on the Node container gave:
+
+| Isolated test-file workers | Local platform suite seconds | Outcome                                  |
+| -------------------------- | ---------------------------- | ---------------------------------------- |
+| 1                          | 9.87, 9.87                   | All 63 tests passed in both runs         |
+| 2                          | 6.31, 6.41                   | All 63 tests passed in both runs         |
+| 3                          | 7.24                         | All 63 tests passed, but slower than two |
+
+Only the GitHub platform step uses `scripts/platform-ci.mjs`, which reads the canonical npm script's file list and places `--test-concurrency=2` before those files. This retains Node's separate process per file. Node 24 can accept a trailing option without enforcing it, so the workflow regression measures six real child processes, checks that at most two run together, confirms every file ran, and verifies a failing test fails the runner. The production app, database setup/cleanup, platform assertions, crypto work factors, local Dagger scheduling and required checks are unchanged. These local results predict a shorter test step, but hosted job timings must include service/setup overhead and runner variability before claiming another overall improvement.
 
 ## Commands
 
