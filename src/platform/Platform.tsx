@@ -84,6 +84,13 @@ export function Platform() {
       )
         return;
       const url = new URL(a.href);
+      // Let the browser perform same-page anchor scrolling and keyboard focus.
+      if (
+        url.pathname === location.pathname &&
+        url.search === location.search &&
+        url.hash
+      )
+        return;
       if (url.origin === location.origin && url.pathname.startsWith("/learn")) {
         e.preventDefault();
         navigate(url.pathname + url.search);
@@ -117,9 +124,14 @@ export function Platform() {
     window.scrollTo(0, 0);
   }, [path]);
   async function refresh() {
+    const revision = authRevision.current;
     const catalogue = await api<{ courses: Course[] }>("/courses");
+    if (revision !== authRevision.current) return;
     setCourses(catalogue.courses);
-    if (user) setData(await api<Data>("/dashboard"));
+    if (user) {
+      const dashboard = await api<Data>("/dashboard");
+      if (revision === authRevision.current) setData(dashboard);
+    }
   }
   useEffect(() => {
     if (!ready) return;
@@ -182,15 +194,16 @@ export function Platform() {
     };
   }, [courseId, user, demo, demoComplete, demoProgressRevision]);
   async function run(fn: () => Promise<void>, success?: string) {
+    const revision = authRevision.current;
     setBusy(true);
     setError("");
     setMessage("");
     try {
       await fn();
-      if (success) setMessage(success);
+      if (success && revision === authRevision.current) setMessage(success);
       return true;
     } catch (e) {
-      setError((e as Error).message);
+      if (revision === authRevision.current) setError((e as Error).message);
       return false;
     } finally {
       setBusy(false);
@@ -404,9 +417,13 @@ export function Platform() {
       onExit={() =>
         void run(async () => {
           await api("/auth/logout", "POST", {});
+          authRevision.current++;
           setUser(null);
           setCsrf(null);
           setData(emptyDashboard);
+          setCourseData(null);
+          setCourses(sampleCourses);
+          setDevLink(undefined);
           navigate("/learn/login");
         })
       }
@@ -602,10 +619,11 @@ export function Platform() {
           }
           onSave={(name) =>
             void run(async () => {
+              const revision = authRevision.current;
               const result = await api<{ user: User }>("/profile", "PATCH", {
                 name,
               });
-              setUser(result.user);
+              if (revision === authRevision.current) setUser(result.user);
             }, "Profile updated.")
           }
         />

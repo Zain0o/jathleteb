@@ -61,6 +61,14 @@ for (const engine of [chromium, webkit]) {
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
       let release;
+      let releaseProfile;
+      let profileStarted;
+      const profileRequest = new Promise((resolve) => {
+        profileStarted = resolve;
+      });
+      const profileGate = new Promise((resolve) => {
+        releaseProfile = resolve;
+      });
       const snapshot = new Promise((resolve) => {
         release = resolve;
       });
@@ -83,7 +91,20 @@ for (const engine of [chromium, webkit]) {
             },
             csrf: "fixture-csrf",
           };
-        } else if (path === "/api/courses") data = { courses: [] };
+        } else if (path === "/api/profile") {
+          profileStarted();
+          await profileGate;
+          data = {
+            user: {
+              id: "fixture",
+              name: "Late profile",
+              email: "qa@example.invalid",
+              role: "student",
+              verified: true,
+            },
+          };
+        } else if (path === "/api/auth/logout") data = { ok: true };
+        else if (path === "/api/courses") data = { courses: [] };
         else if (path === "/api/coaching")
           data = { checkout: "not-connected", orders: [] };
         else if (path === "/api/dashboard")
@@ -139,8 +160,58 @@ for (const engine of [chromium, webkit]) {
         console.log(
           `PASS ${engine.name()} ${action}: late anonymous session cannot overwrite new sign-in`,
         );
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page
+          .getByRole("navigation", { name: "Learning navigation" })
+          .getByRole("link", { name: "Account", exact: true })
+          .click();
+        await page.getByLabel("Name", { exact: true }).fill("Late profile");
+        await page
+          .getByRole("button", { name: "Save profile", exact: true })
+          .click();
+        await profileRequest;
+        await page
+          .getByRole("button", { name: "Sign out", exact: true })
+          .click();
+        await expect(
+          page.getByRole("heading", { name: "WELCOME BACK." }),
+        ).toBeVisible();
+        const lateProfile = page.waitForResponse(
+          (r) => new URL(r.url()).pathname === "/api/profile",
+        );
+        releaseProfile();
+        await (await lateProfile).finished();
+        await page.waitForTimeout(300);
+        await page.goBack();
+        await expect(
+          page.getByRole("heading", { name: "YOUR TRAINING. YOUR SPACE." }),
+        ).toBeVisible();
+        await page
+          .getByRole("link", {
+            name: "Explore sample workspace",
+            exact: true,
+          })
+          .click();
+        await expect(
+          page.getByRole("button", { name: "Sign out", exact: true }),
+        ).toHaveCount(0);
+        console.log(
+          `PASS ${engine.name()} ${action}: delayed profile cannot restore signed-out identity`,
+        );
+        const skip = page.getByRole("link", {
+          name: "Skip to learning content",
+          exact: true,
+        });
+        await skip.focus();
+        await page.keyboard.press("Enter");
+        await expect(page.locator("#academy-main")).toBeFocused();
+        console.log(
+          `PASS ${engine.name()} ${action}: keyboard skip link focuses learning content`,
+        );
+        assert.deepEqual(errors, []);
       } finally {
         release();
+        releaseProfile();
         await page.close();
       }
     }
