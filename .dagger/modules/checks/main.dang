@@ -27,8 +27,7 @@ type JathletebChecks {
 
   let app: Container! { dependencies.withDirectory("/app", source) }
 
-  // Git is needed only by the real temporary-repository hook integration test.
-  // Cache this setup before source changes; never mount host Git state or hooks.
+  """Git for hook integration tests; cached before source, with no host Git state."""
   let testApp: Container! { dependencies
     .withExec(["sh", "-ec", "apt-get update && apt-get install --yes --no-install-recommends git"])
     .withDirectory("/app", source)
