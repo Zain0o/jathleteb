@@ -6,6 +6,7 @@ import { api } from "./api";
 import { PolicyLinks } from "../legal/PolicyLinks";
 import { CoachingPlans } from "./CoachingPlans";
 import { DeleteAccount } from "./ui/DeleteAccount";
+import { PaymentReturn } from "./ui/PaymentReturn";
 export function Auth({
   mode,
   onSubmit,
@@ -158,6 +159,7 @@ export function Account({
   busy,
   demo,
   onDelete,
+  onRefresh,
 }: {
   user: User;
   orders: Order[];
@@ -166,8 +168,17 @@ export function Account({
   busy: boolean;
   demo: boolean;
   onDelete: (password: string) => Promise<void>;
+  onRefresh: () => Promise<void>;
 }) {
   const [name, setName] = useState(user.name);
+  const [coachingRevision, setCoachingRevision] = useState(0);
+  const returned = new URLSearchParams(location.search);
+  const returnKind =
+    returned.get("checkout") === "success"
+      ? "course"
+      : returned.get("coaching") === "confirmation-pending"
+        ? "coaching"
+        : null;
   const [supportUrl, setSupportUrl] = useState<string | null>(null);
   const [supportBusy, setSupportBusy] = useState(false);
   const [supportError, setSupportError] = useState("");
@@ -179,6 +190,14 @@ export function Account({
         </h1>
         <p>Your details and programme purchases.</p>
       </div>
+      {!demo && returnKind && (
+        <PaymentReturn
+          kind={returnKind}
+          orders={orders}
+          onRefresh={onRefresh}
+          onConfirmed={() => setCoachingRevision((n) => n + 1)}
+        />
+      )}
       <div className="academy-two-columns">
         <form
           className="academy-form"
@@ -225,13 +244,6 @@ export function Account({
         </form>
         <section className="academy-history">
           <h2>COURSE PURCHASE HISTORY</h2>
-          {new URLSearchParams(location.search).get("checkout") ===
-            "success" && (
-            <p className="academy-notice">
-              Checkout returned successfully. Programme access is granted only
-              after Stripe confirms payment.
-            </p>
-          )}
           {orders.length ? (
             orders.map((o) => (
               <article key={o.id}>
@@ -258,7 +270,7 @@ export function Account({
           )}
         </section>
       </div>
-      <CoachingPlans user={user} demo={demo} history />
+      <CoachingPlans key={coachingRevision} user={user} demo={demo} history />
       <section className="academy-form" aria-labelledby="private-support-title">
         <h2 id="private-support-title">PRIVATE COACHING SUPPORT</h2>
         <p>

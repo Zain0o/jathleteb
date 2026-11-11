@@ -175,6 +175,18 @@
 .academy-notice a {
   text-decoration: underline;
 }
+.payment-return {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  font-size: 14px;
+}
+.payment-return p {
+  margin: 0;
+  flex: 1 1 260px;
+}
 .academy-heading {
   margin: 24px 0 30px;
 }

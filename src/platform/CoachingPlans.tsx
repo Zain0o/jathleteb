@@ -105,14 +105,6 @@ export function CoachingPlans({
         </p>
       ) : (
         <>
-          {new URLSearchParams(location.search).get("coaching") ===
-            "confirmation-pending" && (
-            <p role="status" className="academy-notice">
-              We’re waiting for payment confirmation. Returning from Checkout
-              does not unlock coaching. Refresh your purchase status once Stripe
-              confirms payment.
-            </p>
-          )}
           {state?.checkout === "test" && (
             <p className="academy-notice">
               Stripe sandbox · test payments only. No real coaching service is

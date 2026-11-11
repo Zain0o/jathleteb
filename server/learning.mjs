@@ -194,7 +194,7 @@ export async function learningRoutes(app, { db }) {
           [id],
         ),
         db.query(
-          "SELECT id,course_id,amount,currency,status,created_at FROM orders WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100",
+          "SELECT o.id,o.course_id,c.title,o.amount,o.currency,o.status,o.created_at FROM orders o JOIN courses c ON c.id=o.course_id WHERE o.user_id=$1 ORDER BY o.created_at DESC LIMIT 100",
           [id],
         ),
       ]);

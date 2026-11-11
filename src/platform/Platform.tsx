@@ -641,6 +641,7 @@ export function Platform() {
           orders={workspace.orders}
           demo={demo}
           busy={busy}
+          onRefresh={refresh}
           onDelete={async (password) => {
             await api("/account", "DELETE", {
               password,

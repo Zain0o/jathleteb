@@ -564,7 +564,11 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
         (await alice.request("/api/checkout", "POST", { courseId })).status,
         200,
       );
-      orderId = (await alice.request("/api/dashboard")).data.orders[0].id;
+      const pendingOrder = (await alice.request("/api/dashboard")).data
+        .orders[0];
+      orderId = pendingOrder.id;
+      // Purchase history names the programme rather than exposing its ID.
+      assert.equal(pendingOrder.title, "Private paid fixture");
       assert.equal(
         (await alice.request("/api/checkout", "POST", { courseId })).status,
         200,
