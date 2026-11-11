@@ -174,21 +174,23 @@ export async function learningRoutes(app, { db }) {
     { preHandler: app.requireUser },
     async (request) => {
       const id = request.user.id;
+      // Calendar dates are returned as YYYY-MM-DD text so neither database
+      // adapter nor the server time zone can shift them by a day.
       const [courses, workouts, skills, checkins, orders] = await Promise.all([
         db.query(
-          "SELECT c.id,c.title,c.image,c.level,c.sample,COALESCE((SELECT json_agg(json_build_object('id',l.id,'title',l.title) ORDER BY l.position) FROM lessons l WHERE l.course_id=c.id),'[]') AS outline,(SELECT count(*)::int FROM lessons l WHERE l.course_id=c.id) AS total,(SELECT count(*)::int FROM lesson_progress p JOIN lessons l ON l.id=p.lesson_id WHERE l.course_id=c.id AND p.user_id=$1) AS completed FROM enrolments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=$1 AND e.active AND c.published AND (c.sample OR e.source='stripe') ORDER BY e.created_at",
+          "SELECT c.id,c.title,c.image,c.level,c.sample,COALESCE((SELECT json_agg(json_build_object('id',l.id,'title',l.title,'completed',EXISTS(SELECT 1 FROM lesson_progress p WHERE p.lesson_id=l.id AND p.user_id=$1)) ORDER BY l.position) FROM lessons l WHERE l.course_id=c.id),'[]') AS outline,(SELECT count(*)::int FROM lessons l WHERE l.course_id=c.id) AS total,(SELECT count(*)::int FROM lesson_progress p JOIN lessons l ON l.id=p.lesson_id WHERE l.course_id=c.id AND p.user_id=$1) AS completed FROM enrolments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=$1 AND e.active AND c.published AND (c.sample OR e.source='stripe') ORDER BY e.created_at",
           [id],
         ),
         db.query(
-          "SELECT * FROM workouts WHERE user_id=$1 ORDER BY day DESC,created_at DESC LIMIT 200",
+          "SELECT id,title,day::text AS day,exercises,notes FROM workouts WHERE user_id=$1 ORDER BY day DESC,created_at DESC LIMIT 200",
           [id],
         ),
         db.query(
-          "SELECT * FROM skills WHERE user_id=$1 ORDER BY day DESC LIMIT 200",
+          "SELECT id,name,value::float8 AS value,unit,day::text AS day FROM skills WHERE user_id=$1 ORDER BY day DESC LIMIT 200",
           [id],
         ),
         db.query(
-          "SELECT * FROM checkins WHERE user_id=$1 ORDER BY week DESC LIMIT 100",
+          "SELECT id,week::text AS week,message,feedback FROM checkins WHERE user_id=$1 ORDER BY week DESC LIMIT 100",
           [id],
         ),
         db.query(

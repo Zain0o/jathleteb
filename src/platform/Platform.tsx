@@ -22,6 +22,14 @@ import "./platform.css";
 import { StatusToast, WorkspaceSkeleton } from "./ui/WorkspaceFeedback";
 import { ResetProgress } from "./ui/ResetProgress";
 import { BrandLoader } from "../components/BrandLoader";
+import { workspacePages } from "./ui/navigation";
+const authTitles: Record<string, string> = {
+  login: "Sign in",
+  register: "Create your account",
+  forgot: "Reset your password",
+  reset: "Choose a new password",
+  verify: "Verify your email",
+};
 const sampleUser: User = {
   id: "sample",
   name: "Alex",
@@ -55,8 +63,35 @@ export function Platform() {
     lessons: Lesson[];
     progressRevision: number;
   } | null>(null);
-  const workspace = demo ? demoData : data;
+  const workspace = demo
+    ? {
+        ...demoData,
+        courses: demoData.courses.map((course) => ({
+          ...course,
+          outline: sampleLessons(course.id).map((lesson) => ({
+            id: lesson.id,
+            title: lesson.title,
+            completed: demoComplete.includes(lesson.id),
+          })),
+        })),
+      }
+    : data;
   const mode = path.slice(prefix.length).split("/").filter(Boolean)[0] ?? "";
+  // Each view names itself so history, tabs and screen readers can tell
+  // workspace pages apart.
+  const pageTitle =
+    authTitles[mode] ??
+    (!demo && ready && !user
+      ? "Learning & coaching"
+      : mode === "course"
+        ? (courseData?.course.title ?? "Programme")
+        : mode === "admin"
+          ? "Coach studio"
+          : (workspacePages.find((page) => page.path === (mode && `/${mode}`))
+              ?.label ?? "Learning & coaching"));
+  useEffect(() => {
+    document.title = `${pageTitle}${demo ? " (sample)" : ""} | JATHLETEB`;
+  }, [pageTitle, demo]);
   const navigate = (url: string) => {
     history.pushState({}, "", url);
     setPath(location.pathname.replace(/\/$/, ""));
@@ -93,7 +128,7 @@ export function Platform() {
         return;
       if (url.origin === location.origin && url.pathname.startsWith("/learn")) {
         e.preventDefault();
-        navigate(url.pathname + url.search);
+        navigate(url.pathname + url.search + url.hash);
       }
     };
     window.addEventListener("popstate", pop);
@@ -116,12 +151,15 @@ export function Platform() {
     };
   }, []);
   useEffect(() => {
-    document.title = "Learning & coaching | JATHLETEB";
     setError("");
     document
       .querySelector<HTMLElement>("#academy-main")
       ?.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
+    const target = location.hash
+      ? document.getElementById(location.hash.slice(1))
+      : null;
+    if (target) target.scrollIntoView();
+    else window.scrollTo(0, 0);
   }, [path]);
   async function refresh() {
     const revision = authRevision.current;
@@ -439,6 +477,12 @@ export function Platform() {
             </h1>
             <p>Learn the skills. Log the work. Stay connected to your coach.</p>
           </div>
+          {mode !== "" && (
+            <p className="academy-notice">
+              <a href="/learn/login">Sign in</a> to open this page of your
+              workspace.
+            </p>
+          )}
           <div className="academy-actions">
             <a className="academy-button" href="/learn/register">
               Create an account

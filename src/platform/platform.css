@@ -354,6 +354,11 @@
 .lesson-preview > p {
   padding: 25px;
 }
+.lesson-preview > p a {
+  color: var(--lime);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .coach-invite {
   border: 1px solid var(--line);
   padding: 18px;
@@ -1243,6 +1248,31 @@
   max-width: none;
   margin-block: 32px;
 }
+#coaching-plans-title {
+  scroll-margin-top: 96px;
+}
+.coaching-purchase > ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.coaching-purchase > ul li {
+  position: relative;
+  padding-left: 26px;
+}
+.coaching-purchase > ul li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0.45em;
+  width: 11px;
+  height: 6px;
+  border-left: 2px solid var(--lime);
+  border-bottom: 2px solid var(--lime);
+  transform: rotate(-45deg);
+}
 .coaching-plan-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1255,6 +1285,9 @@
 }
 .coaching-plan-grid strong {
   font-size: 2rem;
+}
+.coaching-plan-grid .academy-help {
+  margin-bottom: 14px;
 }
 .coaching-plan-grid .academy-button {
   width: 100%;

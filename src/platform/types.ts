@@ -19,7 +19,7 @@ export type Course = {
   completed?: number;
   published?: boolean;
   price_id?: string | null;
-  outline?: { id: string; title: string }[];
+  outline?: { id: string; title: string; completed?: boolean }[];
 };
 export type Lesson = {
   id: string;
@@ -79,9 +79,18 @@ export const emptyDashboard: Dashboard = {
   orders: [],
 };
 export const today = () => new Date().toLocaleDateString("en-CA");
+/** Monday of the current local week as YYYY-MM-DD. */
+export const weekStart = () => {
+  const monday = new Date();
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  return monday.toLocaleDateString("en-CA");
+};
+// Calendar dates (workout days, check-in weeks) arrive as YYYY-MM-DD and are
+// shown as written; only real timestamps are converted to the viewer's zone.
 export const displayDate = (value: string) =>
   new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",
+    timeZone: /^\d{4}-\d{2}-\d{2}$/.test(value) ? "UTC" : undefined,
   }).format(new Date(value));
