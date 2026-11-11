@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
+import pg from "pg";
 import { openDatabase } from "../db.mjs";
 
 // Only an explicit disposable test service is used. Never read DATABASE_URL or
 // .env files, and never reuse an application's schema or records.
-export async function openTestDatabase() {
-  const url = process.env.PLATFORM_TEST_DATABASE_URL;
+export async function openTestDatabase(
+  url = process.env.PLATFORM_TEST_DATABASE_URL,
+) {
   if (!url) return openDatabase({ directory: "memory://" });
   const parsed = new URL(url);
   if (
@@ -14,7 +16,7 @@ export async function openTestDatabase() {
     parsed.hash
   )
     throw new Error(
-      "PLATFORM_TEST_DATABASE_URL must name a disposable local PostgreSQL service without query parameters or fragments.",
+      "The fixture URL must name a disposable local PostgreSQL service without query parameters or fragments.",
     );
   const schema = `platform_test_${randomUUID().replaceAll("-", "")}`;
   const db = await openDatabase({ url, schema });
@@ -23,10 +25,18 @@ export async function openTestDatabase() {
     ...db,
     close() {
       closing ??= (async () => {
+        // Drain response audit writes before DROP SCHEMA takes table locks.
+        await db.close();
+        const cleanup = new pg.Client({
+          connectionString: url,
+          connectionTimeoutMillis: 10000,
+          options: "-c lock_timeout=2000 -c statement_timeout=15000",
+        });
         try {
-          await db.query(`DROP SCHEMA "${schema}" CASCADE`);
+          await cleanup.connect();
+          await cleanup.query(`DROP SCHEMA "${schema}" CASCADE`);
         } finally {
-          await db.close();
+          await cleanup.end();
         }
       })();
       return closing;

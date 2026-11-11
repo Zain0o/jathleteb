@@ -12,20 +12,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    services:
-      postgres:
-        image: postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: disposable_ci_only
-          POSTGRES_DB: jathleteb_ci
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d jathleteb_ci"
-          --health-interval 2s
-          --health-timeout 5s
-          --health-retries 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -34,8 +20,33 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Install dependencies
-        run: npm ci --no-audit --no-fund
+      - name: Install dependencies and start PostgreSQL
+        shell: bash
+        run: |
+          cidfile="$RUNNER_TEMP/jathleteb-postgres.cid"
+          docker run --detach --cidfile "$cidfile" \
+            --publish 127.0.0.1:5432:5432 \
+            --env POSTGRES_USER=postgres \
+            --env POSTGRES_PASSWORD=disposable_ci_only \
+            --env POSTGRES_DB=jathleteb_ci \
+            postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b &
+          postgres_pid=$!
+          install_status=0
+          npm ci --no-audit --no-fund || install_status=$?
+          wait "$postgres_pid"
+          if (( install_status != 0 )); then
+            exit "$install_status"
+          fi
+          container=$(<"$cidfile")
+          # TCP readiness excludes the temporary server used during initialization.
+          deadline=$((SECONDS + 30))
+          until docker exec "$container" pg_isready -q -t 1 -h 127.0.0.1 -U postgres -d jathleteb_ci; do
+            if (( SECONDS >= deadline )); then
+              docker logs "$container"
+              exit 1
+            fi
+            sleep 1
+          done
       - run: npm run verify:content
       - run: node scripts/platform-ci.mjs
         env:
@@ -44,3 +55,11 @@ jobs:
       - run: npm run test:workflow
       - run: npm run build
       - run: npm audit --audit-level=high
+      - name: Stop containers
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          cidfile="$RUNNER_TEMP/jathleteb-postgres.cid"
+          if [[ -s "$cidfile" ]]; then
+            docker rm --force --volumes "$(<"$cidfile")"
+          fi
