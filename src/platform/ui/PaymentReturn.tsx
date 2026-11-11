@@ -4,37 +4,49 @@ import type { Order } from "../types";
 
 const INTERVAL = 2500,
   ATTEMPTS = 16;
+type Status = string | undefined;
 
 /**
  * Shown at the top of the account page after returning from Stripe Checkout.
- * Returning never grants access by itself: this only watches for the signed
- * webhook to confirm the payment, then points the customer at what they bought.
+ * Returning never grants access by itself: this only watches the order named
+ * in the return address until the signed webhook settles it, then points the
+ * customer at what they bought.
  */
 export function PaymentReturn({
   kind,
+  orderId,
   orders,
   onRefresh,
-  onConfirmed,
+  onSettled,
 }: {
   kind: "course" | "coaching";
+  orderId: string | null;
   orders: Order[];
   onRefresh: () => Promise<void>;
-  onConfirmed?: () => void;
+  onSettled?: () => void;
 }) {
-  const [coachingPaid, setCoachingPaid] = useState(false),
+  const [coachingStatus, setCoachingStatus] = useState<Status>(),
     [slow, setSlow] = useState(false);
   const refresh = useRef(onRefresh),
-    confirmed = useRef(onConfirmed);
-  refresh.current = onRefresh;
-  confirmed.current = onConfirmed;
-  const latest = orders[0];
-  const paid = kind === "course" ? latest?.status === "paid" : coachingPaid;
+    settled = useRef(onSettled);
   useEffect(() => {
-    if (paid) return;
+    refresh.current = onRefresh;
+    settled.current = onSettled;
+  });
+  const order =
+    kind === "course" ? orders.find((o) => o.id === orderId) : undefined;
+  const status: Status = kind === "course" ? order?.status : coachingStatus;
+  const paid = status === "paid";
+  // Anything other than pending or paid is final: the payment did not go
+  // through or was reversed.
+  const stopped = Boolean(status) && !paid && status !== "pending";
+  const watching = Boolean(orderId) && !paid && !stopped;
+  useEffect(() => {
+    if (!watching) return;
     let alive = true,
       attempts = 0,
       running = false;
-    const timer = setInterval(async () => {
+    const check = async () => {
       if (running) return;
       if (++attempts > ATTEMPTS) {
         clearInterval(timer);
@@ -45,12 +57,13 @@ export function PaymentReturn({
       try {
         if (kind === "course") await refresh.current();
         else {
-          const state = await api<{ orders: { status: string }[] }>(
+          const state = await api<{ orders: { id: string; status: string }[] }>(
             "/coaching",
           );
-          if (alive && state.orders[0]?.status === "paid") {
-            setCoachingPaid(true);
-            confirmed.current?.();
+          const found = state.orders.find((o) => o.id === orderId)?.status;
+          if (alive && found && found !== "pending") {
+            setCoachingStatus(found);
+            settled.current?.();
           }
         }
       } catch {
@@ -58,28 +71,29 @@ export function PaymentReturn({
       } finally {
         running = false;
       }
-    }, INTERVAL);
+    };
+    const timer = setInterval(check, INTERVAL);
+    void check();
     return () => {
       alive = false;
       clearInterval(timer);
     };
-  }, [kind, paid]);
+  }, [kind, orderId, watching]);
   return (
     <div
-      className={`payment-return ${paid ? "academy-success" : "academy-notice"}`}
+      className={`payment-return ${paid ? "academy-success" : stopped ? "academy-error" : "academy-notice"}`}
       role="status"
     >
       {paid ? (
         kind === "course" ? (
           <>
             <p>
-              Payment confirmed. {latest?.title ?? "Your programme"} is
-              unlocked.
+              Payment confirmed. {order?.title ?? "Your programme"} is unlocked.
             </p>
-            {latest && (
+            {order && (
               <a
                 className="academy-button"
-                href={`/learn/course/${latest.course_id}`}
+                href={`/learn/course/${order.course_id}`}
               >
                 Open programme
               </a>
@@ -88,20 +102,25 @@ export function PaymentReturn({
         ) : (
           <>
             <p>
-              Coaching payment confirmed. Weekly check-ins and private support
-              are now available.
+              Coaching payment confirmed. Your current access is checked each
+              time you use check-ins or private support.
             </p>
             <a className="academy-button" href="/learn/checkins">
-              Write your first check-in
+              Go to check-ins
             </a>
           </>
         )
-      ) : slow ? (
+      ) : stopped ? (
         <p>
-          Checkout is complete, but Stripe has not confirmed the payment yet.
-          Some payment methods take longer. Your{" "}
-          {kind === "course" ? "programme" : "coaching"} unlocks automatically
-          once it is confirmed; you do not need to pay again.
+          This payment was not completed or has been reversed, so nothing was
+          unlocked. Your purchase history below shows its status.
+        </p>
+      ) : slow || !orderId ? (
+        <p>
+          Stripe has not confirmed this payment yet. Some payment methods take
+          longer. Your {kind === "course" ? "programme" : "coaching"} unlocks
+          only once payment is confirmed, and your purchase history below shows
+          the latest status.
         </p>
       ) : (
         <p>

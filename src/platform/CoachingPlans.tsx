@@ -21,10 +21,13 @@ export function CoachingPlans({
   user,
   demo,
   history = false,
+  refreshKey = 0,
 }: {
   user: User | null;
   demo: boolean;
   history?: boolean;
+  /** Changes when the purchase status should be fetched again. */
+  refreshKey?: number;
 }) {
   const [state, setState] = useState<CoachingState | null>(null);
   const [error, setError] = useState("");
@@ -49,7 +52,7 @@ export function CoachingPlans({
     return () => {
       alive = false;
     };
-  }, [demo, user?.id, refresh]);
+  }, [demo, user?.id, refresh, refreshKey]);
   async function openPayment(plan: "monthly" | "twelve-week" | "portal") {
     setBusy(plan);
     setError("");

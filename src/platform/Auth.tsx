@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { User, Order } from "./types";
 import { displayDate } from "./types";
 import { BrandMark } from "../components/BrandMark";
@@ -172,13 +172,21 @@ export function Account({
 }) {
   const [name, setName] = useState(user.name);
   const [coachingRevision, setCoachingRevision] = useState(0);
-  const returned = new URLSearchParams(location.search);
-  const returnKind =
-    returned.get("checkout") === "success"
-      ? "course"
-      : returned.get("coaching") === "confirmation-pending"
-        ? "coaching"
-        : null;
+  // Read the Checkout return once, then drop it from the address so a reload
+  // or bookmark cannot replay a payment message.
+  const [returned] = useState(() => {
+    const params = new URLSearchParams(location.search);
+    const kind =
+      params.get("checkout") === "success"
+        ? ("course" as const)
+        : params.get("coaching") === "confirmation-pending"
+          ? ("coaching" as const)
+          : null;
+    return kind ? { kind, orderId: params.get("order") } : null;
+  });
+  useEffect(() => {
+    if (returned) history.replaceState({}, "", location.pathname);
+  }, [returned]);
   const [supportUrl, setSupportUrl] = useState<string | null>(null);
   const [supportBusy, setSupportBusy] = useState(false);
   const [supportError, setSupportError] = useState("");
@@ -190,12 +198,13 @@ export function Account({
         </h1>
         <p>Your details and programme purchases.</p>
       </div>
-      {!demo && returnKind && (
+      {!demo && returned && (
         <PaymentReturn
-          kind={returnKind}
+          kind={returned.kind}
+          orderId={returned.orderId}
           orders={orders}
           onRefresh={onRefresh}
-          onConfirmed={() => setCoachingRevision((n) => n + 1)}
+          onSettled={() => setCoachingRevision((n) => n + 1)}
         />
       )}
       <div className="academy-two-columns">
@@ -270,7 +279,12 @@ export function Account({
           )}
         </section>
       </div>
-      <CoachingPlans key={coachingRevision} user={user} demo={demo} history />
+      <CoachingPlans
+        user={user}
+        demo={demo}
+        history
+        refreshKey={coachingRevision}
+      />
       <section className="academy-form" aria-labelledby="private-support-title">
         <h2 id="private-support-title">PRIVATE COACHING SUPPORT</h2>
         <p>
