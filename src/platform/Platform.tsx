@@ -80,7 +80,7 @@ export function Platform() {
   // Each view names itself so history, tabs and screen readers can tell
   // workspace pages apart.
   const pageTitle =
-    authTitles[mode] ??
+    (Object.hasOwn(authTitles, mode) ? authTitles[mode] : undefined) ??
     (!demo && ready && !user
       ? "Learning & coaching"
       : mode === "course"
@@ -477,7 +477,7 @@ export function Platform() {
             </h1>
             <p>Learn the skills. Log the work. Stay connected to your coach.</p>
           </div>
-          {mode !== "" && (
+          {mode !== "" && mode !== "courses" && (
             <p className="academy-notice">
               <a href="/learn/login">Sign in</a> to open this page of your
               workspace.
@@ -605,6 +605,7 @@ export function Platform() {
         </>
       ) : mode === "checkins" ? (
         <Checkins
+          key={demo ? "demo" : "live"}
           checkins={workspace.checkins}
           busy={busy}
           demo={demo}

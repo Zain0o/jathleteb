@@ -182,15 +182,15 @@ export async function learningRoutes(app, { db }) {
           [id],
         ),
         db.query(
-          "SELECT id,title,day::text AS day,exercises,notes FROM workouts WHERE user_id=$1 ORDER BY day DESC,created_at DESC LIMIT 200",
+          "SELECT id,title,to_char(day,'YYYY-MM-DD') AS day,exercises,notes FROM workouts WHERE user_id=$1 ORDER BY workouts.day DESC,created_at DESC LIMIT 200",
           [id],
         ),
         db.query(
-          "SELECT id,name,value::float8 AS value,unit,day::text AS day FROM skills WHERE user_id=$1 ORDER BY day DESC LIMIT 200",
+          "SELECT id,name,value::float8 AS value,unit,to_char(day,'YYYY-MM-DD') AS day FROM skills WHERE user_id=$1 ORDER BY skills.day DESC LIMIT 200",
           [id],
         ),
         db.query(
-          "SELECT id,week::text AS week,message,feedback FROM checkins WHERE user_id=$1 ORDER BY week DESC LIMIT 100",
+          "SELECT id,to_char(week,'YYYY-MM-DD') AS week,message,feedback FROM checkins WHERE user_id=$1 ORDER BY checkins.week DESC LIMIT 100",
           [id],
         ),
         db.query(
