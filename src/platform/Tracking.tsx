@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { api } from "./api";
 import type { Checkin, Exercise, Skill, Workout } from "./types";
-import { today, displayDate } from "./types";
+import { today, displayDate, weekStart } from "./types";
 import { onlineCoaching } from "../data";
 export function Workouts({
   workouts,
@@ -322,8 +323,39 @@ export function Checkins({
   busy: boolean;
   demo: boolean;
 }) {
-  const week = new Date();
-  week.setDate(week.getDate() - ((week.getDay() + 6) % 7));
+  // A display hint only: the server rechecks the coaching payment on every
+  // submission. An unavailable status check leaves the form usable.
+  const [access, setAccess] = useState<"checking" | "open" | "locked">(
+    demo ? "open" : "checking",
+  );
+  useEffect(() => {
+    if (demo) return;
+    let alive = true;
+    void api<{ orders: { status: string }[] }>("/coaching")
+      .then((state) => {
+        if (alive)
+          setAccess(
+            state.orders.some((order) => order.status === "paid")
+              ? "open"
+              : "locked",
+          );
+      })
+      .catch(() => {
+        if (alive) setAccess("open");
+      });
+    return () => {
+      alive = false;
+    };
+  }, [demo]);
+  const coachingSummary = (
+    <p className="academy-help">
+      Josh’s coaching service includes personalised training, nutrition
+      guidance, form analysis, weekly check-ins, direct WhatsApp support and
+      progressive overload tracking. £{onlineCoaching.monthlyPrice}
+      /month or £{onlineCoaching.twelveWeekPrice} for 12 weeks.{" "}
+      {onlineCoaching.whatsAppAccess}
+    </p>
+  );
   return (
     <>
       <div className="academy-heading">
@@ -333,58 +365,76 @@ export function Checkins({
         <p>Your week. Your wins. Your next step.</p>
       </div>
       <div className="academy-two-columns">
-        <form
-          className="academy-form"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const form = e.currentTarget,
-              f = new FormData(form);
-            if (
-              await onSend({ week: f.get("week"), message: f.get("message") })
-            )
-              form.reset();
-          }}
-        >
-          <h2>WEEKLY CHECK-IN</h2>
-          <p>
-            {demo
-              ? "Sample only: these messages are not sent to Josh."
-              : "Available with a confirmed, current online coaching payment. Course purchases and sample programmes do not include personal coaching."}
-          </p>
-          <p className="academy-help">
-            Josh’s coaching service includes personalised training, nutrition
-            guidance, form analysis, weekly check-ins, direct WhatsApp support
-            and progressive overload tracking. £{onlineCoaching.monthlyPrice}
-            /month or £{onlineCoaching.twelveWeekPrice} for 12 weeks.{" "}
-            {onlineCoaching.whatsAppAccess}
-          </p>
-          <label>
-            Week starting
-            <input
-              type="date"
-              name="week"
-              defaultValue={week.toLocaleDateString("en-CA")}
-              required
-            />
-          </label>
-          <label>
-            Your update
-            <textarea
-              name="message"
-              required
-              minLength={10}
-              maxLength={5000}
-              placeholder="What went well? What felt difficult? What would you like help with?"
-            />
-          </label>
-          <p className="academy-help">
-            Share training feedback only. Avoid sending medical details or other
-            sensitive personal information.
-          </p>
-          <button className="academy-button" disabled={busy}>
-            {demo ? "Save sample check-in" : "Send check-in"}
-          </button>
-        </form>
+        {access !== "open" ? (
+          <section className="academy-form" aria-labelledby="checkin-title">
+            <h2 id="checkin-title">WEEKLY CHECK-IN</h2>
+            {access === "checking" ? (
+              <p role="status">Checking your coaching access…</p>
+            ) : (
+              <>
+                <p>
+                  Weekly check-ins are part of Josh’s online coaching. Course
+                  purchases and sample programmes do not include personal
+                  coaching.
+                </p>
+                {coachingSummary}
+                <a
+                  className="academy-button"
+                  href="/learn/courses#coaching-plans-title"
+                >
+                  View coaching plans
+                </a>
+              </>
+            )}
+          </section>
+        ) : (
+          <form
+            className="academy-form"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const form = e.currentTarget,
+                f = new FormData(form);
+              if (
+                await onSend({ week: f.get("week"), message: f.get("message") })
+              )
+                form.reset();
+            }}
+          >
+            <h2>WEEKLY CHECK-IN</h2>
+            <p>
+              {demo
+                ? "Sample only: these messages are not sent to Josh."
+                : "Available with a confirmed, current online coaching payment. Course purchases and sample programmes do not include personal coaching."}
+            </p>
+            {coachingSummary}
+            <label>
+              Week starting
+              <input
+                type="date"
+                name="week"
+                defaultValue={weekStart()}
+                required
+              />
+            </label>
+            <label>
+              Your update
+              <textarea
+                name="message"
+                required
+                minLength={10}
+                maxLength={5000}
+                placeholder="What went well? What felt difficult? What would you like help with?"
+              />
+            </label>
+            <p className="academy-help">
+              Share training feedback only. Avoid sending medical details or
+              other sensitive personal information.
+            </p>
+            <button className="academy-button" disabled={busy}>
+              {demo ? "Save sample check-in" : "Send check-in"}
+            </button>
+          </form>
+        )}
         <section className="academy-history">
           <h2>YOUR CONVERSATIONS</h2>
           {checkins.length ? (

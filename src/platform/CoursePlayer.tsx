@@ -22,7 +22,13 @@ export function CoursePlayer({
   busy: boolean;
   prefix: string;
 }) {
-  const lesson = lessons.find((l) => l.id === selected) ?? lessons[0];
+  // Without an explicit selection, resume at the first unfinished lesson. The
+  // choice is pinned so completing it does not move the learner elsewhere.
+  const resume = useRef((lessons.find((l) => !l.completed) ?? lessons[0])?.id);
+  const lesson =
+    lessons.find((l) => l.id === selected) ??
+    lessons.find((l) => l.id === resume.current) ??
+    lessons[0];
   const [autoStart, setAutoStart] = useState<string | null>(null),
     [endNotice, setEndNotice] = useState(""),
     [retryCompletion, setRetryCompletion] = useState(false);

@@ -165,9 +165,11 @@ export function CoachingPlans({
                   >
                     {busy === plan.id
                       ? "Opening secure checkout…"
-                      : state?.checkout === "test"
-                        ? "Try test checkout"
-                        : "Continue to secure checkout"}
+                      : !connected
+                        ? "Checkout not available yet"
+                        : state?.checkout === "test"
+                          ? "Try test checkout"
+                          : "Continue to secure checkout"}
                   </button>
                 )}
               </article>
@@ -179,14 +181,16 @@ export function CoachingPlans({
             </p>
           )}
           <div className="academy-row">
-            <button
-              type="button"
-              className="academy-secondary"
-              disabled={busy !== null}
-              onClick={() => setRefresh((n) => n + 1)}
-            >
-              Refresh purchase status
-            </button>
+            {user && (
+              <button
+                type="button"
+                className="academy-secondary"
+                disabled={busy !== null}
+                onClick={() => setRefresh((n) => n + 1)}
+              >
+                Refresh purchase status
+              </button>
+            )}
             {state?.orders.some((o) => o.recurring) && (
               <button
                 type="button"

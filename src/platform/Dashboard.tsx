@@ -1,15 +1,22 @@
 import { CourseCover } from "./CourseCover";
 import type { Dashboard as Data } from "./types";
+import { weekStart } from "./types";
 import { sampleLessons } from "./sample";
 import { onlineCoaching } from "../data";
 import { BookOpenIcon } from "@phosphor-icons/react/dist/csr/BookOpen";
 export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
-  const course = data.courses[0];
-  const now = new Date();
-  const start = new Date(now);
-  start.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-  start.setHours(0, 0, 0, 0);
-  const count = data.workouts.filter((w) => new Date(w.day) >= start).length;
+  // Feature the first programme that still has lessons to do.
+  const course =
+    data.courses.find((c) => (c.completed ?? 0) < (c.total ?? 0)) ??
+    data.courses[0];
+  const outline =
+    course?.outline ?? (course?.sample ? sampleLessons(course.id) : []);
+  const nextIndex = outline.findIndex((lesson) => !lesson.completed);
+  const next = outline[nextIndex];
+  const finished = outline.length > 0 && !next;
+  // Workout days are YYYY-MM-DD strings, which sort chronologically.
+  const start = weekStart();
+  const count = data.workouts.filter((w) => w.day.slice(0, 10) >= start).length;
   return (
     <>
       <div className="academy-heading dashboard-heading">
@@ -20,7 +27,10 @@ export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
       </div>
       <div className="dashboard-lead">
         {course ? (
-          <a className="continue-course" href={`${prefix}/course/${course.id}`}>
+          <a
+            className="continue-course"
+            href={`${prefix}/course/${course.id}${next ? `?lesson=${next.id}` : ""}`}
+          >
             <CourseCover
               course={course}
               sizes="(max-width: 800px) calc(100vw - 36px), 40vw"
@@ -39,7 +49,11 @@ export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
               />
               <strong className="academy-button">
                 <BookOpenIcon size={20} aria-hidden="true" />
-                Continue learning
+                {finished
+                  ? "Review programme"
+                  : course.completed
+                    ? "Continue learning"
+                    : "Start learning"}
               </strong>
             </div>
           </a>
@@ -74,24 +88,34 @@ export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
         <section>
           <h2>YOUR NEXT SESSION</h2>
           <div className="lesson-preview">
-            {course ? (
-              (
-                course.outline ??
-                (course.sample ? sampleLessons(course.id) : [])
-              )
-                .slice(0, 3)
-                .map((lesson, i) => (
-                  <a
-                    href={`${prefix}/course/${course.id}?lesson=${lesson.id}`}
-                    key={lesson.id}
-                  >
-                    <span className="row-number">0{i + 1}</span>
-                    <strong>{lesson.title}</strong>
-                    <span>Open lesson</span>
-                  </a>
-                ))
-            ) : (
+            {!course ? (
               <p>Your lessons will appear here after you join a programme.</p>
+            ) : finished ? (
+              <p>
+                Programme complete. Every lesson is done.{" "}
+                <a href={`${prefix}/courses`}>Find your next programme</a>
+              </p>
+            ) : next ? (
+              outline.slice(nextIndex, nextIndex + 3).map((lesson, i) => (
+                <a
+                  href={`${prefix}/course/${course.id}?lesson=${lesson.id}`}
+                  key={lesson.id}
+                >
+                  <span className="row-number">
+                    {String(nextIndex + i + 1).padStart(2, "0")}
+                  </span>
+                  <strong>{lesson.title}</strong>
+                  <span>
+                    {i === 0
+                      ? "Up next"
+                      : lesson.completed
+                        ? "Completed"
+                        : "Open lesson"}
+                  </span>
+                </a>
+              ))
+            ) : (
+              <p>Josh has not published lessons for this programme yet.</p>
             )}
           </div>
         </section>

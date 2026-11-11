@@ -204,9 +204,15 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
         ).status,
         200,
       );
+      const enrolled = (await alice.request("/api/dashboard")).data.courses[0];
+      assert.equal(enrolled.completed, 1);
+      assert.deepEqual(
+        enrolled.outline.slice(0, 2).map((lesson) => lesson.completed),
+        [true, false],
+      );
       assert.equal(
-        (await alice.request("/api/dashboard")).data.courses[0].completed,
-        1,
+        (await bob.request("/api/dashboard")).data.courses.length,
+        0,
       );
     },
   );
@@ -243,10 +249,11 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
         0,
       );
       await bob.request(`/api/workouts/${r.data.id}`, "DELETE");
-      assert.equal(
-        (await alice.request("/api/dashboard")).data.workouts.length,
-        1,
-      );
+      const saved = (await alice.request("/api/dashboard")).data.workouts;
+      assert.equal(saved.length, 1);
+      // Calendar dates stay date-only so no time zone can shift the day.
+      assert.equal(saved[0].day, "2026-10-29");
+      assert.equal("user_id" in saved[0], false);
       assert.equal(
         (
           await alice.request("/api/skills", "POST", {
@@ -307,6 +314,7 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
       );
       const c = (await coach.request("/api/admin")).data.checkins[0];
       assert.equal(c.name, "Alice");
+      assert.equal(c.week, "2026-10-26");
       assert.equal(
         (
           await bob.request(`/api/admin/checkins/${c.id}`, "PUT", {

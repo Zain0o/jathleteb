@@ -96,7 +96,7 @@ export function Auth({
               type="password"
               name="password"
               aria-label="Password"
-              aria-describedby="password-help"
+              aria-describedby={register || reset ? "password-help" : undefined}
               autoComplete={
                 register || reset ? "new-password" : "current-password"
               }
@@ -104,9 +104,11 @@ export function Auth({
               maxLength={128}
               required
             />
-            <span className="academy-help" id="password-help">
-              At least 12 characters.
-            </span>
+            {(register || reset) && (
+              <span className="academy-help" id="password-help">
+                At least 12 characters.
+              </span>
+            )}
           </label>
         )}
         <button className="academy-button" disabled={busy}>
@@ -132,7 +134,7 @@ export function Auth({
         {(forgot || reset || verify) && (
           <a href="/learn/login">Back to sign in</a>
         )}
-        <a href="/learn/forgot">Forgot your password?</a>
+        {mode === "login" && <a href="/learn/forgot">Forgot your password?</a>}
         <a href="/learn/demo">Explore the sample workspace</a>
       </div>
       <footer className="academy-auth-footer">

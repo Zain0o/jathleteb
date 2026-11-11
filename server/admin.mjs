@@ -38,7 +38,7 @@ export async function adminRoutes(app, { db }) {
         "SELECT u.id,u.email,u.name,u.verified,u.created_at,(SELECT count(*)::int FROM enrolments e WHERE e.user_id=u.id AND e.active) AS courses,(SELECT count(*)::int FROM lesson_progress p WHERE p.user_id=u.id) AS completed,(SELECT count(*)::int FROM workouts w WHERE w.user_id=u.id) AS workouts FROM users u WHERE role='student' ORDER BY created_at DESC LIMIT 500",
       ),
       db.query(
-        "SELECT c.*,u.name,u.email FROM checkins c JOIN users u ON u.id=c.user_id ORDER BY c.created_at DESC LIMIT 200",
+        "SELECT c.id,c.user_id,to_char(c.week,'YYYY-MM-DD') AS week,c.message,c.feedback,c.replied_at,c.created_at,u.name,u.email FROM checkins c JOIN users u ON u.id=c.user_id ORDER BY c.created_at DESC LIMIT 200",
       ),
       db.query(
         "SELECT o.*,u.name,c.title FROM orders o JOIN users u ON u.id=o.user_id JOIN courses c ON c.id=o.course_id ORDER BY o.created_at DESC LIMIT 200",
