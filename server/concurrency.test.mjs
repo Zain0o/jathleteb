@@ -106,7 +106,7 @@ test("PostgreSQL concurrency preserves capacity and recovery-token lock ordering
           method: "POST",
           url: "/api/checkout",
           headers,
-          payload: { courseId: "beginner" },
+          payload: { courseId: "beginner", consent: true },
         });
       const first = checkout();
       await providerEntered;

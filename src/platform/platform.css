@@ -1298,6 +1298,21 @@
 .coaching-plan-grid strong {
   font-size: 2rem;
 }
+.academy .purchase-consent {
+  align-items: flex-start;
+  margin: 4px 0 16px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #d3d7ce;
+}
+.purchase-consent input {
+  flex: none;
+  margin-top: 3px;
+}
+.purchase-consent a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .coaching-plan-grid .academy-help {
   margin-bottom: 14px;
 }

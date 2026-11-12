@@ -4,6 +4,7 @@ import type { User } from "./types";
 import type { Course } from "./types";
 import { ProgrammeFilters } from "./ui/ProgrammeFilters";
 import { CourseCover } from "./CourseCover";
+import { purchaseConsent } from "./consent";
 export function Courses({
   courses,
   onJoin,
@@ -14,10 +15,12 @@ export function Courses({
   user: User | null;
   demo: boolean;
   courses: Course[];
-  onJoin: (course: Course) => Promise<void>;
+  onJoin: (course: Course, consent?: boolean) => Promise<void>;
   busy: boolean;
 }) {
   const [level, setLevel] = useState("all");
+  // Paid programmes whose purchase terms the customer has ticked.
+  const [agreed, setAgreed] = useState<string[]>([]);
   const visible = courses.filter(
     (course) => level === "all" || course.level === level,
   );
@@ -66,37 +69,69 @@ export function Courses({
             )}
           </div>
         )}
-        {visible.map((c) => (
-          <article key={c.id}>
-            <CourseCover
-              course={c}
-              sizes="(max-width: 600px) calc(100vw - 36px), (max-width: 1100px) 45vw, 30vw"
-            />
-            <div>
-              <p className="academy-eyebrow">
-                {c.level} · {c.lesson_count ?? c.total ?? 0} lessons
-              </p>
-              <h2>{c.title}</h2>
-              <p>{c.description}</p>
-              <p className="course-disclosure">
-                {c.sample
-                  ? "Sample curriculum · free preview"
-                  : "Paid programme · secure Stripe Checkout"}
-              </p>
-              <button
-                disabled={busy}
-                className="academy-button"
-                onClick={() => void onJoin(c)}
-              >
-                {c.enrolled
-                  ? "Open programme"
-                  : c.sample
-                    ? "Explore sample course"
-                    : "Purchase programme"}
-              </button>
-            </div>
-          </article>
-        ))}
+        {visible.map((c) => {
+          const purchase = !c.sample && !c.enrolled && Boolean(user) && !demo;
+          const consented = agreed.includes(c.id);
+          return (
+            <article key={c.id}>
+              <CourseCover
+                course={c}
+                sizes="(max-width: 600px) calc(100vw - 36px), (max-width: 1100px) 45vw, 30vw"
+              />
+              <div>
+                <p className="academy-eyebrow">
+                  {c.level} · {c.lesson_count ?? c.total ?? 0} lessons
+                </p>
+                <h2>{c.title}</h2>
+                <p>{c.description}</p>
+                <p className="course-disclosure">
+                  {c.sample
+                    ? "Sample curriculum · free preview"
+                    : "Paid programme · secure Stripe Checkout · no refunds for a change of mind"}
+                </p>
+                {purchase && (
+                  <label
+                    className="academy-checkbox purchase-consent"
+                    id={`consent-${c.id}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={consented}
+                      onChange={(e) =>
+                        setAgreed((ids) =>
+                          e.target.checked
+                            ? [...ids, c.id]
+                            : ids.filter((id) => id !== c.id),
+                        )
+                      }
+                    />
+                    <span>
+                      {purchaseConsent.course}{" "}
+                      <a href="/terms" target="_blank" rel="noopener">
+                        Terms of use
+                        <span className="sr-only"> (opens in a new tab)</span>
+                      </a>
+                    </span>
+                  </label>
+                )}
+                <button
+                  disabled={busy || (purchase && !consented)}
+                  className="academy-button"
+                  aria-describedby={
+                    purchase && !consented ? `consent-${c.id}` : undefined
+                  }
+                  onClick={() => void onJoin(c, consented)}
+                >
+                  {c.enrolled
+                    ? "Open programme"
+                    : c.sample
+                      ? "Explore sample course"
+                      : "Purchase programme"}
+                </button>
+              </div>
+            </article>
+          );
+        })}
       </div>
       <CoachingPlans user={user} demo={demo} />
     </>

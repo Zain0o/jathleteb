@@ -1,4 +1,4 @@
-export const policyVersion = "30 October 2026";
+export const policyVersion = "12 November 2026";
 export type PolicyKey = "terms" | "privacy" | "copyright";
 export const policies: Record<
   PolicyKey,
@@ -28,9 +28,9 @@ export const policies: Record<
       {
         title: "Cancellation and statutory rights",
         paragraphs: [
-          "JATHLETEB does not offer an additional discretionary money-back guarantee. Where your legal cancellation right has validly ended, simply changing your mind does not entitle you to an additional voluntary refund.",
-          "For online digital content, UK consumers normally have a 14-day cancellation period. Losing that right through immediate delivery requires your express prior consent, acknowledgement of the loss of that right, and the required confirmation. Payment, logging in or accepting general terms alone does not waive it. Until those requirements have been met, applicable cancellation rights remain.",
-          "Personal coaching is a service, with different cancellation rules. Starting coaching early requires an express request. Any lawful deduction on cancellation must reflect the service actually supplied; the digital-content rule cannot simply be applied to coaching. Monthly customers can request cancellation of future renewals by emailing Josh, without affecting any rights relating to the current service.",
+          "JATHLETEB does not offer refunds for a change of mind beyond your legal cancellation rights, and there is no discretionary money-back guarantee. Where your legal cancellation right has validly ended, changing your mind does not entitle you to a refund.",
+          "For online digital content, UK consumers normally have a 14-day cancellation period. Losing that right through immediate delivery requires your express prior consent, acknowledgement of the loss of that right, and the required confirmation. Payment, logging in or accepting general terms alone does not waive it. Until those requirements have been met, applicable cancellation rights remain. Before you are sent to payment for a course on this platform you are asked to tick a statement requesting immediate access and acknowledging that the cancellation right then ends; the same statement is shown on the payment page and the version you accepted is recorded with your order.",
+          "Personal coaching is a service, with different cancellation rules. Starting coaching early requires an express request. Any lawful deduction on cancellation must reflect the service actually supplied; the digital-content rule cannot simply be applied to coaching. Before payment for coaching you are asked to tick a statement requesting an immediate start and acknowledging that, if you cancel within 14 days, you pay for the coaching already provided. Monthly customers can request cancellation of future renewals by emailing Josh, without affecting any rights relating to the current service.",
           "Nothing here removes rights relating to faulty or misdescribed content, services not supplied with reasonable care and skill, or other rights that cannot legally be excluded. Contact jathleteb@gmail.com to report a problem or cancel; include your account email, order reference and purchase date. A clear cancellation statement is sufficient—no special form is compulsory.",
         ],
       },
