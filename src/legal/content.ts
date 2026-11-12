@@ -15,7 +15,7 @@ export const policies: Record<
       {
         title: "Who you are buying from",
         paragraphs: [
-          "JATHLETEB is Josh’s calisthenics training brand. Contact jathleteb@gmail.com for purchase, access or cancellation questions. This is a pre-launch platform preview: the legal trader’s name and business contact address must be added here before independent sales open. Sample programmes are labelled and are not Josh’s finished paid content.",
+          "JATHLETEB is the trading name of JATHLETEB LTD, a company registered in England and Wales (company number 15282754). Our registered office and business correspondence address is 71–75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom. Email jathleteb@gmail.com for purchase, access or cancellation questions. This is a pre-launch platform preview. Sample programmes are labelled and are not Josh’s finished paid content.",
         ],
       },
       {
@@ -101,7 +101,7 @@ export const policies: Record<
       {
         title: "Who is responsible",
         paragraphs: [
-          "JATHLETEB is Josh’s calisthenics training brand. Privacy contact: jathleteb@gmail.com. This is a pre-launch notice: the legal controller’s name, business contact address, final service providers and international-transfer details must be confirmed and published before live accounts and sales open. Do not enter real sensitive information into the sample workspace.",
+          "JATHLETEB LTD is the controller responsible for personal information used by this platform. We are registered in England and Wales with company number 15282754. Our registered office and business correspondence address is 71–75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom. Email jathleteb@gmail.com for privacy questions or requests. This is a pre-launch notice: final service-provider, international-transfer and retention arrangements must be completed before public launch. Do not enter real sensitive information into the sample workspace.",
         ],
       },
       {
