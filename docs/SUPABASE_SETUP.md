@@ -17,6 +17,8 @@ Zain is handling Supabase and the email service, as requested by the user. These
 
 ## Provisioned development services — 2 November 2026
 
+> Update, 12 November 2026: this project now backs the [hosted sandbox backend](HOSTED_SANDBOX.md), which also covers the API host and Stripe sandbox described below as outstanding. The database is no longer empty: it holds the sample programmes, one test programme, a coach account and two retained test order records.
+
 Both services were created after the user personally accepted each provider’s Marketplace terms. Both use their **free plans** and are connected to **development only** on the existing `jathleteb-site` Vercel project. Preview/production environment variables and production traffic were not changed. Resource creation and development linking do not deploy the persistent Node API.
 
 | Service  | Resource                                                 | Region                | Current state                            |

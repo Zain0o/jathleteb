@@ -8,7 +8,7 @@ Live website: https://jathleteb-site.vercel.app/
 Private repository: https://github.com/Zain0o/jathleteb  
 Vercel project: `jathleteb-site`. Pushes to `main` deploy through the connected GitHub integration.
 
-Hosted database/media setup and provisioned development services: [Supabase integration](docs/SUPABASE_SETUP.md). The Resend sender is awaiting [client DNS records](docs/EMAIL_DNS_SETUP.md).
+Hosted database/media setup and provisioned development services: [Supabase integration](docs/SUPABASE_SETUP.md). The Resend sender is awaiting [client DNS records](docs/EMAIL_DNS_SETUP.md). A sandbox-only hosted copy of the platform runs on Render: [hosted sandbox backend](docs/HOSTED_SANDBOX.md).
 
 ## Run locally
 
