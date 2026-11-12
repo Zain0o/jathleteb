@@ -185,10 +185,15 @@ export async function adminRoutes(app, { db }) {
       const { feedback } = z
         .object({ feedback: z.string().trim().min(1).max(5000) })
         .parse(request.body);
-      await db.query(
-        "UPDATE checkins SET feedback=$1,replied_at=now() WHERE id=$2",
+      const saved = await db.query(
+        "UPDATE checkins SET feedback=$1,replied_at=now() WHERE id=$2 RETURNING id",
         [feedback, request.params.id],
       );
+      if (!saved.rows[0])
+        fail(
+          404,
+          "This check-in is no longer available. Your feedback was not saved.",
+        );
       return { ok: true };
     },
   );
@@ -203,16 +208,45 @@ export async function adminRoutes(app, { db }) {
           active: z.boolean(),
         })
         .parse(request.body);
-      // Coaches can suspend/resume existing enrolments; payment records remain immutable.
-      const updated = await db.query(
-        "UPDATE enrolments e SET active=$1 FROM courses c WHERE e.course_id=c.id AND e.user_id=$2 AND e.course_id=$3 AND (NOT $1 OR c.sample OR e.source='stripe') RETURNING e.course_id",
-        [active, userId, courseId],
-      );
-      if (!updated.rows[0])
-        fail(
-          404,
-          "That student does not have an enrolment for this programme.",
+      await db.transaction(async (tx) => {
+        // Match refund/deletion locking before inspecting or changing access.
+        await tx.query("SELECT id FROM users WHERE id=$1 FOR UPDATE NOWAIT", [
+          userId,
+        ]);
+        const enrolment = (
+          await tx.query(
+            "SELECT e.source,e.session_id,c.sample FROM enrolments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=$1 AND e.course_id=$2",
+            [userId, courseId],
+          )
+        ).rows[0];
+        if (
+          !enrolment ||
+          (active && !enrolment.sample && enrolment.source !== "stripe")
+        )
+          fail(
+            404,
+            "That student does not have an enrolment for this programme.",
+          );
+        if (
+          active &&
+          enrolment.source === "stripe" &&
+          !(
+            await tx.query(
+              "SELECT 1 FROM orders WHERE user_id=$1 AND course_id=$2 AND session_id=$3 AND status='paid'",
+              [userId, courseId, enrolment.session_id],
+            )
+          ).rows[0]
+        )
+          fail(
+            409,
+            "This purchase no longer grants access. A confirmed paid purchase is required to resume it.",
+          );
+        // Resuming an enrolment never changes payment evidence or its source.
+        await tx.query(
+          "UPDATE enrolments SET active=$1 WHERE user_id=$2 AND course_id=$3",
+          [active, userId, courseId],
         );
+      });
       return { ok: true };
     },
   );

@@ -205,6 +205,66 @@ test("PostgreSQL concurrency preserves capacity and recovery-token lock ordering
     },
   );
   await t.test(
+    "a coach cannot resume course access during or after a refund transaction",
+    async () => {
+      const coachId = randomUUID();
+      const coachToken = "coach_concurrency_fixture";
+      await db.query(
+        "INSERT INTO users(id,email,name,password_hash,role,verified) VALUES($1,'coach@example.invalid','Coach','fixture','coach',true)",
+        [coachId],
+      );
+      await db.query(
+        "INSERT INTO sessions(token_hash,user_id,csrf,expires_at) VALUES($1,$2,'coach-csrf',now()+interval '1 hour')",
+        [digest(coachToken), coachId],
+      );
+      await db.query("UPDATE orders SET status='paid' WHERE id='pending'");
+      await db.query(
+        "INSERT INTO enrolments(user_id,course_id,source,session_id) VALUES($1,'beginner','stripe','cs_fixture')",
+        [user.id],
+      );
+      const resume = () =>
+        app.inject({
+          url: "/api/admin/enrolments",
+          method: "PATCH",
+          headers: {
+            origin: "http://127.0.0.1:5173",
+            cookie: `jathleteb=${coachToken}`,
+            "x-csrf-token": "coach-csrf",
+          },
+          payload: { userId: user.id, courseId: "beginner", active: true },
+        });
+      await observer.query("BEGIN");
+      try {
+        await observer.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [
+          user.id,
+        ]);
+        await observer.query(
+          "UPDATE orders SET status='refunded' WHERE id='pending'",
+        );
+        await observer.query(
+          "UPDATE enrolments SET active=false WHERE user_id=$1",
+          [user.id],
+        );
+        const concurrent = await resume();
+        assert.equal(concurrent.statusCode, 503, concurrent.body);
+        assert.equal(concurrent.headers["retry-after"], "2");
+        await observer.query("COMMIT");
+      } finally {
+        await observer.query("ROLLBACK");
+      }
+      const after = await resume();
+      assert.equal(after.statusCode, 409, after.body);
+      assert.equal(
+        (
+          await db.query("SELECT active FROM enrolments WHERE user_id=$1", [
+            user.id,
+          ])
+        ).rows[0].active,
+        false,
+      );
+    },
+  );
+  await t.test(
     "network connections have bounded SQL and lock waits",
     async () => {
       assert.equal(

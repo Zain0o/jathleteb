@@ -21,9 +21,9 @@ async function fixture(t, overrides = {}) {
     ...overrides.config,
   };
   const app = await buildApp({
+    ...overrides,
     db,
     config,
-    ...overrides,
     sendMail: async () => {},
   });
   t.after(async () => {
@@ -242,4 +242,163 @@ test("sample-to-paid conversion revokes free access, preserves paid access and c
   );
   await coach.request("/api/admin/courses/beginner", "PUT", course);
   assert.equal((await paid.request("/api/courses/beginner")).statusCode, 403);
+});
+
+test("coach resumption cannot restore a refunded or disputed course purchase", async (t) => {
+  const { default: Stripe } = await import("stripe");
+  const stripe = new Stripe("sk_test_local_fixture");
+  const { app, db, config, client } = await fixture(t, {
+    stripe,
+    config: { stripeWebhookSecret: "whsec_release_fixture" },
+  });
+  const { seedCourses } = await import("./seed.mjs");
+  await seedCourses(db);
+  await db.query(
+    "UPDATE courses SET sample=false,price_id='price_fixture' WHERE id='beginner'",
+  );
+  const coach = await client("coach");
+  for (const status of ["refunded", "disputed"]) {
+    const student = await client();
+    const order = randomUUID(),
+      session = `cs_${order}`,
+      intent = `pi_${order}`;
+    await db.query(
+      "INSERT INTO orders(id,user_id,course_id,session_id,payment_intent,status,amount,currency) VALUES($1,$2,'beginner',$3,$4,'paid',2500,'gbp')",
+      [order, student.id, session, intent],
+    );
+    await db.query(
+      "INSERT INTO enrolments(user_id,course_id,source,session_id) VALUES($1,'beginner','stripe',$2)",
+      [student.id, session],
+    );
+    const setActive = (active) =>
+      coach.request("/api/admin/enrolments", "PATCH", {
+        userId: student.id,
+        courseId: "beginner",
+        active,
+      });
+    assert.equal((await setActive(false)).statusCode, 200);
+    assert.equal(
+      (await student.request("/api/courses/beginner")).statusCode,
+      403,
+    );
+    assert.equal(
+      (await setActive(true)).statusCode,
+      200,
+      "A suspended paid purchase can still resume",
+    );
+    assert.equal(
+      (await student.request("/api/courses/beginner")).statusCode,
+      200,
+    );
+    const payload = JSON.stringify({
+      id: `evt_${status}_${order}`,
+      type:
+        status === "refunded" ? "charge.refunded" : "charge.dispute.created",
+      data: {
+        object: {
+          refunded: status === "refunded",
+          amount_refunded: status === "refunded" ? 2500 : 0,
+          payment_intent: intent,
+        },
+      },
+    });
+    const webhook = await app.inject({
+      url: "/api/stripe/webhook",
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "stripe-signature": stripe.webhooks.generateTestHeaderString({
+          payload,
+          secret: config.stripeWebhookSecret,
+        }),
+      },
+      payload,
+    });
+    assert.equal(webhook.statusCode, 200, webhook.body);
+    assert.equal(
+      (await db.query("SELECT status FROM orders WHERE id=$1", [order])).rows[0]
+        .status,
+      status,
+      "The signed event has already committed the payment reversal",
+    );
+    assert.equal(
+      (await student.request("/api/courses/beginner")).statusCode,
+      403,
+    );
+    const resumed = await setActive(true);
+    assert.equal(
+      resumed.statusCode,
+      409,
+      `${status} purchases must not be resumed: ${resumed.body}`,
+    );
+    assert.equal(
+      (await student.request("/api/courses/beginner")).statusCode,
+      403,
+    );
+    assert.equal(
+      (await student.request("/api/dashboard")).json().courses.length,
+      0,
+    );
+    // Temporarily making the course free must not turn a reversed Stripe row
+    // into an entitlement that survives the next sample-to-paid conversion.
+    await db.query("UPDATE courses SET sample=true WHERE id='beginner'");
+    assert.equal((await setActive(true)).statusCode, 409);
+    await db.query("UPDATE courses SET sample=false WHERE id='beginner'");
+    const replacement = randomUUID();
+    await db.query(
+      "INSERT INTO orders(id,user_id,course_id,session_id,status) VALUES($1,$2,'beginner',$3,'paid')",
+      [replacement, student.id, `cs_${replacement}`],
+    );
+    assert.equal(
+      (await setActive(true)).statusCode,
+      409,
+      "A different purchase does not make this reversed enrolment resumable",
+    );
+    // Once a new paid purchase owns the enrolment, normal suspension/resume
+    // remains available without changing the old reversal evidence.
+    await db.query("UPDATE enrolments SET session_id=$2 WHERE user_id=$1", [
+      student.id,
+      `cs_${replacement}`,
+    ]);
+    assert.equal((await setActive(true)).statusCode, 200);
+    assert.equal(
+      (await student.request("/api/courses/beginner")).statusCode,
+      200,
+    );
+    assert.equal(
+      (await db.query("SELECT status FROM orders WHERE id=$1", [order])).rows[0]
+        .status,
+      status,
+    );
+  }
+});
+
+test("feedback for an account deleted while the coach is editing is not reported as saved", async (t) => {
+  const { db, client } = await fixture(t);
+  const student = await client(),
+    coach = await client("coach"),
+    id = randomUUID();
+  await db.query(
+    "INSERT INTO checkins(id,user_id,week,message) VALUES($1,$2,'2026-11-09','A training update for the coach.')",
+    [id, student.id],
+  );
+  const saved = await coach.request(`/api/admin/checkins/${id}`, "PUT", {
+    feedback: "Keep going with your current training plan.",
+  });
+  assert.equal(saved.statusCode, 200, saved.body);
+  assert.equal(
+    (await db.query("SELECT feedback FROM checkins WHERE id=$1", [id])).rows[0]
+      .feedback,
+    "Keep going with your current training plan.",
+  );
+  const removed = await student.request("/api/account", "DELETE", {
+    password: student.password,
+    confirmation: "DELETE",
+  });
+  assert.equal(removed.statusCode, 200, removed.body);
+  const stale = await coach.request(`/api/admin/checkins/${id}`, "PUT", {
+    feedback: "This reply was still being edited when the account was deleted.",
+  });
+  assert.equal(stale.statusCode, 404, stale.body);
+  assert.match(stale.json().error, /check-in.*(available|found)/i);
 });
