@@ -11,7 +11,7 @@ export function PolicyPage({ policy }: { policy: PolicyKey }) {
       <p className="policy-kicker">JATHLETEB · UPDATED {policyVersion}</p>
       <h1>{page.title}</h1>
       <p className="policy-intro">{page.intro}</p>
-      <PolicyLinks />
+      <PolicyLinks label="Policy documents" />
       <div className="policy-layout">
         <nav aria-label="On this policy page">
           {page.sections.map((s, i) => (

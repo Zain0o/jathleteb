@@ -395,7 +395,7 @@ export function Platform() {
   );
   if (authModes.includes(mode))
     return (
-      <div className="academy auth-page">
+      <main className="academy auth-page">
         {feedback}
         <Auth
           key={`${mode}:${query}`}
@@ -444,7 +444,7 @@ export function Platform() {
             });
           }}
         />
-      </div>
+      </main>
     );
   const logged = demo ? sampleUser : user;
   return (

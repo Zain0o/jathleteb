@@ -34,7 +34,7 @@ export function Shell({
       <a className="skip-link" href="#academy-main">
         Skip to learning content
       </a>
-      <aside className="academy-rail">
+      <aside className="academy-rail" aria-label="Training navigation">
         <a className="academy-brand" href="/" aria-label="Jathleteb home">
           <BrandMark symbol={false} />
         </a>
