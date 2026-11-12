@@ -1,5 +1,7 @@
 # Supabase deployment plan
 
+> This guide includes dated provisioning snapshots. See [production readiness](PRODUCTION_READINESS.md) for the 12 November 2026 live-service check: a hosted API and live Stripe configuration exist, and the sending domain is now verified. Older statements below about missing hosting or unverified email are historical.
+
 This repository supports hosted Supabase Postgres and a private Supabase Storage bucket. The existing Node API remains responsible for accounts, Stripe, ownership, coaching and short-lived video grants. This is not a migration to Supabase Auth or a rewrite into Edge Functions. Vercel's current static deployment alone cannot run the API.
 
 ## Owner setup

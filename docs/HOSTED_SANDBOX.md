@@ -1,5 +1,7 @@
 # Hosted sandbox backend
 
+> Historical rehearsal record. Current live-service and email-domain findings are in [production readiness](PRODUCTION_READINESS.md), checked 12 November 2026. The email-verification limits below describe the original sandbox setup and do not describe the current live-checkout sender.
+
 A hosted copy of the full platform (website, learning workspace and API on one origin) was set up on 12 November 2026 for rehearsal. It takes **Stripe sandbox payments only**. It is not the public site: `main` and the Vercel production deployment are unchanged, and the public site does not link to it. The address is unlisted, not access-controlled: anyone who has it can reach the sign-in pages and the published test programme.
 
 | Piece           | Where                                                                                               | Notes                                                                                      |

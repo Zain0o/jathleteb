@@ -1,3 +1,4 @@
+import { confirmationWorker } from "./confirmations.mjs";
 import Fastify from "fastify";
 import cookie from "@fastify/cookie";
 import rateLimit from "@fastify/rate-limit";
@@ -21,6 +22,8 @@ export async function buildApp({
   config,
   stripe: stripeOverride,
   sendMail: mailOverride,
+  sendNotice: noticeOverride,
+  writeError = (line) => console.error(line),
 }) {
   validateCoachingConfig(config);
   const app = Fastify({
@@ -74,20 +77,63 @@ export async function buildApp({
     )
       fail(403, "Cross-site requests are not allowed.");
   });
-  app.setErrorHandler((error, _request, reply) => {
-    if (error.code === "55P03" || error.code === "57014")
-      return reply.header("Retry-After", "2").code(503).send({
-        error: "This account or service is busy. Please try again shortly.",
-      });
+  // Operational log: what failed and where, never request bodies, cookies,
+  // query strings or database row details.
+  const report = (event, details = {}) => {
+    if (!(config.logErrors ?? config.production)) return;
+    const { error, ...rest } = details;
+    writeError(
+      JSON.stringify({
+        level: "error",
+        event,
+        ...rest,
+        ...(error
+          ? {
+              name: [
+                "Error",
+                "TypeError",
+                "AbortError",
+                "TimeoutError",
+              ].includes(error.name)
+                ? error.name
+                : "ProviderError",
+              code: [
+                "55P03",
+                "57014",
+                "23505",
+                "ECONNRESET",
+                "ECONNREFUSED",
+                "ETIMEDOUT",
+              ].includes(error.code)
+                ? error.code
+                : undefined,
+            }
+          : {}),
+      }),
+    );
+  };
+  app.setErrorHandler((error, request, reply) => {
+    const busy = error.code === "55P03" || error.code === "57014";
     const paymentProviderError = String(error.type ?? "").startsWith("Stripe");
-    const status = paymentProviderError
+    const status = busy
       ? 503
-      : error.name === "ZodError"
-        ? 400
-        : (error.statusCode ?? (error.code === "23505" ? 409 : 500));
+      : paymentProviderError
+        ? 503
+        : error.name === "ZodError"
+          ? 400
+          : (error.statusCode ?? (error.code === "23505" ? 409 : 500));
+    if (status >= 500)
+      report("request-failed", {
+        method: request.method,
+        route: request.routeOptions?.url ?? "unmatched",
+        status,
+        error,
+      });
+    if (busy) reply.header("Retry-After", "2");
     reply.code(status).send({
-      error:
-        status >= 500
+      error: busy
+        ? "This account or service is busy. Please try again shortly."
+        : status >= 500
           ? "The service could not complete this request. Please try again."
           : error.name === "ZodError"
             ? error.issues
@@ -98,9 +144,9 @@ export async function buildApp({
               : error.message,
     });
   });
-  const sendMail =
-    mailOverride ??
-    (async (email, purpose, url) => {
+  const sendNotice =
+    noticeOverride ??
+    (async (email, subject, text, idempotencyKey) => {
       if (config.devMail) return;
       if (!config.mailKey || !config.mailFrom)
         fail(503, "Account email delivery is not configured.");
@@ -109,15 +155,13 @@ export async function buildApp({
         headers: {
           Authorization: `Bearer ${config.mailKey}`,
           "Content-Type": "application/json",
+          ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
         },
         body: JSON.stringify({
           from: config.mailFrom,
           to: [email],
-          subject:
-            purpose === "verify"
-              ? "Verify your JATHLETEB account"
-              : "Reset your JATHLETEB password",
-          text: `${purpose === "verify" ? "Verify your email" : "Reset your password"} using this link (expires in 30 minutes):\n${url}\n\nIf you did not request this, ignore this email.`,
+          subject,
+          text,
         }),
         signal: AbortSignal.timeout(10000),
       });
@@ -127,6 +171,16 @@ export async function buildApp({
           "Account email could not be delivered. Please try again later.",
         );
     });
+  const sendMail =
+    mailOverride ??
+    ((email, purpose, url) =>
+      sendNotice(
+        email,
+        purpose === "verify"
+          ? "Verify your JATHLETEB account"
+          : "Reset your JATHLETEB password",
+        `${purpose === "verify" ? "Verify your email" : "Reset your password"} using this link (expires in 30 minutes):\n${url}\n\nIf you did not request this, ignore this email.`,
+      ));
   await authRoutes(app, { db, config, sendMail });
   app.addHook("onResponse", async (request, reply) => {
     if (
@@ -148,7 +202,12 @@ export async function buildApp({
     (config.stripeKey
       ? new Stripe(config.stripeKey, { timeout: 10000, maxNetworkRetries: 1 })
       : null);
-  await paymentRoutes(app, { db, config, stripe });
+  const confirmations = confirmationWorker(db, config, sendNotice, report);
+  app.decorate("purchaseConfirmations", confirmations);
+  app.addHook("onClose", async () => {
+    await confirmations.stop();
+  });
+  await paymentRoutes(app, { db, config, stripe, confirmations });
   await coachingRoutes(app, { db, config, stripe });
   await accountRoutes(app, { db, config, stripe });
   if (config.serveWebsite) {
@@ -194,14 +253,17 @@ export async function buildApp({
         .send(request.method === "HEAD" ? undefined : body);
     });
   }
-  app.get("/api/health", async () => ({
-    ok: true,
-    mode: config.production ? "production" : "local-preview",
-    payments: stripe
-      ? /^(sk|rk)_live_/.test(config.stripeKey ?? "")
-        ? "live-enabled"
-        : "test-configured"
-      : "not-connected",
-  }));
+  app.get("/api/health", async () => {
+    await db.query("SELECT 1");
+    return {
+      ok: true,
+      mode: config.production ? "production" : "local-preview",
+      payments: stripe
+        ? /^(sk|rk)_live_/.test(config.stripeKey ?? "")
+          ? "live-enabled"
+          : "test-configured"
+        : "not-connected",
+    };
+  });
   return app;
 }

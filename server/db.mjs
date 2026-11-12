@@ -7,6 +7,7 @@ import { migrateVideoPlayback } from "./migrations/0003-video-playback.mjs";
 import { migrateProgressReset } from "./migrations/0004-progress-reset.mjs";
 import { migrateAccountDeletion } from "./migrations/0005-account-deletion.mjs";
 import { migratePurchaseConsent } from "./migrations/0006-purchase-consent.mjs";
+import { migratePurchaseConfirmation } from "./migrations/0007-purchase-confirmation.mjs";
 
 export async function openDatabase({
   url,
@@ -127,6 +128,18 @@ export async function openDatabase({
       await migratePurchaseConsent(tx);
       await tx.query(
         "INSERT INTO schema_migrations(version) VALUES('0006-purchase-consent')",
+      );
+    }
+    if (
+      !(
+        await tx.query(
+          "SELECT 1 FROM schema_migrations WHERE version='0007-purchase-confirmation'",
+        )
+      ).rows[0]
+    ) {
+      await migratePurchaseConfirmation(tx);
+      await tx.query(
+        "INSERT INTO schema_migrations(version) VALUES('0007-purchase-confirmation')",
       );
     }
   });

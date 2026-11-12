@@ -47,7 +47,7 @@ type JathletebChecks {
 
   """Test account, progress, media, payment and coaching access boundaries."""
   pub platform: Void @check {
-    app.withExec(["npm", "run", "test:platform"]).sync
+    app.withExec(["node", "scripts/platform-ci.mjs"]).sync
     testApp.withExec(["npm", "run", "test:workflow"]).sync
     null
   }

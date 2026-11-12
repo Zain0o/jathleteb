@@ -221,11 +221,11 @@ export async function accountRoutes(app, { db, config, stripe }) {
           fail(401, "Your current password is incorrect.");
         await stopBilling(tx, user.id, stripe);
         await tx.query(
-          "UPDATE coaching_orders SET customer_id=NULL,checkout_params=NULL WHERE user_id=$1",
+          "UPDATE coaching_orders SET customer_id=NULL,checkout_params=NULL,confirmation_payload=NULL,confirmation_claim=NULL WHERE user_id=$1",
           [user.id],
         );
         await tx.query(
-          "UPDATE orders SET checkout_params=NULL WHERE user_id=$1",
+          "UPDATE orders SET checkout_params=NULL,confirmation_payload=NULL,confirmation_claim=NULL WHERE user_id=$1",
           [user.id],
         );
         await tx.query("DELETE FROM coach_audit WHERE user_id=$1", [user.id]);

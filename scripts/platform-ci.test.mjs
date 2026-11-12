@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-test("hosted runner caps real processes at two, runs every file and propagates failure", () => {
+test("platform runner caps real processes at two, runs every file and propagates failure", () => {
   const root = mkdtempSync(join(tmpdir(), "platform-ci-"));
   try {
     mkdirSync(join(root, "server"));

@@ -9,7 +9,10 @@ import {
   requireConsent,
 } from "./consent.mjs";
 
-export async function paymentRoutes(app, { db, config, stripe }) {
+export async function paymentRoutes(
+  app,
+  { db, config, stripe, confirmations },
+) {
   app.post(
     "/api/checkout",
     { preHandler: app.requireUser },
@@ -235,6 +238,7 @@ export async function paymentRoutes(app, { db, config, stripe }) {
             );
         }
       });
+      void confirmations.run();
       return { received: true };
     },
   );
