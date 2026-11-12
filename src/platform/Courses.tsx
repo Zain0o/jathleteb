@@ -90,7 +90,10 @@ export function Courses({
                     : "Paid programme · secure Stripe Checkout · no refunds for a change of mind"}
                 </p>
                 {purchase && (
-                  <label className="academy-checkbox purchase-consent">
+                  <label
+                    className="academy-checkbox purchase-consent"
+                    id={`consent-${c.id}`}
+                  >
                     <input
                       type="checkbox"
                       checked={consented}
@@ -114,6 +117,9 @@ export function Courses({
                 <button
                   disabled={busy || (purchase && !consented)}
                   className="academy-button"
+                  aria-describedby={
+                    purchase && !consented ? `consent-${c.id}` : undefined
+                  }
                   onClick={() => void onJoin(c, consented)}
                 >
                   {c.enrolled

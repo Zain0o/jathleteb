@@ -133,6 +133,9 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
   };
   stripe.prices.retrieve = async (id) => copy(prices[id]);
   stripe.checkout.sessions.create = async (params) => {
+    // Both plan types carry the purchase terms onto the Stripe page.
+    if (params.metadata?.coachingOrderId)
+      assert.match(params.custom_text.submit.message, /no refunds/);
     const id = "cs_fixture_" + ++sequence,
       price = params.line_items[0].price;
     const session = {
@@ -256,12 +259,16 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
       plan,
     });
     assert.equal(response.statusCode, 200, response.body);
-    return (
+    const order = (
       await db.query(
         "SELECT * FROM coaching_orders WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1",
         [who.id],
       )
     ).rows[0];
+    // Every coaching order records the purchase terms the customer accepted.
+    assert.ok(order.consent_at);
+    assert.match(order.consent_version, /^\d{4}-\d{2}-\d{2}$/);
+    return order;
   }
   function providerPaid(order) {
     const session = sessions.get(order.session_id);
@@ -703,14 +710,25 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
         ).statusCode,
         403,
       );
-      // Coaching cannot be bought without accepting the purchase terms.
+      // Coaching cannot be bought without accepting the purchase terms, and a
+      // refused attempt leaves no order behind.
+      const ordersBefore = (
+        await db.query("SELECT count(*)::int AS n FROM coaching_orders")
+      ).rows[0].n;
+      for (const body of [
+        { plan: "monthly" },
+        { plan: "monthly", consent: "true" },
+        { plan: "twelve-week", consent: 1 },
+      ])
+        assert.equal(
+          (await who.request("/api/coaching/checkout", "POST", body))
+            .statusCode,
+          400,
+        );
       assert.equal(
-        (
-          await who.request("/api/coaching/checkout", "POST", {
-            plan: "monthly",
-          })
-        ).statusCode,
-        400,
+        (await db.query("SELECT count(*)::int AS n FROM coaching_orders"))
+          .rows[0].n,
+        ordersBefore,
       );
       assert.equal(
         (

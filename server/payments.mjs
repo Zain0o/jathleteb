@@ -52,7 +52,7 @@ export async function paymentRoutes(app, { db, config, stripe }) {
         ).rows[0];
         if (pending)
           await tx.query(
-            "UPDATE orders SET consent_at=COALESCE(consent_at,now()),consent_version=COALESCE(consent_version,$2) WHERE id=$1",
+            "UPDATE orders SET consent_at=now(),consent_version=$2 WHERE id=$1",
             [pending.id, CONSENT_VERSION],
           );
         if (pending?.session_id) {

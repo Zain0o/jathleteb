@@ -126,8 +126,11 @@ export function CoachingPlans({
               {error}
             </p>
           )}
-          {user && connected && (
-            <label className="academy-checkbox purchase-consent">
+          {user?.verified && connected && (
+            <label
+              className="academy-checkbox purchase-consent"
+              id="coaching-consent"
+            >
               <input
                 type="checkbox"
                 checked={consented}
@@ -173,6 +176,9 @@ export function CoachingPlans({
                   <button
                     type="button"
                     className="academy-button"
+                    aria-describedby={
+                      consented ? undefined : "coaching-consent"
+                    }
                     disabled={
                       !connected ||
                       !user.verified ||
