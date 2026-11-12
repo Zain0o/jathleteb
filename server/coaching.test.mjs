@@ -252,6 +252,7 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
   };
   async function checkout(who, plan = "twelve-week") {
     const response = await who.request("/api/coaching/checkout", "POST", {
+      consent: true,
       plan,
     });
     assert.equal(response.statusCode, 200, response.body);
@@ -424,6 +425,7 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
           assert.equal(
             (
               await who.request("/api/coaching/checkout", "POST", {
+                consent: true,
                 plan: "monthly",
               })
             ).statusCode,
@@ -444,6 +446,7 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
               assert.equal(
                 (
                   await who.request("/api/coaching/checkout", "POST", {
+                    consent: true,
                     plan: "monthly",
                   })
                 ).statusCode,
@@ -553,6 +556,7 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
       ]) {
         sub.status = status;
         const response = await who.request("/api/coaching/checkout", "POST", {
+          consent: true,
           plan: "monthly",
         });
         assert.equal(response.statusCode, 409, response.body);
@@ -567,6 +571,7 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
       assert.equal(
         (
           await who.request("/api/coaching/checkout", "POST", {
+            consent: true,
             plan: "monthly",
           })
         ).statusCode,
@@ -576,6 +581,7 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
       assert.equal(
         (
           await who.request("/api/coaching/checkout", "POST", {
+            consent: true,
             plan: "monthly",
           })
         ).statusCode,
@@ -586,6 +592,7 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
       assert.equal(
         (
           await other.request("/api/coaching/checkout", "POST", {
+            consent: true,
             plan: "monthly",
           })
         ).statusCode,
@@ -597,6 +604,7 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
       assert.equal(
         (
           await uncertain.who.request("/api/coaching/checkout", "POST", {
+            consent: true,
             plan: "monthly",
           })
         ).statusCode,
@@ -689,14 +697,25 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
       assert.equal(
         (
           await unverified.request("/api/coaching/checkout", "POST", {
+            consent: true,
             plan: "monthly",
           })
         ).statusCode,
         403,
       );
+      // Coaching cannot be bought without accepting the purchase terms.
       assert.equal(
         (
           await who.request("/api/coaching/checkout", "POST", {
+            plan: "monthly",
+          })
+        ).statusCode,
+        400,
+      );
+      assert.equal(
+        (
+          await who.request("/api/coaching/checkout", "POST", {
+            consent: true,
             plan: "monthly",
             price_id: "price_Cheap",
             amount: 1,
@@ -710,6 +729,7 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
         assert.equal(
           (
             await who.request("/api/coaching/checkout", "POST", {
+              consent: true,
               plan: "monthly",
             })
           ).statusCode,
@@ -1138,7 +1158,12 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
         [courseId],
       );
       assert.equal(
-        (await who.request("/api/checkout", "POST", { courseId })).statusCode,
+        (
+          await who.request("/api/checkout", "POST", {
+            consent: true,
+            courseId,
+          })
+        ).statusCode,
         200,
       );
       const order = (

@@ -3,6 +3,7 @@ import { api } from "./api";
 import type { User } from "./types";
 import { displayDate } from "./types";
 import { onlineCoaching } from "../data";
+import { purchaseConsent } from "./consent";
 
 type CoachingOrder = {
   id: string;
@@ -33,6 +34,7 @@ export function CoachingPlans({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
+  const [consented, setConsented] = useState(false);
   useEffect(() => {
     if (demo) return;
     let alive = true;
@@ -60,7 +62,7 @@ export function CoachingPlans({
       const result = await api<{ url: string }>(
         plan === "portal" ? "/coaching/portal" : "/coaching/checkout",
         "POST",
-        plan === "portal" ? {} : { plan },
+        plan === "portal" ? {} : { plan, consent: consented },
       );
       const url = new URL(result.url);
       if (
@@ -124,6 +126,22 @@ export function CoachingPlans({
               {error}
             </p>
           )}
+          {user && connected && (
+            <label className="academy-checkbox purchase-consent">
+              <input
+                type="checkbox"
+                checked={consented}
+                onChange={(e) => setConsented(e.target.checked)}
+              />
+              <span>
+                {purchaseConsent.coaching}{" "}
+                <a href="/terms" target="_blank" rel="noopener">
+                  Terms of use
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </span>
+            </label>
+          )}
           <div className="coaching-plan-grid">
             {(
               [
@@ -155,7 +173,12 @@ export function CoachingPlans({
                   <button
                     type="button"
                     className="academy-button"
-                    disabled={!connected || !user.verified || busy !== null}
+                    disabled={
+                      !connected ||
+                      !user.verified ||
+                      !consented ||
+                      busy !== null
+                    }
                     onClick={() => void openPayment(plan.id)}
                   >
                     {busy === plan.id

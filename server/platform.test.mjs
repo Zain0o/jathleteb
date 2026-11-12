@@ -564,13 +564,40 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
           .status,
         403,
       );
+      // A purchase cannot start until the customer accepts the purchase terms.
+      for (const body of [{ courseId }, { courseId, consent: "true" }])
+        assert.equal(
+          (await alice.request("/api/checkout", "POST", body)).status,
+          400,
+        );
       assert.equal(
-        (await alice.request("/api/checkout", "POST", { courseId })).status,
+        (await db.query("SELECT 1 FROM orders WHERE course_id=$1", [courseId]))
+          .rows.length,
+        0,
+      );
+      assert.equal(
+        (
+          await alice.request("/api/checkout", "POST", {
+            consent: true,
+            courseId,
+          })
+        ).status,
         200,
       );
       const pendingOrder = (await alice.request("/api/dashboard")).data
         .orders[0];
       orderId = pendingOrder.id;
+      // The agreed purchase terms are shown on the payment page and the
+      // accepted version is kept with the order.
+      assert.match(lastCheckout.custom_text.submit.message, /no refunds/);
+      const consent = (
+        await db.query(
+          "SELECT consent_at,consent_version FROM orders WHERE id=$1",
+          [orderId],
+        )
+      ).rows[0];
+      assert.ok(consent.consent_at);
+      assert.match(consent.consent_version, /^\d{4}-\d{2}-\d{2}$/);
       // Purchase history names the programme rather than exposing its ID.
       assert.equal(pendingOrder.title, "Private paid fixture");
       // The return address names the order so the account page can report on
@@ -580,7 +607,12 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
         `${config.origin}/learn/account?checkout=success&order=${orderId}`,
       );
       assert.equal(
-        (await alice.request("/api/checkout", "POST", { courseId })).status,
+        (
+          await alice.request("/api/checkout", "POST", {
+            consent: true,
+            courseId,
+          })
+        ).status,
         200,
       );
       assert.equal(
@@ -660,6 +692,7 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
     "out-of-order refunds prevent a later paid event from opening access",
     async () => {
       const checkout = await alice.request("/api/checkout", "POST", {
+        consent: true,
         courseId,
       });
       assert.equal(checkout.status, 200);
@@ -709,6 +742,7 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
       };
       try {
         const response = await alice.request("/api/checkout", "POST", {
+          consent: true,
           courseId,
         });
         assert.equal(response.status, 503);

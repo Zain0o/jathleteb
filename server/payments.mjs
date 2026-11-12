@@ -3,6 +3,11 @@ import { z } from "zod";
 import { fail } from "./security.mjs";
 import { applyCoachingEvent } from "./coaching.mjs";
 import { lockAccount, finishCheckout } from "./account.mjs";
+import {
+  CONSENT_VERSION,
+  purchaseNotices,
+  requireConsent,
+} from "./consent.mjs";
 
 export async function paymentRoutes(app, { db, config, stripe }) {
   app.post(
@@ -19,8 +24,9 @@ export async function paymentRoutes(app, { db, config, stripe }) {
         if (!request.user.verified)
           fail(403, "Verify your email before purchasing.");
         const { courseId } = z
-          .object({ courseId: z.string().max(100) })
+          .object({ courseId: z.string().max(100), consent: z.unknown() })
           .parse(request.body);
+        requireConsent(request.body, fail);
         const course = (
           await tx.query(
             "SELECT * FROM courses WHERE id=$1 AND published AND NOT sample",
@@ -44,6 +50,11 @@ export async function paymentRoutes(app, { db, config, stripe }) {
             [request.user.id, courseId],
           )
         ).rows[0];
+        if (pending)
+          await tx.query(
+            "UPDATE orders SET consent_at=COALESCE(consent_at,now()),consent_version=COALESCE(consent_version,$2) WHERE id=$1",
+            [pending.id, CONSENT_VERSION],
+          );
         if (pending?.session_id) {
           const previous = await stripe.checkout.sessions.retrieve(
             pending.session_id,
@@ -68,12 +79,13 @@ export async function paymentRoutes(app, { db, config, stripe }) {
           line_items: [{ price: course.price_id, quantity: 1 }],
           client_reference_id: id,
           metadata: { orderId: id },
+          custom_text: { submit: { message: purchaseNotices.course } },
           success_url: `${config.origin}/learn/account?checkout=success&order=${id}`,
           cancel_url: `${config.origin}/learn/courses?checkout=cancelled`,
         };
         await tx.query(
-          "INSERT INTO orders(id,user_id,course_id,status,checkout_params) VALUES($1,$2,$3,'pending',$4)",
-          [id, request.user.id, courseId, params],
+          "INSERT INTO orders(id,user_id,course_id,status,checkout_params,consent_at,consent_version) VALUES($1,$2,$3,'pending',$4,now(),$5)",
+          [id, request.user.id, courseId, params, CONSENT_VERSION],
         );
         return { id };
       });

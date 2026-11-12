@@ -247,7 +247,7 @@ export function Platform() {
       setBusy(false);
     }
   }
-  async function join(course: Course) {
+  async function join(course: Course, consent = false) {
     await run(async () => {
       if (demo) {
         setDemoData((d) => ({
@@ -268,6 +268,7 @@ export function Platform() {
         else {
           const checkout = await api<{ url: string }>("/checkout", "POST", {
             courseId: course.id,
+            consent,
           });
           if (new URL(checkout.url).hostname !== "checkout.stripe.com")
             throw new Error("Unexpected checkout destination.");

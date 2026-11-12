@@ -2,6 +2,11 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { fail } from "./security.mjs";
 import { lockAccount, finishCheckout } from "./account.mjs";
+import {
+  CONSENT_VERSION,
+  purchaseNotices,
+  requireConsent,
+} from "./consent.mjs";
 
 const reference = (value) => (typeof value === "string" ? value : value?.id);
 const liveMode = (config) => /^(sk|rk)_live_/.test(config.stripeKey ?? "");
@@ -530,9 +535,13 @@ export async function coachingRoutes(app, { db, config, stripe }) {
         if (!request.user.verified)
           fail(403, "Verify your email before purchasing.");
         const { plan: key } = z
-          .object({ plan: z.enum(["monthly", "twelve-week"]) })
+          .object({
+            plan: z.enum(["monthly", "twelve-week"]),
+            consent: z.unknown(),
+          })
           .strict()
           .parse(request.body);
+        requireConsent(request.body, fail);
         const plan = plans(config)[key];
         if (!plan.price) fail(503, "This coaching plan is not configured.");
         const price = await stripe.prices.retrieve(plan.price);
@@ -583,6 +592,11 @@ export async function coachingRoutes(app, { db, config, stripe }) {
             [request.user.id, key],
           )
         ).rows[0];
+        if (pending)
+          await tx.query(
+            "UPDATE coaching_orders SET consent_at=COALESCE(consent_at,now()),consent_version=COALESCE(consent_version,$2) WHERE id=$1",
+            [pending.id, CONSENT_VERSION],
+          );
         if (pending?.session_id) {
           const previous = await stripe.checkout.sessions.retrieve(
             pending.session_id,
@@ -606,12 +620,21 @@ export async function coachingRoutes(app, { db, config, stripe }) {
           ...(plan.mode === "subscription"
             ? { subscription_data: { metadata: { coachingOrderId: id } } }
             : { customer_creation: "always" }),
+          custom_text: { submit: { message: purchaseNotices.coaching } },
           success_url: `${config.origin}/learn/account?coaching=confirmation-pending&order=${id}`,
           cancel_url: `${config.origin}/#coaching`,
         };
         await tx.query(
-          "INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status,checkout_params) VALUES($1,$2,$3,$4,$5,'gbp','pending',$6)",
-          [id, request.user.id, key, plan.price, plan.amount, params],
+          "INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status,checkout_params,consent_at,consent_version) VALUES($1,$2,$3,$4,$5,'gbp','pending',$6,now(),$7)",
+          [
+            id,
+            request.user.id,
+            key,
+            plan.price,
+            plan.amount,
+            params,
+            CONSENT_VERSION,
+          ],
         );
         return { id };
       });

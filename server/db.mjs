@@ -6,6 +6,7 @@ import { migrateCoachingAccess } from "./migrations/0002-coaching-access.mjs";
 import { migrateVideoPlayback } from "./migrations/0003-video-playback.mjs";
 import { migrateProgressReset } from "./migrations/0004-progress-reset.mjs";
 import { migrateAccountDeletion } from "./migrations/0005-account-deletion.mjs";
+import { migratePurchaseConsent } from "./migrations/0006-purchase-consent.mjs";
 
 export async function openDatabase({
   url,
@@ -114,6 +115,18 @@ export async function openDatabase({
       await migrateAccountDeletion(tx);
       await tx.query(
         "INSERT INTO schema_migrations(version) VALUES('0005-account-deletion')",
+      );
+    }
+    if (
+      !(
+        await tx.query(
+          "SELECT 1 FROM schema_migrations WHERE version='0006-purchase-consent'",
+        )
+      ).rows[0]
+    ) {
+      await migratePurchaseConsent(tx);
+      await tx.query(
+        "INSERT INTO schema_migrations(version) VALUES('0006-purchase-consent')",
       );
     }
   });

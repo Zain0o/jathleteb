@@ -169,8 +169,12 @@ test("confirmed invalid checkout parameters do not trap the account or reuse a r
     return session;
   };
   assert.equal(
-    (await user.request("/api/checkout", "POST", { courseId: "beginner" }))
-      .status,
+    (
+      await user.request("/api/checkout", "POST", {
+        courseId: "beginner",
+        consent: true,
+      })
+    ).status,
     503,
   );
   const failed = (await f.db.query("SELECT status,checkout_params FROM orders"))
@@ -181,8 +185,12 @@ test("confirmed invalid checkout parameters do not trap the account or reuse a r
     "UPDATE courses SET price_id='price_valid' WHERE id='beginner'",
   );
   assert.equal(
-    (await user.request("/api/checkout", "POST", { courseId: "beginner" }))
-      .status,
+    (
+      await user.request("/api/checkout", "POST", {
+        courseId: "beginner",
+        consent: true,
+      })
+    ).status,
     200,
   );
   assert.notEqual(keys[0], keys[1]);
@@ -235,7 +243,9 @@ test("an uncertain provider response remains recoverable and cannot escape delet
       const endpoint =
         kind === "course" ? "/api/checkout" : "/api/coaching/checkout";
       const payload =
-        kind === "course" ? { courseId: "beginner" } : { plan: "monthly" };
+        kind === "course"
+          ? { courseId: "beginner", consent: true }
+          : { plan: "monthly", consent: true };
       assert.equal((await user.request(endpoint, "POST", payload)).status, 503);
       const table = kind === "course" ? "orders" : "coaching_orders";
       const pending = (
@@ -358,6 +368,7 @@ test("checkout creation and deletion serialize so no live checkout escapes clean
     return session;
   };
   const checkout = user.request("/api/checkout", "POST", {
+    consent: true,
     courseId: "beginner",
   });
   await started;
@@ -368,8 +379,12 @@ test("checkout creation and deletion serialize so no live checkout escapes clean
   assert.equal(deleted.status, 200);
   assert.equal(f.sessions.get("cs_racing").status, "expired");
   assert.equal(
-    (await user.request("/api/checkout", "POST", { courseId: "beginner" }))
-      .status,
+    (
+      await user.request("/api/checkout", "POST", {
+        courseId: "beginner",
+        consent: true,
+      })
+    ).status,
     401,
   );
   assert.equal(creates, 1);
