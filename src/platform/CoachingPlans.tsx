@@ -21,10 +21,13 @@ export function CoachingPlans({
   user,
   demo,
   history = false,
+  refreshKey = 0,
 }: {
   user: User | null;
   demo: boolean;
   history?: boolean;
+  /** Changes when the purchase status should be fetched again. */
+  refreshKey?: number;
 }) {
   const [state, setState] = useState<CoachingState | null>(null);
   const [error, setError] = useState("");
@@ -49,7 +52,7 @@ export function CoachingPlans({
     return () => {
       alive = false;
     };
-  }, [demo, user?.id, refresh]);
+  }, [demo, user?.id, refresh, refreshKey]);
   async function openPayment(plan: "monthly" | "twelve-week" | "portal") {
     setBusy(plan);
     setError("");
@@ -105,14 +108,6 @@ export function CoachingPlans({
         </p>
       ) : (
         <>
-          {new URLSearchParams(location.search).get("coaching") ===
-            "confirmation-pending" && (
-            <p role="status" className="academy-notice">
-              We’re waiting for payment confirmation. Returning from Checkout
-              does not unlock coaching. Refresh your purchase status once Stripe
-              confirms payment.
-            </p>
-          )}
           {state?.checkout === "test" && (
             <p className="academy-notice">
               Stripe sandbox · test payments only. No real coaching service is

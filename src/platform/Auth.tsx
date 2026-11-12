@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { User, Order } from "./types";
 import { displayDate } from "./types";
 import { BrandMark } from "../components/BrandMark";
@@ -6,6 +6,7 @@ import { api } from "./api";
 import { PolicyLinks } from "../legal/PolicyLinks";
 import { CoachingPlans } from "./CoachingPlans";
 import { DeleteAccount } from "./ui/DeleteAccount";
+import { PaymentReturn } from "./ui/PaymentReturn";
 export function Auth({
   mode,
   onSubmit,
@@ -158,6 +159,7 @@ export function Account({
   busy,
   demo,
   onDelete,
+  onRefresh,
 }: {
   user: User;
   orders: Order[];
@@ -166,8 +168,25 @@ export function Account({
   busy: boolean;
   demo: boolean;
   onDelete: (password: string) => Promise<void>;
+  onRefresh: () => Promise<void>;
 }) {
   const [name, setName] = useState(user.name);
+  const [coachingRevision, setCoachingRevision] = useState(0);
+  // Read the Checkout return once, then drop it from the address so a reload
+  // or bookmark cannot replay a payment message.
+  const [returned] = useState(() => {
+    const params = new URLSearchParams(location.search);
+    const kind =
+      params.get("checkout") === "success"
+        ? ("course" as const)
+        : params.get("coaching") === "confirmation-pending"
+          ? ("coaching" as const)
+          : null;
+    return kind ? { kind, orderId: params.get("order") } : null;
+  });
+  useEffect(() => {
+    if (returned) history.replaceState({}, "", location.pathname);
+  }, [returned]);
   const [supportUrl, setSupportUrl] = useState<string | null>(null);
   const [supportBusy, setSupportBusy] = useState(false);
   const [supportError, setSupportError] = useState("");
@@ -179,6 +198,15 @@ export function Account({
         </h1>
         <p>Your details and programme purchases.</p>
       </div>
+      {!demo && returned && (
+        <PaymentReturn
+          kind={returned.kind}
+          orderId={returned.orderId}
+          orders={orders}
+          onRefresh={onRefresh}
+          onSettled={() => setCoachingRevision((n) => n + 1)}
+        />
+      )}
       <div className="academy-two-columns">
         <form
           className="academy-form"
@@ -225,13 +253,6 @@ export function Account({
         </form>
         <section className="academy-history">
           <h2>COURSE PURCHASE HISTORY</h2>
-          {new URLSearchParams(location.search).get("checkout") ===
-            "success" && (
-            <p className="academy-notice">
-              Checkout returned successfully. Programme access is granted only
-              after Stripe confirms payment.
-            </p>
-          )}
           {orders.length ? (
             orders.map((o) => (
               <article key={o.id}>
@@ -258,7 +279,12 @@ export function Account({
           )}
         </section>
       </div>
-      <CoachingPlans user={user} demo={demo} history />
+      <CoachingPlans
+        user={user}
+        demo={demo}
+        history
+        refreshKey={coachingRevision}
+      />
       <section className="academy-form" aria-labelledby="private-support-title">
         <h2 id="private-support-title">PRIVATE COACHING SUPPORT</h2>
         <p>

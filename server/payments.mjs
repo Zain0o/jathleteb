@@ -68,7 +68,7 @@ export async function paymentRoutes(app, { db, config, stripe }) {
           line_items: [{ price: course.price_id, quantity: 1 }],
           client_reference_id: id,
           metadata: { orderId: id },
-          success_url: `${config.origin}/learn/account?checkout=success`,
+          success_url: `${config.origin}/learn/account?checkout=success&order=${id}`,
           cancel_url: `${config.origin}/learn/courses?checkout=cancelled`,
         };
         await tx.query(

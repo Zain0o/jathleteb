@@ -606,7 +606,7 @@ export async function coachingRoutes(app, { db, config, stripe }) {
           ...(plan.mode === "subscription"
             ? { subscription_data: { metadata: { coachingOrderId: id } } }
             : { customer_creation: "always" }),
-          success_url: `${config.origin}/learn/account?coaching=confirmation-pending`,
+          success_url: `${config.origin}/learn/account?coaching=confirmation-pending&order=${id}`,
           cancel_url: `${config.origin}/#coaching`,
         };
         await tx.query(

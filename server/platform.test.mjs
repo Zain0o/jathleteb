@@ -89,11 +89,15 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
   const outbox = [];
   let checkoutCount = 0;
   const stripe = new Stripe("sk_test_local_fixture");
-  stripe.checkout.sessions.create = async () => ({
-    id: `cs_fixture_${++checkoutCount}`,
-    status: "open",
-    url: "https://checkout.stripe.com/c/pay/fixture",
-  });
+  let lastCheckout;
+  stripe.checkout.sessions.create = async (params) => {
+    lastCheckout = params;
+    return {
+      id: `cs_fixture_${++checkoutCount}`,
+      status: "open",
+      url: "https://checkout.stripe.com/c/pay/fixture",
+    };
+  };
   stripe.checkout.sessions.retrieve = async (id) => ({
     id,
     status: "open",
@@ -564,7 +568,17 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
         (await alice.request("/api/checkout", "POST", { courseId })).status,
         200,
       );
-      orderId = (await alice.request("/api/dashboard")).data.orders[0].id;
+      const pendingOrder = (await alice.request("/api/dashboard")).data
+        .orders[0];
+      orderId = pendingOrder.id;
+      // Purchase history names the programme rather than exposing its ID.
+      assert.equal(pendingOrder.title, "Private paid fixture");
+      // The return address names the order so the account page can report on
+      // exactly that payment.
+      assert.equal(
+        lastCheckout.success_url,
+        `${config.origin}/learn/account?checkout=success&order=${orderId}`,
+      );
       assert.equal(
         (await alice.request("/api/checkout", "POST", { courseId })).status,
         200,
