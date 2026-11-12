@@ -102,11 +102,12 @@ export function Shell({
           </div>
         </header>
         <main id="academy-main" className="academy-main" tabIndex={-1}>
-          <p className="academy-notice">
-            {demo
-              ? "Sample workspace · no real purchases · changes last until you leave this preview."
-              : "Platform preview · sample programmes · live sales are disabled."}
-          </p>
+          {demo && (
+            <p className="academy-notice">
+              Sample workspace · no real purchases · changes last until you
+              leave this preview.
+            </p>
+          )}
           {children}
         </main>
         <footer className="academy-footer">
@@ -117,10 +118,7 @@ export function Shell({
           >
             <BrandMark />
           </a>
-          <p>
-            Sample lessons demonstrate the platform. Josh’s programme content
-            will be added before launch.
-          </p>
+          {demo && <p>Sample lessons demonstrate the platform.</p>}
           <PolicyLinks />
         </footer>
       </div>

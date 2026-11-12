@@ -25,9 +25,6 @@ export function Auth({
       <a href="/" className="academy-brand" aria-label="Jathleteb home">
         <BrandMark symbol={false} />
       </a>
-      <p className="academy-notice">
-        Platform preview · sample courses · no live sales
-      </p>
       <h1>
         {register
           ? "YOUR NEXT REP STARTS HERE."
@@ -48,7 +45,7 @@ export function Auth({
         )}
       <p>
         {register
-          ? "Create your account and explore the sample programmes."
+          ? "Create your account to manage your programmes and coaching."
           : forgot
             ? "We’ll send you a link to reset your password."
             : reset
