@@ -1,0 +1,40 @@
+# Hosted sandbox backend
+
+A hosted copy of the full platform (website, learning workspace and API on one origin) was set up on 12 November 2026 for rehearsal. It takes **Stripe sandbox payments only**. It is not the public site: `main` and the Vercel production deployment are unchanged, and nothing links to it.
+
+| Piece           | Where                                                                                               | Notes                                                                                      |
+| --------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Website and API | Render web service `jathleteb-platform`, free plan, Frankfurt, built from the repository Dockerfile | https://jathleteb-platform.onrender.com · redeploys on every `feature-course-branch` merge |
+| Database        | Supabase `jathleteb-development`, London, schema `jathleteb_private`                                | Session pooler, `sslmode=verify-full` with the Supabase CA as a Render secret file         |
+| Private media   | Supabase Storage bucket `lessons` (private, 50 MiB per file)                                        | Delivered only through the API's entitlement checks                                        |
+| Payments        | Stripe sandbox for JathleteB LTD, with a webhook endpoint pointing at the Render origin             | Live keys are refused; `ALLOW_LIVE_PAYMENTS=0`                                             |
+| Account email   | Resend with the `onboarding@resend.dev` test sender                                                 | Delivers only to the Resend account owner until `jathleteb.com` is verified                |
+
+All credentials are Render environment settings or ignored local files. None are in Git, the built website or this document. The private coaching WhatsApp destination is one of those server-only settings.
+
+## What was verified on the hosted origin
+
+Run on 12 November 2026 against `https://jathleteb-platform.onrender.com` with phone-sized WebKit and Chromium browsers, Stripe-hosted Checkout, the standard test card and Stripe's real signed webhooks. 28 checks passed:
+
+- Signed-out requests to the dashboard, coach studio, both checkouts and the WhatsApp route return 401. A request from another origin, a forged webhook signature, and requests for `.env`, server source, `package.json` and `.git` are refused.
+- An unverified account cannot start a purchase; a student cannot use the coach studio API; paid lessons, check-ins and the WhatsApp link are refused before payment, with or without forged parameters or a missing CSRF token.
+- A £250 course purchase and a £500 12-week coaching purchase were each confirmed by webhook on the account page and unlocked the right access. Refunding each one revoked it again. The test accounts were then deleted through the application.
+- The response carries the restrictive content-security policy, HSTS, `nosniff`, frame denial and no-referrer headers; plain HTTP redirects to HTTPS.
+
+Test accounts used Resend's `delivered@resend.dev` address and were marked verified directly in the database, because real verification email cannot reach arbitrary inboxes yet. That shortcut is a test set-up step, not an application path.
+
+One published programme, "Sandbox test programme", remains so that wallet payments can be tried on real phones. Two refunded, anonymised order records from the run remain, as account deletion retains payment records by design.
+
+## Known limits of this setup
+
+These are acceptable for rehearsal and are launch gates for real customers.
+
+- **The free host sleeps** after about 15 minutes without traffic. The first request then takes up to a minute, and a Stripe webhook arriving during sleep is delayed until Stripe retries.
+- **Email reaches only the Resend account owner** until the [DNS records for `jathleteb.com`](EMAIL_DNS_SETUP.md) are added and the sender is switched to that domain. Until then nobody else can verify an account, so nobody else can buy.
+- **Rate limits are shared between visitors.** Only Render's private proxy ranges are trusted (`TRUSTED_PROXY_CIDR`), so the limiter keys on the shared edge address in front of them. Forwarded-address headers sent by a client were confirmed not to change the key, so limits cannot be dodged by spoofing, but one visitor exhausting the sign-in limit affects others. Per-visitor limits need an ingress whose forwarding chain can be trusted end to end.
+- **Region:** the API runs in Frankfurt and the database in London. Record both in the privacy notice before launch.
+- **No backups** on the free database plan, and it pauses after about a week without use. It was found paused on 12 November and restored by the owner.
+- **Coach sign-in:** the only coach account is the temporary one used for the run; its random password was discarded. Create the real coach login with `npm run coach:create` against the hosted database before use.
+- Apple Pay and Google Pay were not completed. The Apple Pay button renders on the sandbox Checkout page in iOS Simulator Safari; Google Pay is enabled in the sandbox only.
+
+Before real sales: an always-on host, verified email, the live Stripe account configured to match the sandbox (prices, webhook endpoint, wallets, Customer Portal) with the explicit live-payment opt-in, a paid database plan with tested backups, Josh's final content and the business policies listed in [Supabase setup](SUPABASE_SETUP.md).
