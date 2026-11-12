@@ -65,6 +65,7 @@ await app.listen({
   host: process.env.HOST ?? "127.0.0.1",
   port: Number(process.env.API_PORT ?? 3001),
 });
+if (!config.devMail) app.purchaseConfirmations.start();
 console.log(
   `JATHLETEB API listening on ${app.server.address().port}. ${production ? "Production" : "Local sample workspace; no live sales."}`,
 );

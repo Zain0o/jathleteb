@@ -496,6 +496,14 @@ test("deletion erases personal records, revokes every session and detaches payme
     "INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status,subscription_id,customer_id) VALUES('retained-coaching',$1,'monthly','price_monthly',20000,'gbp','paid','sub_active','cus_private')",
     [user.id],
   );
+  for (const table of ["orders", "coaching_orders"])
+    await f.db.query(
+      `UPDATE ${table} SET confirmation_claim='pending-send',confirmation_payload=$2 WHERE user_id=$1`,
+      [
+        user.id,
+        { email: "private@example.test", text: "private confirmation" },
+      ],
+    );
   f.subscriptions.set("sub_active", { status: "active" });
   const result = await user.request("/api/account", "DELETE", body);
   assert.equal(result.status, 200);
@@ -528,6 +536,8 @@ test("deletion erases personal records, revokes every session and detaches payme
     await f.db.query("SELECT * FROM orders WHERE id='retained-order'")
   ).rows[0];
   assert.equal(order.user_id, null);
+  assert.equal(order.confirmation_payload, null);
+  assert.equal(order.confirmation_claim, null);
   assert.equal(Number(order.amount), 25000);
   const coaching = (
     await f.db.query(
@@ -536,6 +546,8 @@ test("deletion erases personal records, revokes every session and detaches payme
   ).rows[0];
   assert.equal(coaching.user_id, null);
   assert.equal(coaching.customer_id, null);
+  assert.equal(coaching.confirmation_payload, null);
+  assert.equal(coaching.confirmation_claim, null);
   assert.deepEqual(f.calls, [
     ["cancel", "sub_active", { invoice_now: false, prorate: false }],
   ]);

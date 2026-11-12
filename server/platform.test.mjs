@@ -87,6 +87,8 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
   const db = await openTestDatabase();
   await seedCourses(db);
   const outbox = [];
+  const notices = [];
+  let noticesDown = false;
   let checkoutCount = 0;
   const stripe = new Stripe("sk_test_local_fixture");
   let lastCheckout;
@@ -116,6 +118,10 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
     stripe,
     sendMail: async (email, purpose, url) =>
       outbox.push({ email, purpose, url }),
+    sendNotice: async (email, subject, text) => {
+      if (noticesDown) throw new Error("mail provider unavailable");
+      notices.push({ email, subject, text });
+    },
   });
   t.after(async () => {
     await app.close();
@@ -539,10 +545,17 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
       payload,
       secret: config.stripeWebhookSecret,
     });
-    return anon.request("/api/stripe/webhook", "POST", payload, {
-      "content-type": "application/json",
-      "stripe-signature": signature,
-    });
+    const response = await anon.request(
+      "/api/stripe/webhook",
+      "POST",
+      payload,
+      {
+        "content-type": "application/json",
+        "stripe-signature": signature,
+      },
+    );
+    await app.purchaseConfirmations.run();
+    return response;
   };
   await t.test(
     "only signed paid webhook grants access; repeats are idempotent; refunds revoke it",
@@ -660,11 +673,55 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
         type: "checkout.session.async_payment_succeeded",
         data: { object },
       };
+      // Nothing is confirmed by email before payment is confirmed.
+      assert.equal(notices.length, 0);
+      // A mail outage must not fail the payment event; the confirmation is
+      // retried independently after its lease expires.
+      noticesDown = true;
       assert.equal((await webhook(event)).status, 200);
+      assert.equal(notices.length, 0);
+      assert.equal(
+        (
+          await db.query(
+            "SELECT confirmation_sent_at FROM orders WHERE id=$1",
+            [orderId],
+          )
+        ).rows[0].confirmation_sent_at,
+        null,
+      );
+      noticesDown = false;
+      await db.query(
+        "UPDATE orders SET confirmation_retry_at=now() WHERE id=$1",
+        [orderId],
+      );
+      await app.purchaseConfirmations.run();
       assert.equal((await webhook(event)).status, 200);
       assert.equal(
         (await alice.request(`/api/courses/${courseId}`)).status,
         200,
+      );
+      // The buyer gets one confirmation repeating the accepted statement,
+      // however often the event is replayed.
+      assert.equal(
+        (await webhook({ ...event, id: "evt_paid_again" })).status,
+        200,
+      );
+      assert.equal(notices.length, 1);
+      assert.equal(notices[0].email, "alice@example.test");
+      for (const expected of [
+        "Private paid fixture",
+        orderId,
+        "£25.00",
+        "Your 14-day right to cancel ends once access is provided",
+      ])
+        assert.ok(notices[0].text.includes(expected), expected);
+      assert.ok(
+        (
+          await db.query(
+            "SELECT confirmation_sent_at FROM orders WHERE id=$1",
+            [orderId],
+          )
+        ).rows[0].confirmation_sent_at,
       );
       assert.equal((await bob.request(`/api/courses/${courseId}`)).status, 403);
       assert.equal(

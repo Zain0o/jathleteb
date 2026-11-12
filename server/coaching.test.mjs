@@ -171,7 +171,16 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
   stripe.subscriptions.retrieve = async (id) => copy(subscriptions.get(id));
   stripe.invoicePayments.list = async ({ invoice }) =>
     copy(payments.get(invoice));
-  const app = await buildApp({ db, config, stripe, sendMail: async () => {} });
+  const notices = [];
+  const app = await buildApp({
+    db,
+    config,
+    stripe,
+    sendMail: async () => {},
+    sendNotice: async (email, subject, text) => {
+      notices.push({ email, subject, text });
+    },
+  });
   t.after(async () => {
     await app.close();
     await db.close();
@@ -362,6 +371,15 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
       object = providerPaid(order);
     const { response } = await hook(object);
     assert.equal(response.statusCode, 200, response.body);
+    await app.purchaseConfirmations.run();
+    const notice = notices.find((n) => n.text.includes(order.id));
+    assert.ok(notice, "Paid coaching sends a purchase confirmation");
+    assert.ok(notice.text.includes(plan === "monthly" ? "£200.00" : "£500.00"));
+    assert.ok(
+      notice.text.includes(
+        "If you cancel within 14 days you pay for the coaching already provided",
+      ),
+    );
     return { who, order, object };
   }
   function noLink(response) {
