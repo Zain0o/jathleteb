@@ -486,6 +486,7 @@ export function Platform() {
         key={user.id}
         user={user}
         recoveryCodes={coachRecoveryCodes}
+        devLink={devLink}
         onSession={(result: MfaSession) => {
           if (revision !== authRevision.current) return;
           authRevision.current++;

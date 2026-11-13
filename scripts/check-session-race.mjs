@@ -223,7 +223,11 @@ for (const engine of [chromium, webkit]) {
     });
     await restrictFixture(verificationPage);
     let verifiedElsewhere = false,
-      sessionReads = 0;
+      sessionReads = 0,
+      verificationSends = 0,
+      coachId = "coach-fixture",
+      rejectSend = false,
+      sendGate = Promise.resolve();
     const verificationErrors = [];
     verificationPage.on("pageerror", (error) =>
       verificationErrors.push(error.message),
@@ -237,7 +241,7 @@ for (const engine of [chromium, webkit]) {
         sessionReads++;
         data = {
           user: {
-            id: "coach-fixture",
+            id: coachId,
             name: "Coach",
             email: "coach@example.invalid",
             role: "coach",
@@ -247,7 +251,20 @@ for (const engine of [chromium, webkit]) {
           csrf: "fixture-csrf",
         };
       } else if (path === "/api/courses") data = { courses: [] };
-      else throw new Error(`Unexpected verification fixture request: ${path}`);
+      else if (path === "/api/auth/resend") {
+        verificationSends++;
+        await sendGate;
+        if (rejectSend) {
+          await route.fulfill({
+            status: 503,
+            contentType: "application/json",
+            body: JSON.stringify({ error: "Deliberate email fixture failure" }),
+          });
+          return;
+        }
+        data = { message: "A new verification link has been sent." };
+      } else
+        throw new Error(`Unexpected verification fixture request: ${path}`);
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -261,10 +278,23 @@ for (const engine of [chromium, webkit]) {
           name: "VERIFY YOUR EMAIL FIRST.",
         }),
       ).toBeVisible();
+      await expect(
+        verificationPage.getByText(/We’ve sent a verification link/),
+      ).toBeVisible();
+      assert.equal(verificationSends, 1);
+      await verificationPage.reload();
+      await expect(
+        verificationPage.getByText(/We’ve sent a verification link/),
+      ).toBeVisible();
+      assert.equal(
+        verificationSends,
+        1,
+        "Reload must reuse the already-sent verification link",
+      );
       // Verification in another tab leaves this tab's React state unchanged.
       verifiedElsewhere = true;
       await verificationPage
-        .getByRole("button", { name: "Refresh verification status" })
+        .getByRole("button", { name: "I’ve verified my email" })
         .click();
       await expect(
         verificationPage.getByRole("heading", {
@@ -276,6 +306,90 @@ for (const engine of [chromium, webkit]) {
       assert.deepEqual(verificationErrors, []);
       console.log(
         `PASS ${engine.name()} coach verification: refresh reloads the server-verified state`,
+      );
+      coachId = "coach-retry-fixture";
+      verifiedElsewhere = false;
+      verificationSends = 0;
+      let releaseSend;
+      sendGate = new Promise((resolve) => {
+        releaseSend = resolve;
+      });
+      rejectSend = true;
+      try {
+        await verificationPage.goto(`${origin}/learn/security`);
+        await expect(
+          verificationPage.getByText(/Sending a verification link/),
+        ).toBeVisible();
+        await expect(
+          verificationPage.getByText(/We’ve sent a verification link/),
+        ).toHaveCount(0);
+        assert.equal(
+          verificationSends,
+          1,
+          "Strict Mode must share an unfinished send",
+        );
+      } finally {
+        releaseSend();
+      }
+      await expect(
+        verificationPage.getByText(/We couldn’t send the verification link/),
+      ).toBeVisible();
+      assert.equal(
+        await verificationPage.evaluate(
+          (id) => sessionStorage.getItem(`jathleteb:verification-sent:${id}`),
+          coachId,
+        ),
+        null,
+      );
+      rejectSend = false;
+      await verificationPage
+        .getByRole("button", { name: "Send the link", exact: true })
+        .click();
+      await expect(
+        verificationPage.getByText(/We’ve sent a verification link/),
+      ).toBeVisible();
+      assert.equal(verificationSends, 2);
+      console.log(
+        `PASS ${engine.name()} coach verification: unfinished and failed sends never claim success; retry works`,
+      );
+      coachId = "coach-storage-fixture";
+      verificationSends = 0;
+      await verificationPage.addInitScript(() => {
+        Storage.prototype.getItem = () => {
+          throw new Error("Fixture storage blocked");
+        };
+        Storage.prototype.setItem = () => {
+          throw new Error("Fixture storage blocked");
+        };
+      });
+      await verificationPage.goto(`${origin}/learn/security`);
+      await expect(
+        verificationPage.getByText(/We’ve sent a verification link/),
+      ).toBeVisible();
+      assert.equal(
+        verificationSends,
+        1,
+        "Blocked storage must not duplicate Strict Mode sends",
+      );
+      await verificationPage
+        .getByRole("link", { name: "Sign in again", exact: true })
+        .click();
+      await expect(
+        verificationPage.getByRole("heading", { name: "WELCOME BACK." }),
+      ).toBeVisible();
+      await verificationPage.goBack();
+      await expect(
+        verificationPage.getByText(/We’ve sent a verification link/),
+      ).toBeVisible();
+      assert.equal(
+        verificationSends,
+        1,
+        "Remount must reuse the memory cache when storage is blocked",
+      );
+      await verificationPage.waitForLoadState("networkidle");
+      assert.deepEqual(verificationErrors, []);
+      console.log(
+        `PASS ${engine.name()} coach verification: automatic send remains deduplicated without browser storage`,
       );
     } finally {
       await verificationPage.close();
