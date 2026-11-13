@@ -4,7 +4,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { TOTP } from "otpauth";
 import { buildApp } from "./app.mjs";
 import { openTestDatabase } from "./test-support/database.mjs";
-import { passwordHash } from "./security.mjs";
+import { digest, passwordHash } from "./security.mjs";
 import { mfaKey, encryptMfa, decryptMfa } from "./mfa.mjs";
 
 const password = "Coach security fixture password!";
@@ -86,6 +86,111 @@ async function fixture(t) {
   return { db, config, app, emails, id, email, client, login, enrol, code };
 }
 
+for (const action of ["confirm", "verify"]) {
+  for (const legacy of [false, true]) {
+    test(`sign-out invalidates the session rotated by concurrent MFA ${action}${legacy ? " from a legacy session" : ""}`, async (t) => {
+      const f = await fixture(t);
+      let releaseLogout, signalLogout;
+      const logoutGate = new Promise((resolve) => {
+        releaseLogout = resolve;
+      });
+      const logoutStarted = new Promise((resolve) => {
+        signalLogout = resolve;
+      });
+      f.app.addHook("preHandler", async (request) => {
+        if (request.routeOptions.url === "/api/auth/logout") {
+          signalLogout();
+          await logoutGate;
+        }
+      });
+      let who, factor, independentSession;
+      if (action === "confirm") {
+        who = (await f.login()).who;
+        const setup = await who.request("/api/auth/mfa/setup", "POST", {
+          password,
+        });
+        factor = { code: f.code(setup.data.secret) };
+      } else {
+        const enrolled = await f.enrol();
+        independentSession = enrolled.who;
+        who = (await f.login()).who;
+        factor = { code: enrolled.confirmed.data.recoveryCodes[0] };
+      }
+      if (legacy)
+        await f.db.query(
+          "UPDATE sessions SET family_id=NULL WHERE token_hash=$1",
+          [digest(who.cookie.split("=")[1])],
+        );
+      const signOutClient = { ...who };
+      const signingOut = signOutClient.request("/api/auth/logout", "POST", {});
+      try {
+        await logoutStarted;
+        const completed = await who.request(
+          `/api/auth/mfa/${action}`,
+          "POST",
+          factor,
+        );
+        assert.equal(completed.status, 200);
+      } finally {
+        releaseLogout();
+      }
+      assert.equal((await signingOut).status, 200);
+      assert.equal(
+        (await who.request("/api/admin")).status,
+        401,
+        "A completed sign-out must revoke its MFA successor session",
+      );
+      if (independentSession)
+        assert.equal(
+          (await independentSession.request("/api/admin")).status,
+          200,
+          "Signing out one browser must preserve independent sessions",
+        );
+    });
+  }
+}
+
+test("sign-out winning a concurrent MFA check refuses rotation without consuming the backup code", async (t) => {
+  const f = await fixture(t);
+  let releaseFactor, signalFactor;
+  const factorGate = new Promise((resolve) => {
+    releaseFactor = resolve;
+  });
+  const factorStarted = new Promise((resolve) => {
+    signalFactor = resolve;
+  });
+  f.app.addHook("preHandler", async (request) => {
+    if (request.routeOptions.url === "/api/auth/mfa/verify") {
+      signalFactor();
+      await factorGate;
+    }
+  });
+  const enrolled = await f.enrol(),
+    pending = (await f.login()).who;
+  const factor = pending.request("/api/auth/mfa/verify", "POST", {
+    code: enrolled.confirmed.data.recoveryCodes[0],
+  });
+  try {
+    await factorStarted;
+    assert.equal(
+      (await { ...pending }.request("/api/auth/logout", "POST", {})).status,
+      200,
+    );
+  } finally {
+    releaseFactor();
+  }
+  assert.equal((await factor).status, 401);
+  const fresh = (await f.login()).who;
+  assert.equal(
+    (
+      await fresh.request("/api/auth/mfa/verify", "POST", {
+        code: enrolled.confirmed.data.recoveryCodes[0],
+      })
+    ).status,
+    200,
+  );
+});
+
 test("coach MFA keys encrypt secrets with authentication and account binding", () => {
   const key = mfaKey(randomBytes(32).toString("base64"));
   for (const value of [
@@ -153,14 +258,11 @@ test("MFA gates every coach data path, binds setup to a session and rotates cook
     403,
   );
   await f.db.query("UPDATE users SET verified=true WHERE id=$1", [f.id]);
-  assert.equal(
-    (
-      await who.request("/api/auth/mfa/setup", "POST", {
-        password: "wrong password value",
-      })
-    ).status,
-    400,
-  );
+  const wrongPassword = await who.request("/api/auth/mfa/setup", "POST", {
+    password: "wrong password value",
+  });
+  assert.equal(wrongPassword.status, 400);
+  assert.match(wrongPassword.data.error, /password.*incorrect/i);
   const setup = await who.request("/api/auth/mfa/setup", "POST", { password });
   assert.equal(setup.status, 200);
   const row = (
@@ -364,15 +466,16 @@ test("replacement backup codes need password plus a fresh factor and invalidate 
     ).status,
     403,
   );
-  assert.equal(
-    (
-      await who.request("/api/auth/mfa/recovery-codes", "POST", {
-        password: "wrong password value",
-        code: old[0],
-      })
-    ).status,
-    400,
+  const wrongPassword = await who.request(
+    "/api/auth/mfa/recovery-codes",
+    "POST",
+    {
+      password: "wrong password value",
+      code: old[0],
+    },
   );
+  assert.equal(wrongPassword.status, 400);
+  assert.match(wrongPassword.data.error, /password.*incorrect/i);
   const replacement = await who.request(
     "/api/auth/mfa/recovery-codes",
     "POST",

@@ -21,7 +21,13 @@ const credentials = z.object({
 export async function authRoutes(app, { db, config, sendMail }) {
   const cookieName = config.production ? "__Host-jathleteb" : "jathleteb";
   const dummyHash = await passwordHash(token());
-  async function session(reply, user, connection = db, mfaVerified = false) {
+  async function session(
+    reply,
+    user,
+    connection = db,
+    mfaVerified = false,
+    familyId = token(),
+  ) {
     const value = token();
     const csrf = token();
     const mfa =
@@ -34,13 +40,14 @@ export async function authRoutes(app, { db, config, sendMail }) {
           ).rows[0]
         : null;
     await connection.query(
-      "INSERT INTO sessions(token_hash,user_id,csrf,expires_at,mfa_verified,mfa_challenge_until) VALUES($1,$2,$3,now()+interval '7 days',$4,CASE WHEN $5 THEN now()+interval '10 minutes' ELSE NULL END)",
+      "INSERT INTO sessions(token_hash,user_id,csrf,expires_at,mfa_verified,mfa_challenge_until,family_id) VALUES($1,$2,$3,now()+interval '7 days',$4,CASE WHEN $5 THEN now()+interval '10 minutes' ELSE NULL END,$6)",
       [
         digest(value),
         user.id,
         csrf,
         mfaVerified,
         user.role === "coach" && !mfaVerified,
+        familyId,
       ],
     );
     reply.setCookie(cookieName, value, {
@@ -70,7 +77,7 @@ export async function authRoutes(app, { db, config, sendMail }) {
     const value = request.cookies[cookieName];
     if (!value) return;
     const result = await db.query(
-      "SELECT u.*,s.csrf,s.token_hash,s.mfa_verified,s.mfa_challenge_until,m.enabled_at AS mfa_enabled_at FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN coach_mfa m ON m.user_id=u.id WHERE s.token_hash=$1 AND s.expires_at>now()",
+      "SELECT u.*,s.csrf,s.token_hash,s.mfa_verified,s.mfa_challenge_until,COALESCE(s.family_id,s.token_hash) AS family_id,m.enabled_at AS mfa_enabled_at FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN coach_mfa m ON m.user_id=u.id WHERE s.token_hash=$1 AND s.expires_at>now()",
       [digest(value)],
     );
     if (result.rows[0]) {
@@ -216,9 +223,18 @@ export async function authRoutes(app, { db, config, sendMail }) {
     "/api/auth/logout",
     { preHandler: app.requireUser },
     async (request, reply) => {
-      await db.query("DELETE FROM sessions WHERE token_hash=$1", [
-        request.session.token_hash,
-      ]);
+      await db.transaction(async (tx) => {
+        // Match factor/reset lock order. MFA may have rotated this browser's
+        // cookie after authentication; revoke its successor too, without
+        // signing out another independently authenticated browser.
+        await tx.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [
+          request.user.id,
+        ]);
+        await tx.query(
+          "DELETE FROM sessions WHERE user_id=$1 AND (family_id=$2 OR (family_id IS NULL AND token_hash=$2))",
+          [request.user.id, request.session.family_id],
+        );
+      });
       reply.clearCookie(cookieName, { path: "/" });
       return { ok: true };
     },

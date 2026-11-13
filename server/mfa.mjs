@@ -127,7 +127,7 @@ export async function mfaRoutes(app, { db, config, issueSession }) {
       );
     return { user, session, state };
   }
-  async function failed(tx, userId) {
+  async function failed(tx, userId, reason = "code") {
     // Return a result instead of throwing inside the transaction, so failed
     // attempts and account-wide lockout survive rollback and host restarts.
     await tx.query(
@@ -137,7 +137,7 @@ export async function mfaRoutes(app, { db, config, issueSession }) {
       WHERE user_id=$1`,
       [userId],
     );
-    return { invalid: true };
+    return { invalid: true, reason };
   }
   function acceptedCounter(secret, email, code, lastCounter) {
     if (!/^\d{6}$/.test(code)) return null;
@@ -153,7 +153,12 @@ export async function mfaRoutes(app, { db, config, issueSession }) {
   }
   const invalid = (result) => {
     if (result.invalid)
-      fail(400, "That security code is invalid or has already been used.");
+      fail(
+        400,
+        result.reason === "password"
+          ? "That password is incorrect."
+          : "That security code is invalid or has already been used.",
+      );
     return result;
   };
   app.post("/api/auth/mfa/setup", options, async (request) => {
@@ -162,7 +167,7 @@ export async function mfaRoutes(app, { db, config, issueSession }) {
     const result = await db.transaction(async (tx) => {
       const { user, state } = await account(request, tx);
       if (!matches || user.password_hash !== request.user.password_hash)
-        return failed(tx, user.id);
+        return failed(tx, user.id, "password");
       if (state.enabled_at)
         fail(409, "Your authenticator is already connected.");
       const secret = new Secret({ size: 20 }).base32;
@@ -199,7 +204,13 @@ export async function mfaRoutes(app, { db, config, issueSession }) {
       );
       await tx.query("DELETE FROM sessions WHERE user_id=$1", [user.id]);
       return {
-        ...(await issueSession(reply, user, tx, true)),
+        ...(await issueSession(
+          reply,
+          user,
+          tx,
+          true,
+          request.session.family_id,
+        )),
         recoveryCodes: recovery.codes,
       };
     });
@@ -238,7 +249,7 @@ export async function mfaRoutes(app, { db, config, issueSession }) {
       await tx.query("DELETE FROM sessions WHERE token_hash=$1", [
         request.session.token_hash,
       ]);
-      return issueSession(reply, user, tx, true);
+      return issueSession(reply, user, tx, true, request.session.family_id);
     });
     return invalid(result);
   });
@@ -249,12 +260,9 @@ export async function mfaRoutes(app, { db, config, issueSession }) {
       const { user, session, state } = await account(request, tx);
       if (!session.mfa_verified || !state.enabled_at)
         fail(403, "Complete your security check first.");
-      if (
-        !matches ||
-        user.password_hash !== request.user.password_hash ||
-        !(await consume(tx, user, state, code))
-      )
-        return failed(tx, user.id);
+      if (!matches || user.password_hash !== request.user.password_hash)
+        return failed(tx, user.id, "password");
+      if (!(await consume(tx, user, state, code))) return failed(tx, user.id);
       const recovery = recoveryCodes(user.id);
       await tx.query(
         "UPDATE coach_mfa SET recovery_hashes=$1 WHERE user_id=$2",

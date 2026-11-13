@@ -12,6 +12,8 @@ Production coach accounts must complete a second factor before any training, med
 
 Setup and incomplete security challenges expire after ten minutes. If expired, sign in again; an existing pre-MFA session also needs a fresh sign-in. Enrolment signs out other sessions. Completed MFA sessions keep the existing seven-day maximum lifetime and rotate both the session cookie and CSRF value. The server checks the factor on every authenticated API request, including coach media and course-reading paths; hiding the studio link is not the protection.
 
+Session rotation preserves a private browser-session family. Sign-out revokes that family under the same account lock used by MFA, so a concurrent factor completion cannot leave a replacement cookie usable after sign-out. Independently signed-in browsers keep their sessions. Migration `0009-session-families` adds a nullable field for rolling deployment; pre-existing sessions use their token hash as their initial family without changing the browser cookie.
+
 At `/learn/security`, an authenticated coach can replace backup codes after entering the current password and a fresh factor. Replacement invalidates the previous backup-code set. Each backup code has 128 random bits, is stored only as an account-bound SHA-256 hash, and can be consumed once under an account-row lock. TOTP accepts the current 30-second step and at most one adjacent step; a persisted counter prevents reusing an accepted step. Six failed security attempts trigger a 15-minute account-wide lockout, in addition to request limits. Restarting the host does not reset the database lockout.
 
 ## Deployment and key custody
