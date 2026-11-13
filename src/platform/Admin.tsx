@@ -18,7 +18,7 @@ type AdminData = {
   checkins: Checkin[];
   orders: Order[];
   media: Media[];
-  limits: { mediaMaxMb: number };
+  limits?: { mediaMaxMb: number };
 };
 const blankCourse = {
   title: "",
@@ -36,6 +36,8 @@ export function Admin() {
     [error, setError] = useState(""),
     [status, setStatus] = useState(""),
     [busy, setBusy] = useState(false);
+  // An older API without published limits keeps the original ceiling.
+  const mediaMaxMb = data?.limits?.mediaMaxMb ?? 500;
   const [editing, setEditing] = useState<Course | null>(null),
     [creating, setCreating] = useState(false),
     [lessons, setLessons] = useState<Lesson[]>([]),
@@ -565,11 +567,11 @@ export function Admin() {
                   // Refuse oversized files before spending minutes uploading.
                   if (
                     file instanceof File &&
-                    file.size > data.limits.mediaMaxMb * 1024 * 1024
+                    file.size > mediaMaxMb * 1024 * 1024
                   ) {
                     setStatus("");
                     setError(
-                      `${file.name} is ${(file.size / 1024 / 1024).toFixed(0)} MB. The limit is ${data.limits.mediaMaxMb} MB per file; export a smaller version or split the lesson.`,
+                      `${file.name} is ${(file.size / 1024 / 1024).toFixed(1)} MB. The limit is ${mediaMaxMb} MB per file; export a smaller version or split the lesson.`,
                     );
                     return;
                   }
@@ -594,8 +596,8 @@ export function Admin() {
                   />
                 </label>
                 <p className="academy-help">
-                  Maximum {data.limits.mediaMaxMb} MB per file. Only upload
-                  content you have permission to publish.
+                  Maximum {mediaMaxMb} MB per file. Only upload content you have
+                  permission to publish.
                 </p>
                 <button disabled={busy} className="academy-button">
                   {busy ? "Uploading…" : "Upload file"}

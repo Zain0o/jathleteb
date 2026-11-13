@@ -43,7 +43,7 @@ const config = {
   ),
   // Match the storage provider's per-file limit (50 MB on Supabase's free
   // plan) so an oversized upload is refused at once, not after it finishes.
-  mediaMaxMb: Number(process.env.MEDIA_MAX_MB ?? 500),
+  mediaMaxMb: Number(process.env.MEDIA_MAX_MB?.trim() || 500),
   stripeKey: process.env.STRIPE_SECRET_KEY,
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
   coachingMonthlyPriceId: process.env.COACHING_MONTHLY_PRICE_ID,
