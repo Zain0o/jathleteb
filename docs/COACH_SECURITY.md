@@ -4,10 +4,10 @@ Production coach accounts must complete a second factor before any training, med
 
 ## Josh's setup
 
-1. Use the existing password-reset link or sign in at `/learn/login`, then verify the account email.
+1. Use the existing password-reset link or sign in at `/learn/login`. If the coach email is unverified, the security screen sends a verification link automatically and continues after it is opened on any device. It offers a resend if delivery fails; it only claims success after the send is accepted.
 2. Confirm the password on the coach-security screen.
-3. Add a time-based JATHLETEB account to an authenticator app using the private setup key or the app-opening link. No external QR service receives the key.
-4. Enter the app's six-digit code. Save all ten backup codes somewhere private, separate from the device, and acknowledge that they have been saved.
+3. Scan the QR code, open an authenticator on the same device, or reveal and copy the private setup key. The QR code is drawn locally; no external QR service receives the key. The screen lists compatible apps, including Apple Passwords, Google Authenticator, Microsoft Authenticator, 1Password and Authy.
+4. Enter the app's six-digit code; the last digit submits it automatically. Save all ten backup codes somewhere private, separate from the device, and acknowledge that they have been saved.
 5. Open the coach studio. Future sign-ins need the password and a fresh app code or unused backup code.
 
 Setup and incomplete security challenges expire after ten minutes. If expired, sign in again; an existing pre-MFA session also needs a fresh sign-in. Enrolment signs out other sessions. Completed MFA sessions keep the existing seven-day maximum lifetime and rotate both the session cookie and CSRF value. The server checks the factor on every authenticated API request, including coach media and course-reading paths; hiding the studio link is not the protection.
@@ -34,6 +34,8 @@ Application MFA does not configure Render, Supabase, Stripe, Resend, GitHub or e
 
 `npm run test:platform` includes the MFA suite: server-side access gates, email/CSRF/session checks, encrypted-secret tampering and account binding, expiry, TOTP replay, concurrent backup-code consumption, persisted lockout, password-reset preservation and backup-code replacement. The same fixtures run with PGlite locally and disposable native PostgreSQL in GitHub CI. Tests use synthetic accounts and never connect to the hosted database.
 
-The local browser rehearsal used a disposable in-memory API, installed sandboxed Chrome and WebKit, desktop and phone viewports, real setup/confirmation, acknowledgement of backup codes, sign-out and password-plus-backup-code sign-in. This is local browser evidence, not proof that Josh has enrolled or tested his hosted account.
+`npm run test:session-ui` checks automatic verification sends, deduplication across reloads and when browser storage is unavailable, truthful pending/failure states, retry, and refreshing the server-verified session. It uses synthetic accounts and mocked API responses.
+
+The local browser rehearsal used a disposable in-memory API, installed sandboxed Chrome and WebKit, desktop and phone viewports, verification in a second tab with automatic continuation, QR decoding against the exact setup URI, real setup/confirmation, acknowledgement of backup codes, sign-out and password-plus-backup-code sign-in. This is local browser evidence, not proof that Josh has enrolled or tested his hosted account or that a particular device has opened its authenticator app.
 
 Design references: [OTPAuth implementation and replay guidance](https://github.com/hectorm/otpauth), [OWASP MFA lifecycle and recovery guidance](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html).

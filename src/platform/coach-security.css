@@ -1,20 +1,98 @@
 .coach-security {
   max-width: 640px;
 }
-.coach-security ol {
-  padding-left: 1.3rem;
+.coach-security-step {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lime);
 }
-.coach-security li {
-  margin-bottom: 0.65rem;
+.coach-connect {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.coach-qr {
+  display: grid;
+  gap: 12px;
+}
+.coach-qr p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.coach-qr-code {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+}
+.coach-connect-options {
+  display: grid;
+  gap: 14px;
+}
+.coach-connect-options > .academy-button {
+  text-align: center;
+}
+.coach-connect-options > .academy-help {
+  margin: -6px 0 0;
+}
+.coach-security details {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.coach-security summary {
+  cursor: pointer;
+  font-size: 14px;
+}
+.coach-security summary:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 4px;
+}
+.coach-security details > :not(summary) {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.coach-security details ul {
+  padding-left: 1.2rem;
 }
 .coach-setup-key {
   display: block;
   overflow-wrap: anywhere;
-  padding: 1rem;
+  padding: 0.85rem 1rem;
   border: 1px solid var(--line);
-  font-size: 1.1rem;
-  letter-spacing: 0.08em;
+  font-size: 1rem;
+  letter-spacing: 0.06em;
   user-select: all;
+}
+.academy .coach-code-input {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 40px;
+  letter-spacing: 0.32em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.academy .coach-code-input::placeholder {
+  color: #4a5045;
+}
+.academy .coach-inline-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.academy .coach-inline-button:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 3px;
 }
 .coach-recovery-codes {
   list-style: none;
@@ -34,4 +112,23 @@
 .coach-security-confirm input {
   margin-top: 0.25rem;
   flex-shrink: 0;
+}
+/* On a phone the authenticator is usually on the same device, so opening it
+   comes first and the QR code is for scanning from another screen. */
+@media (max-width: 640px) {
+  .coach-connect {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .coach-connect-options {
+    order: -1;
+  }
+  .coach-qr {
+    grid-template-columns: 132px minmax(0, 1fr);
+    align-items: center;
+  }
+  .academy .coach-code-input {
+    font-size: 34px;
+    letter-spacing: 0.26em;
+  }
 }
