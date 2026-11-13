@@ -8,6 +8,7 @@ import { migrateProgressReset } from "./migrations/0004-progress-reset.mjs";
 import { migrateAccountDeletion } from "./migrations/0005-account-deletion.mjs";
 import { migratePurchaseConsent } from "./migrations/0006-purchase-consent.mjs";
 import { migratePurchaseConfirmation } from "./migrations/0007-purchase-confirmation.mjs";
+import { migrateCoachMfa } from "./migrations/0008-coach-mfa.mjs";
 
 export async function openDatabase({
   url,
@@ -140,6 +141,18 @@ export async function openDatabase({
       await migratePurchaseConfirmation(tx);
       await tx.query(
         "INSERT INTO schema_migrations(version) VALUES('0007-purchase-confirmation')",
+      );
+    }
+    if (
+      !(
+        await tx.query(
+          "SELECT 1 FROM schema_migrations WHERE version='0008-coach-mfa'",
+        )
+      ).rows[0]
+    ) {
+      await migrateCoachMfa(tx);
+      await tx.query(
+        "INSERT INTO schema_migrations(version) VALUES('0008-coach-mfa')",
       );
     }
   });

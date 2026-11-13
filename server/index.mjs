@@ -51,6 +51,8 @@ const config = {
   supabaseBucket: process.env.SUPABASE_MEDIA_BUCKET,
   mailKey: process.env.RESEND_API_KEY,
   mailFrom: process.env.MAIL_FROM,
+  coachMfaRequired: production,
+  coachMfaKey: process.env.COACH_MFA_KEY,
 };
 const db = await openDatabase({
   url: process.env.DATABASE_URL,

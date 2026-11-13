@@ -1,4 +1,4 @@
-export const policyVersion = "12 November 2026";
+export const policyVersion = "13 November 2026";
 export type PolicyKey = "terms" | "privacy" | "copyright";
 export const policies: Record<
   PolicyKey,
@@ -108,6 +108,7 @@ export const policies: Record<
         title: "Information used",
         paragraphs: [
           "A connected account uses your name, email address, securely hashed password, verification/reset tokens and session identifiers. Training features store the workouts, exercise sets/repetitions, skills, lesson completion, check-ins and feedback that you submit. Purchase records include product, price/currency, payment references and entitlement status. Stripe handles payment-card details through its own checkout; JATHLETEB does not receive or store your full card number.",
+          "Coach accounts also use an encrypted authenticator secret, hashes of one-use backup codes and security-attempt records. The setup key and new backup codes are shown during setup so the coach can save them privately; they are not sent to an external QR-code service. Password resets do not remove an enrolled authenticator.",
           "Hosting and security providers may process request information such as IP address and user agent to deliver and protect the service. Video access stores a short-lived playback grant linked to your account, current session and lesson. The on-screen watermark shows your account name and a shortened account reference, not your email address.",
           "The sample workspace keeps demonstration changes in the current page session. It does not turn a sample enrolment into a real purchase, send check-ins to Josh, or unlock private coaching contact access.",
         ],
@@ -136,6 +137,7 @@ export const policies: Record<
         title: "Cookies, storage and security",
         paragraphs: [
           "Connected accounts use an essential, HttpOnly sign-in cookie for up to seven days, with same-site protection and HTTPS in production. Verification and password-reset links expire after 30 minutes. Video grants expire after 90 seconds without renewal. Access expiry is not a promise that all associated records have already been deleted.",
+          "Coach sign-in requires an authenticator code or unused backup code before access to the training workspace. Initial setup and incomplete security checks expire after ten minutes. Repeated failed security attempts cause a temporary account-wide lockout.",
           "The site currently has no advertising cookies or optional analytics trackers. Fonts and website images are served with the site. Hosting security/access features and external sites you visit may have their own storage. We use access checks and private, non-cacheable media responses to protect personal information; no internet service can promise absolute security.",
         ],
       },

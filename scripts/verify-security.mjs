@@ -103,6 +103,7 @@ for (const name of output) {
         "SUPABASE_SERVICE_ROLE_KEY",
         "DATABASE_URL",
         "RESEND_API_KEY",
+        "COACH_MFA_KEY",
       ].some((key) => text.includes(key)),
       `Server-only configuration in public artifact: ${name}`,
     );

@@ -18,6 +18,7 @@ import { CoursePlayer } from "./CoursePlayer";
 import { Workouts, Progress, Checkins } from "./Tracking";
 import { Auth, Account } from "./Auth";
 import { Admin } from "./Admin";
+import { CoachSecurity, type MfaSession } from "./CoachSecurity";
 import "./platform.css";
 import { StatusToast, WorkspaceSkeleton } from "./ui/WorkspaceFeedback";
 import { ResetProgress } from "./ui/ResetProgress";
@@ -50,6 +51,8 @@ export function Platform() {
     [message, setMessage] = useState(""),
     [devLink, setDevLink] = useState<string | undefined>(),
     [busy, setBusy] = useState(false);
+  const [coachRecoveryCodes, setCoachRecoveryCodes] = useState<string[]>([]);
+  const needsCoachSecurity = Boolean(user?.mfa?.required && !user.mfa.verified);
   const demo = path.startsWith("/learn/demo"),
     prefix = demo ? "/learn/demo" : "/learn";
   const [demoData, setDemoData] = useState<Data>({
@@ -80,6 +83,9 @@ export function Platform() {
   // Each view names itself so history, tabs and screen readers can tell
   // workspace pages apart.
   const pageTitle =
+    (needsCoachSecurity || mode === "security"
+      ? "Coach security"
+      : undefined) ??
     (Object.hasOwn(authTitles, mode) ? authTitles[mode] : undefined) ??
     (!demo && ready && !user
       ? "Learning & coaching"
@@ -173,7 +179,7 @@ export function Platform() {
   }
   useEffect(() => {
     if (!ready) return;
-    if (demo) return;
+    if (demo || needsCoachSecurity) return;
     let cancelled = false;
     void api<{ courses: Course[] }>("/courses")
       .then((c) => {
@@ -191,7 +197,7 @@ export function Platform() {
     return () => {
       cancelled = true;
     };
-  }, [user, ready, demo]);
+  }, [user, ready, demo, needsCoachSecurity]);
   const courseId = mode === "course" ? path.split("/").at(-1) : undefined;
   useEffect(() => {
     if (!courseId) {
@@ -217,6 +223,7 @@ export function Platform() {
     }
     let cancelled = false;
     setCourseData(null);
+    if (needsCoachSecurity) return;
     if (user)
       void api<{ course: Course; lessons: Lesson[]; progressRevision: number }>(
         `/courses/${courseId}`,
@@ -230,7 +237,14 @@ export function Platform() {
     return () => {
       cancelled = true;
     };
-  }, [courseId, user, demo, demoComplete, demoProgressRevision]);
+  }, [
+    courseId,
+    user,
+    demo,
+    demoComplete,
+    demoProgressRevision,
+    needsCoachSecurity,
+  ]);
   async function run(fn: () => Promise<void>, success?: string) {
     const revision = authRevision.current;
     setBusy(true);
@@ -412,6 +426,7 @@ export function Platform() {
               }>(`/auth/${action}`, "POST", body);
               if (result.user) {
                 authRevision.current++;
+                setCoachRecoveryCodes([]);
                 setUser(result.user);
                 setCsrf(result.csrf ?? null);
                 setReady(true);
@@ -434,6 +449,7 @@ export function Platform() {
                 }
                 if (action === "reset") {
                   authRevision.current++;
+                  setCoachRecoveryCodes([]);
                   setUser(null);
                   setCsrf(null);
                   setData(emptyDashboard);
@@ -447,26 +463,60 @@ export function Platform() {
         />
       </main>
     );
-  const logged = demo ? sampleUser : user;
-  return (
-    <Shell
-      path={path}
-      user={user}
-      demo={demo}
-      onExit={() =>
-        void run(async () => {
-          await api("/auth/logout", "POST", {});
+  async function signOut() {
+    await api("/auth/logout", "POST", {});
+    authRevision.current++;
+    setUser(null);
+    setCsrf(null);
+    setData(emptyDashboard);
+    setCourseData(null);
+    setCourses(sampleCourses);
+    setDevLink(undefined);
+    setCoachRecoveryCodes([]);
+    navigate("/learn/login");
+  }
+  if (
+    !demo &&
+    user?.role === "coach" &&
+    (needsCoachSecurity || coachRecoveryCodes.length > 0 || mode === "security")
+  ) {
+    const revision = authRevision.current;
+    return (
+      <CoachSecurity
+        key={user.id}
+        user={user}
+        recoveryCodes={coachRecoveryCodes}
+        onSession={(result: MfaSession) => {
+          if (revision !== authRevision.current) return;
           authRevision.current++;
-          setUser(null);
-          setCsrf(null);
+          setUser(result.user);
+          if (result.csrf) setCsrf(result.csrf);
+          setCoachRecoveryCodes(result.recoveryCodes ?? []);
+          setError("");
+          setMessage("");
           setData(emptyDashboard);
           setCourseData(null);
-          setCourses(sampleCourses);
-          setDevLink(undefined);
-          navigate("/learn/login");
-        })
-      }
-    >
+          navigate(result.recoveryCodes ? "/learn/security" : "/learn/admin");
+        }}
+        onCodesSaved={() => {
+          setCoachRecoveryCodes([]);
+          navigate("/learn/admin");
+        }}
+        onExit={() => void run(signOut)}
+        onResend={async () => {
+          const result = await api<{ devLink?: string }>(
+            "/auth/resend",
+            "POST",
+            {},
+          );
+          if (revision === authRevision.current) setDevLink(result.devLink);
+        }}
+      />
+    );
+  }
+  const logged = demo ? sampleUser : user;
+  return (
+    <Shell path={path} user={user} demo={demo} onExit={() => void run(signOut)}>
       {feedback}
       {!ready ? (
         <WorkspaceSkeleton />

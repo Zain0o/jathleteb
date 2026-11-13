@@ -195,6 +195,13 @@ export function Account({
         </h1>
         <p>Your details and programme purchases.</p>
       </div>
+      {!demo && user.role === "coach" && (
+        <p>
+          <a className="text-link" href="/learn/security">
+            Manage authenticator and backup codes
+          </a>
+        </p>
+      )}
       {!demo && returned && (
         <PaymentReturn
           kind={returned.kind}

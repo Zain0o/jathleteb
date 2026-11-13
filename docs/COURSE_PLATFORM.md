@@ -25,6 +25,10 @@ Local email verification and reset links appear in the interface; no email is se
 - Coach programme creation/editing/publication, lesson editing, media library, student progress summary, suspension/resumption of existing enrolments, purchase status and check-in responses. Resuming a Stripe enrolment requires its own linked order to remain paid, even if the programme temporarily becomes a sample; refunds and access changes use the same account lock. A check-in removed by account deletion returns an error when a coach submits a stale reply, rather than reporting a successful save. Coach mutations have a body-free audit trail.
 - Server-created Stripe Checkout sessions using stored Price IDs, signed raw-body webhooks, idempotent events, delayed-payment handling, and access revocation on full refund/dispute. A return URL never grants access. Card details never pass through this app.
 
+## Coach security
+
+Production coach sessions now require authenticator-app MFA or a one-use backup code before training/studio API access. See [coach security](COACH_SECURITY.md) for the required server-only `COACH_MFA_KEY`, setup, recovery and verification boundaries. Password reset does not remove enrolled MFA. Local development fixtures keep their existing flow unless MFA is explicitly configured; enrolled factors remain enforced even outside production.
+
 ## Test payments
 
 No Stripe account/key has been connected and no actual Stripe Checkout payment has been performed. Automated tests use a local Checkout adapter and Stripe's real signature verification helper. They prove the application's access/webhook rules, not a live provider connection.
