@@ -1328,3 +1328,8 @@
     gap: 16px;
   }
 }
+
+/* Studio tab names are already written in sentence case. */
+.academy .coach-studio-tabs button {
+  text-transform: none;
+}

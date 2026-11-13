@@ -119,7 +119,10 @@ export async function mediaRoutes(app, { db, config }) {
         handle = await open(target, "wx", 0o600);
         await pipeline(file.file, handle.createWriteStream());
         if (file.file.truncated)
-          fail(413, "File is too large. Maximum 500 MB.");
+          fail(
+            413,
+            `That file is too large. The limit is ${config.mediaMaxMb} MB per file.`,
+          );
         const check = await open(target, "r");
         const bytes = Buffer.alloc(16);
         const { bytesRead } = await check.read(bytes, 0, 16, 0);

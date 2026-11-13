@@ -38,8 +38,16 @@ export async function buildApp({
     timeWindow: "1 minute",
     allowList: (request) => !request.url.startsWith("/api/"),
   });
+  const mediaMaxMb = config.mediaMaxMb ?? 500;
+  if (!Number.isInteger(mediaMaxMb) || mediaMaxMb < 1 || mediaMaxMb > 5000)
+    throw new Error("MEDIA_MAX_MB must be a whole number from 1 to 5000.");
   await app.register(multipart, {
-    limits: { fileSize: 500 * 1024 * 1024, files: 1, fields: 0, parts: 1 },
+    limits: {
+      fileSize: mediaMaxMb * 1024 * 1024,
+      files: 1,
+      fields: 0,
+      parts: 1,
+    },
   });
   await app.register(staticPlugin, {
     root: path.resolve("dist"),
@@ -195,8 +203,8 @@ export async function buildApp({
       );
   });
   await learningRoutes(app, { db, config });
-  await adminRoutes(app, { db, config });
-  await mediaRoutes(app, { db, config });
+  await adminRoutes(app, { db, config: { ...config, mediaMaxMb } });
+  await mediaRoutes(app, { db, config: { ...config, mediaMaxMb } });
   const stripe =
     stripeOverride ??
     (config.stripeKey

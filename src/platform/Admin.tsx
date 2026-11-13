@@ -18,6 +18,7 @@ type AdminData = {
   checkins: Checkin[];
   orders: Order[];
   media: Media[];
+  limits: { mediaMaxMb: number };
 };
 const blankCourse = {
   title: "",
@@ -77,7 +78,10 @@ export function Admin() {
         </h1>
         <p>Build the programmes. Support the people doing the work.</p>
       </div>
-      <div className="academy-filters" aria-label="Coach studio sections">
+      <div
+        className="academy-filters coach-studio-tabs"
+        aria-label="Coach studio sections"
+      >
         {["Courses", "Students", "Check-ins", "Purchases", "Media"].map((t) => (
           <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t}>
             {t}
@@ -178,7 +182,9 @@ export function Admin() {
                         defaultValue={editing?.level ?? blankCourse.level}
                       >
                         {["beginner", "intermediate", "advanced"].map((l) => (
-                          <option key={l}>{l}</option>
+                          <option key={l} value={l}>
+                            {l[0].toUpperCase() + l.slice(1)}
+                          </option>
                         ))}
                       </select>
                     </label>
@@ -555,6 +561,18 @@ export function Admin() {
                 onSubmit={(e) => {
                   e.preventDefault();
                   const form = e.currentTarget;
+                  const file = new FormData(form).get("file");
+                  // Refuse oversized files before spending minutes uploading.
+                  if (
+                    file instanceof File &&
+                    file.size > data.limits.mediaMaxMb * 1024 * 1024
+                  ) {
+                    setStatus("");
+                    setError(
+                      `${file.name} is ${(file.size / 1024 / 1024).toFixed(0)} MB. The limit is ${data.limits.mediaMaxMb} MB per file; export a smaller version or split the lesson.`,
+                    );
+                    return;
+                  }
                   void run(async () => {
                     await api("/admin/media", "POST", new FormData(form));
                     form.reset();
@@ -576,8 +594,8 @@ export function Admin() {
                   />
                 </label>
                 <p className="academy-help">
-                  Maximum 500 MB per file. Only upload content you have
-                  permission to publish.
+                  Maximum {data.limits.mediaMaxMb} MB per file. Only upload
+                  content you have permission to publish.
                 </p>
                 <button disabled={busy} className="academy-button">
                   {busy ? "Uploading…" : "Upload file"}
@@ -593,6 +611,14 @@ export function Admin() {
                     </tr>
                   </thead>
                   <tbody>
+                    {!data.media.length && (
+                      <tr>
+                        <td colSpan={3}>
+                          No files yet. Uploaded videos and PDFs appear here,
+                          ready to attach to a lesson.
+                        </td>
+                      </tr>
+                    )}
                     {data.media.map((m) => (
                       <tr key={m.id}>
                         <th>{m.original_name}</th>
