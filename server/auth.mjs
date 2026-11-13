@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { coachMfaRequired, mfaRoutes, publicMfaUser } from "./mfa.mjs";
 import {
   token,
   digest,
@@ -20,12 +21,27 @@ const credentials = z.object({
 export async function authRoutes(app, { db, config, sendMail }) {
   const cookieName = config.production ? "__Host-jathleteb" : "jathleteb";
   const dummyHash = await passwordHash(token());
-  async function session(reply, user, connection = db) {
+  async function session(reply, user, connection = db, mfaVerified = false) {
     const value = token();
     const csrf = token();
+    const mfa =
+      user.role === "coach"
+        ? (
+            await connection.query(
+              "SELECT enabled_at FROM coach_mfa WHERE user_id=$1",
+              [user.id],
+            )
+          ).rows[0]
+        : null;
     await connection.query(
-      "INSERT INTO sessions(token_hash,user_id,csrf,expires_at) VALUES($1,$2,$3,now()+interval '7 days')",
-      [digest(value), user.id, csrf],
+      "INSERT INTO sessions(token_hash,user_id,csrf,expires_at,mfa_verified,mfa_challenge_until) VALUES($1,$2,$3,now()+interval '7 days',$4,CASE WHEN $5 THEN now()+interval '10 minutes' ELSE NULL END)",
+      [
+        digest(value),
+        user.id,
+        csrf,
+        mfaVerified,
+        user.role === "coach" && !mfaVerified,
+      ],
     );
     reply.setCookie(cookieName, value, {
       path: "/",
@@ -34,7 +50,19 @@ export async function authRoutes(app, { db, config, sendMail }) {
       sameSite: "lax",
       maxAge: 7 * 86400,
     });
-    return { user: publicUser(user), csrf };
+    return {
+      user: publicUser(
+        publicMfaUser(
+          {
+            ...user,
+            mfa_enabled_at: mfa?.enabled_at,
+            mfa_verified: mfaVerified,
+          },
+          config,
+        ),
+      ),
+      csrf,
+    };
   }
   app.decorateRequest("user", null);
   app.decorateRequest("session", null);
@@ -42,7 +70,7 @@ export async function authRoutes(app, { db, config, sendMail }) {
     const value = request.cookies[cookieName];
     if (!value) return;
     const result = await db.query(
-      "SELECT u.*,s.csrf,s.token_hash FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now()",
+      "SELECT u.*,s.csrf,s.token_hash,s.mfa_verified,s.mfa_challenge_until,m.enabled_at AS mfa_enabled_at FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN coach_mfa m ON m.user_id=u.id WHERE s.token_hash=$1 AND s.expires_at>now()",
       [digest(value)],
     );
     if (result.rows[0]) {
@@ -56,6 +84,8 @@ export async function authRoutes(app, { db, config, sendMail }) {
   app.decorate("requireCoach", async (request) => {
     if (!request.user) fail(401, "Please sign in to continue.");
     if (request.user.role !== "coach") fail(403, "Coach access is required.");
+    if (coachMfaRequired(request.user, config) && !request.session.mfa_verified)
+      fail(403, "Complete your coach security check first.");
   });
   app.addHook("preHandler", async (request) => {
     if (
@@ -71,8 +101,33 @@ export async function authRoutes(app, { db, config, sendMail }) {
     )
       fail(403, "Your session needs to be refreshed.");
   });
+  const securityRoutes = new Set([
+    "/api/session",
+    "/api/health",
+    "/api/auth/login",
+    "/api/auth/logout",
+    "/api/auth/forgot",
+    "/api/auth/reset",
+    "/api/auth/verify",
+    "/api/auth/resend",
+    "/api/auth/mfa/setup",
+    "/api/auth/mfa/confirm",
+    "/api/auth/mfa/verify",
+    "/api/auth/mfa/recovery-codes",
+  ]);
+  app.addHook("preHandler", async (request) => {
+    const route = request.routeOptions.url;
+    if (
+      route?.startsWith("/api/") &&
+      request.user &&
+      coachMfaRequired(request.user, config) &&
+      !request.session.mfa_verified &&
+      !securityRoutes.has(route)
+    )
+      fail(403, "Complete your coach security check first.");
+  });
   app.get("/api/session", async (request) => ({
-    user: request.user ? publicUser(request.user) : null,
+    user: request.user ? publicUser(publicMfaUser(request.user, config)) : null,
     csrf: request.session?.csrf ?? null,
   }));
   const authLimit = { rateLimit: { max: 12, timeWindow: "15 minutes" } };
@@ -274,7 +329,10 @@ export async function authRoutes(app, { db, config, sendMail }) {
         name,
         request.user.id,
       ]);
-      return { user: publicUser({ ...request.user, name }) };
+      return {
+        user: publicUser(publicMfaUser({ ...request.user, name }, config)),
+      };
     },
   );
+  await mfaRoutes(app, { db, config, issueSession: session });
 }

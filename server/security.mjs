@@ -40,4 +40,5 @@ export const publicUser = (user) => ({
   name: user.name,
   role: user.role,
   verified: user.verified,
+  ...(user.role === "coach" && user.mfa ? { mfa: user.mfa } : {}),
 });

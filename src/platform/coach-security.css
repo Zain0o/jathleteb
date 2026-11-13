@@ -1,0 +1,37 @@
+.coach-security {
+  max-width: 640px;
+}
+.coach-security ol {
+  padding-left: 1.3rem;
+}
+.coach-security li {
+  margin-bottom: 0.65rem;
+}
+.coach-setup-key {
+  display: block;
+  overflow-wrap: anywhere;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  font-size: 1.1rem;
+  letter-spacing: 0.08em;
+  user-select: all;
+}
+.coach-recovery-codes {
+  list-style: none;
+  padding: 0;
+}
+.coach-recovery-codes code {
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+  user-select: all;
+}
+.coach-security-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  margin: 1.5rem 0;
+}
+.coach-security-confirm input {
+  margin-top: 0.25rem;
+  flex-shrink: 0;
+}

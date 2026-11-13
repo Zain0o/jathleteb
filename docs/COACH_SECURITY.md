@@ -1,0 +1,37 @@
+# Coach authenticator security
+
+Production coach accounts must complete a second factor before any training, media or coach-studio API access. Password reset and email verification continue to work during setup. Students keep their existing sign-in flow.
+
+## Josh's setup
+
+1. Use the existing password-reset link or sign in at `/learn/login`, then verify the account email.
+2. Confirm the password on the coach-security screen.
+3. Add a time-based JATHLETEB account to an authenticator app using the private setup key or the app-opening link. No external QR service receives the key.
+4. Enter the app's six-digit code. Save all ten backup codes somewhere private, separate from the device, and acknowledge that they have been saved.
+5. Open the coach studio. Future sign-ins need the password and a fresh app code or unused backup code.
+
+Setup and incomplete security challenges expire after ten minutes. If expired, sign in again; an existing pre-MFA session also needs a fresh sign-in. Enrolment signs out other sessions. Completed MFA sessions keep the existing seven-day maximum lifetime and rotate both the session cookie and CSRF value. The server checks the factor on every authenticated API request, including coach media and course-reading paths; hiding the studio link is not the protection.
+
+At `/learn/security`, an authenticated coach can replace backup codes after entering the current password and a fresh factor. Replacement invalidates the previous backup-code set. Each backup code has 128 random bits, is stored only as an account-bound SHA-256 hash, and can be consumed once under an account-row lock. TOTP accepts the current 30-second step and at most one adjacent step; a persisted counter prevents reusing an accepted step. Six failed security attempts trigger a 15-minute account-wide lockout, in addition to request limits. Restarting the host does not reset the database lockout.
+
+## Deployment and key custody
+
+Production startup requires `COACH_MFA_KEY`, a cryptographically random 32-byte value encoded as base64. Generate a different key for each environment and provide it only to that API host. Never put it in Git, a `VITE_` variable, a browser, a PR body or a log. The deployment operator must retain a private recovery copy separately from database archives and from the database-backup encryption key.
+
+Authenticator secrets are encrypted with AES-256-GCM, random nonces and account-bound authenticated data. Migration `0008-coach-mfa` adds the factor state and session flags without changing passwords or consuming verification/reset links. New secrets are shown only during authenticated, password-confirmed setup. Pending setup is bound to that session and expires after ten minutes. Enrolment and challenge completion rotate the session token. Password reset revokes sessions and leaves enrolled MFA and unused backup codes intact.
+
+Do not replace or lose an environment's key without an authenticated re-encryption/recovery plan: a new key cannot decrypt existing factors. An off-site database backup is insufficient without the separately retained MFA key. Test recovery in an isolated restore, without opening a restored copy to customers or trusting its old sessions.
+
+## Lost-factor recovery and remaining boundaries
+
+Use an unused backup code first. If both the authenticator and all backup codes are lost, there is intentionally no email-only or password-only MFA reset endpoint. The owner must independently verify the coach's identity through an established channel before an audited operator-assisted reset; then revoke all sessions and pending setup and arrange fresh enrolment. No such reset or owner identity check was performed by this change. Never send passwords, setup keys or backup codes to support.
+
+Application MFA does not configure Render, Supabase, Stripe, Resend, GitHub or email-account MFA. Their owners still need to enrol and retain recovery access separately. It also does not install external uptime, 5xx or delivery alerts. The approved-inbox routing gap and other launch requirements remain in [production operations](PRODUCTION_OPERATIONS.md).
+
+## Verification
+
+`npm run test:platform` includes the MFA suite: server-side access gates, email/CSRF/session checks, encrypted-secret tampering and account binding, expiry, TOTP replay, concurrent backup-code consumption, persisted lockout, password-reset preservation and backup-code replacement. The same fixtures run with PGlite locally and disposable native PostgreSQL in GitHub CI. Tests use synthetic accounts and never connect to the hosted database.
+
+The local browser rehearsal used a disposable in-memory API, installed sandboxed Chrome and WebKit, desktop and phone viewports, real setup/confirmation, acknowledgement of backup codes, sign-out and password-plus-backup-code sign-in. This is local browser evidence, not proof that Josh has enrolled or tested his hosted account.
+
+Design references: [OTPAuth implementation and replay guidance](https://github.com/hectorm/otpauth), [OWASP MFA lifecycle and recovery guidance](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html).

@@ -4,6 +4,7 @@ export type User = {
   name: string;
   role: "student" | "coach";
   verified: boolean;
+  mfa?: { required: boolean; enabled: boolean; verified: boolean };
 };
 export type Course = {
   id: string;
