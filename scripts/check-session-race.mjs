@@ -10,6 +10,17 @@ import {
 const origin = fixtureOrigin(
   process.env.BROWSER_TEST_ORIGIN ?? "http://127.0.0.1:5173",
 );
+async function restrictFixture(page) {
+  await page.context().route("**/*", async (route) => {
+    if (new URL(route.request().url()).origin !== origin)
+      return route.abort("blockedbyclient");
+    const response = await route.fetch({ maxRedirects: 0 });
+    if (response.status() >= 300 && response.status() < 400)
+      return route.abort("blockedbyclient");
+    return route.fulfill({ response });
+  });
+  await page.context().routeWebSocket(/.*/, (route) => route.close());
+}
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch({
     ...(engine === chromium
@@ -47,17 +58,7 @@ for (const engine of [chromium, webkit]) {
         viewport: { width: 393, height: 852 },
         serviceWorkers: "block",
       });
-      await page.context().route("**/*", async (route) => {
-        if (new URL(route.request().url()).origin !== origin)
-          return route.abort("blockedbyclient");
-        // route.continue() can follow redirects without routing the new URL.
-        // This fixture needs no redirects: reject them before they are followed.
-        const response = await route.fetch({ maxRedirects: 0 });
-        if (response.status() >= 300 && response.status() < 400)
-          return route.abort("blockedbyclient");
-        return route.fulfill({ response });
-      });
-      await page.context().routeWebSocket(/.*/, (route) => route.close());
+      await restrictFixture(page);
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
       let release;
@@ -205,6 +206,7 @@ for (const engine of [chromium, webkit]) {
         await skip.focus();
         await page.keyboard.press("Enter");
         await expect(page.locator("#academy-main")).toBeFocused();
+        await page.waitForLoadState("networkidle");
         console.log(
           `PASS ${engine.name()} ${action}: keyboard skip link focuses learning content`,
         );
@@ -214,6 +216,69 @@ for (const engine of [chromium, webkit]) {
         releaseProfile();
         await page.close();
       }
+    }
+    const verificationPage = await browser.newPage({
+      viewport: { width: 393, height: 852 },
+      serviceWorkers: "block",
+    });
+    await restrictFixture(verificationPage);
+    let verifiedElsewhere = false,
+      sessionReads = 0;
+    const verificationErrors = [];
+    verificationPage.on("pageerror", (error) =>
+      verificationErrors.push(error.message),
+    );
+    await verificationPage.route("**/api/**", async (route) => {
+      const url = new URL(route.request().url()),
+        path = url.pathname;
+      if (url.origin !== origin) return route.abort("blockedbyclient");
+      let data;
+      if (path === "/api/session") {
+        sessionReads++;
+        data = {
+          user: {
+            id: "coach-fixture",
+            name: "Coach",
+            email: "coach@example.invalid",
+            role: "coach",
+            verified: verifiedElsewhere,
+            mfa: { required: true, enabled: false, verified: false },
+          },
+          csrf: "fixture-csrf",
+        };
+      } else if (path === "/api/courses") data = { courses: [] };
+      else throw new Error(`Unexpected verification fixture request: ${path}`);
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(data),
+      });
+    });
+    try {
+      await verificationPage.goto(`${origin}/learn/security`);
+      await expect(
+        verificationPage.getByRole("heading", {
+          name: "VERIFY YOUR EMAIL FIRST.",
+        }),
+      ).toBeVisible();
+      // Verification in another tab leaves this tab's React state unchanged.
+      verifiedElsewhere = true;
+      await verificationPage
+        .getByRole("button", { name: "Refresh verification status" })
+        .click();
+      await expect(
+        verificationPage.getByRole("heading", {
+          name: "PROTECT YOUR COACH ACCOUNT.",
+        }),
+      ).toBeVisible();
+      assert.ok(sessionReads >= 2);
+      await verificationPage.waitForLoadState("networkidle");
+      assert.deepEqual(verificationErrors, []);
+      console.log(
+        `PASS ${engine.name()} coach verification: refresh reloads the server-verified state`,
+      );
+    } finally {
+      await verificationPage.close();
     }
   } finally {
     await browser.close();

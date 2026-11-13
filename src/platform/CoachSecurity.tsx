@@ -139,10 +139,16 @@ export function CoachSecurity({
               Send verification email
             </button>
             <p>
-              After verifying, return here and{" "}
-              <a href="/learn/security">reload this page</a>. If the security
-              check has expired, sign in again.
+              After verifying, return here and refresh your verification status.
+              If the security check has expired, sign in again.
             </p>
+            <button
+              type="button"
+              className="academy-secondary"
+              onClick={() => location.reload()}
+            >
+              Refresh verification status
+            </button>
           </>
         ) : !enabled && !setup ? (
           <>
