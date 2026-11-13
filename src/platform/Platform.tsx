@@ -167,6 +167,11 @@ export function Platform() {
     if (target) target.scrollIntoView();
     else window.scrollTo(0, 0);
   }, [path]);
+  // On a cold load the hash target only renders once the session resolves.
+  useEffect(() => {
+    if (ready && location.hash)
+      document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, [ready]);
   async function refresh() {
     const revision = authRevision.current;
     const catalogue = await api<{ courses: Course[] }>("/courses");

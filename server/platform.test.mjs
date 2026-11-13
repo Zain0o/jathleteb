@@ -110,6 +110,7 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
     production: false,
     devMail: true,
     mediaDirectory: directory,
+    mediaMaxMb: 1,
     stripeWebhookSecret: "whsec_local_fixture",
   };
   const app = await buildApp({
@@ -369,6 +370,27 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
         (await upload(coach, "application/pdf", "<script>alert(1)</script>"))
           .status,
         400,
+      );
+      // The configured per-file limit is published to the studio and enforced
+      // on the upload itself, so nothing oversized reaches storage.
+      assert.equal(
+        (await coach.request("/api/admin")).data.limits.mediaMaxMb,
+        1,
+      );
+      const oversized = await upload(
+        coach,
+        "application/pdf",
+        "%PDF-1.4\n" + "x".repeat(1024 * 1024 + 10),
+      );
+      assert.equal(oversized.status, 413);
+      assert.match(oversized.data.error, /limit is 1 MB per file/);
+      assert.equal(
+        (await db.query("SELECT count(*)::int AS n FROM media")).rows[0].n,
+        0,
+      );
+      await assert.rejects(
+        buildApp({ db, config: { ...config, mediaMaxMb: 0 } }),
+        /MEDIA_MAX_MB/,
       );
       const r = await upload(
         coach,

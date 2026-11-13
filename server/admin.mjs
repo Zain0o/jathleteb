@@ -28,7 +28,7 @@ const lessonSchema = z.object({
   video_id: z.string().uuid().nullable(),
   resource_id: z.string().uuid().nullable(),
 });
-export async function adminRoutes(app, { db }) {
+export async function adminRoutes(app, { db, config }) {
   app.get("/api/admin", { preHandler: app.requireCoach }, async () => {
     const [courses, students, checkins, orders, media] = await Promise.all([
       db.query(
@@ -53,6 +53,7 @@ export async function adminRoutes(app, { db }) {
       checkins: checkins.rows,
       orders: orders.rows,
       media: media.rows,
+      limits: { mediaMaxMb: config.mediaMaxMb },
     };
   });
   function validatePublish(b) {
