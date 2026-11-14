@@ -10,6 +10,7 @@ import { migratePurchaseConsent } from "./migrations/0006-purchase-consent.mjs";
 import { migratePurchaseConfirmation } from "./migrations/0007-purchase-confirmation.mjs";
 import { migrateCoachMfa } from "./migrations/0008-coach-mfa.mjs";
 import { migrateSessionFamilies } from "./migrations/0009-session-families.mjs";
+import { migrateSkillCreatedAt } from "./migrations/0010-skill-created-at.mjs";
 
 export async function openDatabase({
   url,
@@ -166,6 +167,18 @@ export async function openDatabase({
       await migrateSessionFamilies(tx);
       await tx.query(
         "INSERT INTO schema_migrations(version) VALUES('0009-session-families')",
+      );
+    }
+    if (
+      !(
+        await tx.query(
+          "SELECT 1 FROM schema_migrations WHERE version='0010-skill-created-at'",
+        )
+      ).rows[0]
+    ) {
+      await migrateSkillCreatedAt(tx);
+      await tx.query(
+        "INSERT INTO schema_migrations(version) VALUES('0010-skill-created-at')",
       );
     }
   });

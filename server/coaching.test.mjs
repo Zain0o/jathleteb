@@ -27,6 +27,9 @@ test("versioned migrations preserve existing records and apply once across resta
     await legacy.query(
       "INSERT INTO users(id,email,name,password_hash) VALUES('existing','existing@example.test','Existing user','fixture')",
     );
+    await legacy.query(
+      "INSERT INTO skills(id,user_id,name,value,unit,day) VALUES('legacy-skill','existing','Pull-ups',5,'reps','2026-10-01')",
+    );
     await legacy.close();
     db = await openDatabase({ directory });
     assert.equal(
@@ -41,6 +44,14 @@ test("versioned migrations preserve existing records and apply once across resta
       (
         await db.query(
           "SELECT count(*)::int AS n FROM schema_migrations WHERE version='0004-progress-reset'",
+        )
+      ).rows[0].n,
+      1,
+    );
+    assert.equal(
+      (
+        await db.query(
+          "SELECT count(*)::int AS n FROM skills WHERE id='legacy-skill' AND created_at IS NOT NULL",
         )
       ).rows[0].n,
       1,

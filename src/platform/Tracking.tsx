@@ -384,7 +384,9 @@ export function Progress({
                     {amount.format(latest.value)} {latest.unit}
                   </strong>
                 </div>
-                <time>Latest: {displayDate(latest.day)}</time>
+                <time dateTime={latest.day}>
+                  Latest: {displayDate(latest.day)}
+                </time>
                 {records.length > 1 && (
                   <dl className="skill-trend">
                     <div>

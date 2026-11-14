@@ -31,8 +31,8 @@ const authTitles: Record<string, string> = {
   reset: "Choose a new password",
   verify: "Verify your email",
 };
-// Matches the server's newest-first order; the stable sort keeps a new record
-// ahead of earlier ones from the same day.
+// Matches the server's order: newest day first, then the most recently added
+// record, which the stable sort keeps ahead of earlier ones from that day.
 const newestFirst = <T extends { day: string }>(records: T[]) =>
   [...records].sort((a, b) => b.day.localeCompare(a.day));
 const sampleUser: User = {

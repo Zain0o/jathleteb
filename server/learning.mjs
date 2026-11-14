@@ -186,7 +186,7 @@ export async function learningRoutes(app, { db }) {
           [id],
         ),
         db.query(
-          "SELECT id,name,value::float8 AS value,unit,to_char(day,'YYYY-MM-DD') AS day FROM skills WHERE user_id=$1 ORDER BY skills.day DESC LIMIT 200",
+          "SELECT id,name,value::float8 AS value,unit,to_char(day,'YYYY-MM-DD') AS day FROM skills WHERE user_id=$1 ORDER BY skills.day DESC,skills.created_at DESC,skills.id LIMIT 200",
           [id],
         ),
         db.query(
