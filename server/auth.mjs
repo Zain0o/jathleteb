@@ -138,13 +138,16 @@ export async function authRoutes(app, { db, config, sendMail }) {
     csrf: request.session?.csrf ?? null,
   }));
   const authLimit = { rateLimit: { max: 12, timeWindow: "15 minutes" } };
-  async function accountLink(user, purpose) {
+  async function createAccountLink(user, purpose) {
     const value = token();
     await db.query(
       "INSERT INTO account_tokens(token_hash,user_id,purpose,expires_at) VALUES($1,$2,$3,now()+interval '30 minutes')",
       [digest(value), user.id, purpose],
     );
-    const url = `${config.origin}/learn/${purpose}?token=${value}`;
+    return `${config.origin}/learn/${purpose}?token=${value}`;
+  }
+  async function accountLink(user, purpose) {
+    const url = await createAccountLink(user, purpose);
     await sendMail(user.email, purpose, url);
     return config.devMail ? url : undefined;
   }
@@ -176,7 +179,15 @@ export async function authRoutes(app, { db, config, sendMail }) {
           );
         throw error;
       }
-      const devLink = await accountLink(user, "verify");
+      const verificationUrl = await createAccountLink(user, "verify");
+      let deliveryFailed = false;
+      try {
+        await sendMail(user.email, "verify", verificationUrl);
+      } catch {
+        // Account creation has already succeeded. Keep the customer signed in
+        // so they can resend verification when delivery is available again.
+        deliveryFailed = true;
+      }
       return {
         ...(await db.transaction(async (tx) => {
           const current = (
@@ -188,10 +199,12 @@ export async function authRoutes(app, { db, config, sendMail }) {
             fail(401, "Please sign in again to continue.");
           return session(reply, current, tx);
         })),
-        message: config.devMail
-          ? "Local preview: use the verification link below."
-          : "Check your email to verify your account.",
-        devLink,
+        message: deliveryFailed
+          ? "Account created, but we could not send your verification email. Open Account to resend it."
+          : config.devMail
+            ? "Local preview: use the verification link below."
+            : "Check your email to verify your account.",
+        devLink: config.devMail ? verificationUrl : undefined,
       };
     },
   );
@@ -341,12 +354,17 @@ export async function authRoutes(app, { db, config, sendMail }) {
       const { name } = z
         .object({ name: z.string().trim().min(1).max(80) })
         .parse(request.body);
-      await db.query("UPDATE users SET name=$1 WHERE id=$2", [
-        name,
-        request.user.id,
-      ]);
+      const updated = (
+        await db.query(
+          "UPDATE users SET name=$1 WHERE id=$2 RETURNING id,email,name,role,verified",
+          [name, request.user.id],
+        )
+      ).rows[0];
+      if (!updated) fail(401, "Please sign in again to continue.");
       return {
-        user: publicUser(publicMfaUser({ ...request.user, name }, config)),
+        user: publicUser(
+          publicMfaUser({ ...request.user, ...updated }, config),
+        ),
       };
     },
   );

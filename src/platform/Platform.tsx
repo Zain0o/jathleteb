@@ -43,7 +43,9 @@ const sampleUser: User = {
   verified: false,
 };
 export function Platform() {
-  const authRevision = useRef(0);
+  const authRevision = useRef(0),
+    workspaceRequest = useRef(0),
+    courseRequest = useRef(0);
   const dismissMessage = useCallback(() => setMessage(""), []);
   const [path, setPath] = useState(location.pathname.replace(/\/$/, "")),
     [query, setQuery] = useState(location.search),
@@ -177,31 +179,48 @@ export function Platform() {
       document.getElementById(location.hash.slice(1))?.scrollIntoView();
   }, [ready]);
   async function refresh() {
-    const revision = authRevision.current;
+    const revision = authRevision.current,
+      request = ++workspaceRequest.current;
     const catalogue = await api<{ courses: Course[] }>("/courses");
-    if (revision !== authRevision.current) return;
+    if (
+      revision !== authRevision.current ||
+      request !== workspaceRequest.current
+    )
+      return;
     setCourses(catalogue.courses);
     if (user) {
       const dashboard = await api<Data>("/dashboard");
-      if (revision === authRevision.current) setData(dashboard);
+      if (
+        revision === authRevision.current &&
+        request === workspaceRequest.current
+      )
+        setData(dashboard);
     }
   }
   useEffect(() => {
     if (!ready) return;
     if (demo || needsCoachSecurity) return;
+    // Initial loads and post-save refreshes share an order, so a slower initial
+    // response cannot replace the newer snapshot containing the saved record.
+    const revision = authRevision.current,
+      request = ++workspaceRequest.current;
     let cancelled = false;
+    const current = () =>
+      !cancelled &&
+      revision === authRevision.current &&
+      request === workspaceRequest.current;
     void api<{ courses: Course[] }>("/courses")
       .then((c) => {
-        if (!cancelled) setCourses(c.courses);
+        if (current()) setCourses(c.courses);
       })
       .catch(() => {});
     if (user)
       void api<Data>("/dashboard")
         .then((d) => {
-          if (!cancelled) setData(d);
+          if (current()) setData(d);
         })
         .catch((e) => {
-          if (!cancelled) setError(e.message);
+          if (current()) setError(e.message);
         });
     return () => {
       cancelled = true;
@@ -209,6 +228,7 @@ export function Platform() {
   }, [user, ready, demo, needsCoachSecurity]);
   const courseId = mode === "course" ? path.split("/").at(-1) : undefined;
   useEffect(() => {
+    courseRequest.current++;
     if (!courseId) {
       setCourseData(null);
       return;
@@ -304,6 +324,8 @@ export function Platform() {
     });
   }
   async function complete(lesson: Lesson, completed = !lesson.completed) {
+    const revision = authRevision.current,
+      request = courseRequest.current;
     return run(async () => {
       if (demo) {
         const updated = completed
@@ -328,20 +350,25 @@ export function Platform() {
           if (!(cause instanceof ApiError) || cause.status !== 412) throw cause;
           staleProgress = true;
         }
-        const updated = await api<{
-          course: Course;
-          lessons: Lesson[];
-          progressRevision: number;
-        }>(`/courses/${courseId}`);
-        setCourseData((current) =>
-          current &&
-          current.course.id === courseId &&
-          updated.progressRevision >= current.progressRevision
-            ? updated
-            : current,
-        );
+        if (revision !== authRevision.current) return;
+        if (request === courseRequest.current) {
+          const updated = await api<{
+            course: Course;
+            lessons: Lesson[];
+            progressRevision: number;
+          }>(`/courses/${courseId}`);
+          if (revision !== authRevision.current) return;
+          setCourseData((current) =>
+            request === courseRequest.current &&
+            current &&
+            current.course.id === courseId &&
+            updated.progressRevision >= current.progressRevision
+              ? updated
+              : current,
+          );
+        }
         await refresh();
-        if (staleProgress)
+        if (staleProgress && request === courseRequest.current)
           throw new Error(
             "Your progress was reset in another session. This programme has refreshed. You can start again when you’re ready.",
           );
@@ -349,7 +376,9 @@ export function Platform() {
     });
   }
   async function resetProgress(scope: "all" | "course") {
-    const resetCourse = scope === "course" ? courseId : undefined;
+    const resetCourse = scope === "course" ? courseId : undefined,
+      revision = authRevision.current,
+      request = courseRequest.current;
     const saved = await run(
       async () => {
         if (demo) {
@@ -375,14 +404,20 @@ export function Platform() {
             confirm: true,
             ...(resetCourse ? { courseId: resetCourse } : {}),
           });
-          if (courseId) {
+          if (revision !== authRevision.current) return;
+          if (courseId && request === courseRequest.current) {
             const updated = await api<{
               course: Course;
               lessons: Lesson[];
               progressRevision: number;
             }>(`/courses/${courseId}`);
+            if (revision !== authRevision.current) return;
             setCourseData((current) =>
-              current?.course.id === courseId ? updated : current,
+              request === courseRequest.current &&
+              current?.course.id === courseId &&
+              updated.progressRevision >= current.progressRevision
+                ? updated
+                : current,
             );
           }
           await refresh();
