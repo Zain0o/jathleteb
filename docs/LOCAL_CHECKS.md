@@ -40,6 +40,8 @@ The browser regression covers late anonymous-session responses, profile saves co
 
 Unchanged work can use Dagger's local cache. The wrapper regenerates an ignored audit nonce on every invocation so registry advisories are refreshed even when the lockfile is unchanged. Always use the wrapper rather than raw `dagger check` for release verification. The app source is explicitly allowlisted; secrets, local account data, dependencies, deployment metadata and the accumulated archive are excluded. Tests create disposable sample data inside their container.
 
+Run `npm run test:sweep-ui` against the same local frontend for coach-editor request ordering, attachment preservation, lesson positions, dashboard refresh ordering, weekly workout counts and repeat-workout drafts. It uses intercepted fixtures in Chrome and WebKit with the same browser policy and origin restrictions as `test:session-ui`; it creates no real accounts, payments or uploads.
+
 ## Commit, push and verify
 
 Work on a task branch and run local checks before committing. Push and open a PR against the appropriate base (`feature-course-branch` for the current platform work), then:

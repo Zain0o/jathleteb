@@ -99,9 +99,31 @@ export function Workouts({
   onDelete: (id: string) => void;
   busy: boolean;
 }) {
+  const formRef = useRef<HTMLFormElement>(null);
   const [exercises, setExercises] = useState<Exercise[]>([
     { name: "", sets: 3, reps: 8 },
   ]);
+  const repeatWorkout = (workout: Workout) => {
+    const form = formRef.current;
+    if (!form) return;
+    for (const [name, value] of Object.entries({
+      title: workout.title,
+      day: today(),
+      notes: workout.notes,
+    })) {
+      const input = form.elements.namedItem(name);
+      if (
+        input instanceof HTMLInputElement ||
+        input instanceof HTMLTextAreaElement
+      )
+        input.value = value;
+    }
+    setExercises(workout.exercises.map((exercise) => ({ ...exercise })));
+    form.scrollIntoView({ block: "start" });
+    (form.elements.namedItem("title") as HTMLInputElement)?.focus({
+      preventScroll: true,
+    });
+  };
   return (
     <>
       <div className="academy-heading">
@@ -112,6 +134,7 @@ export function Workouts({
       </div>
       <div className="academy-two-columns">
         <form
+          ref={formRef}
           className="academy-form"
           onSubmit={async (e) => {
             e.preventDefault();
@@ -235,11 +258,23 @@ export function Workouts({
         </form>
         <section className="academy-history">
           <h2>YOUR SESSIONS</h2>
+          {workouts.length === 200 && (
+            <p className="academy-help">Showing your latest 200 workouts.</p>
+          )}
           {workouts.length ? (
             workouts.map((w) => (
               <article key={w.id}>
                 <div className="academy-row">
                   <h3>{w.title}</h3>
+                  <button
+                    type="button"
+                    className="academy-quiet"
+                    disabled={busy}
+                    aria-label={`Repeat ${w.title}`}
+                    onClick={() => repeatWorkout(w)}
+                  >
+                    Repeat workout
+                  </button>
                   <DeleteButton
                     label={w.title}
                     busy={busy}
@@ -299,7 +334,7 @@ export function Progress({
       <div className="progress-summary">
         <div>
           <strong>{workouts.length}</strong>
-          <span>workouts recorded</span>
+          <span>workouts in recent history</span>
         </div>
         <div>
           <strong>
@@ -309,7 +344,7 @@ export function Progress({
         </div>
         <div>
           <strong>{skills.length}</strong>
-          <span>skill records</span>
+          <span>skill records in recent history</span>
         </div>
       </div>
       <div className="academy-two-columns">
@@ -375,6 +410,12 @@ export function Progress({
         </form>
         <section className="academy-history">
           <h2>YOUR SKILL HISTORY</h2>
+          {skills.length === 200 && (
+            <p className="academy-help">
+              Showing your latest 200 skill records. Comparisons cover the
+              records shown.
+            </p>
+          )}
           {trends.length ? (
             trends.map(({ key, records, latest, first, best }) => (
               <article key={key}>
@@ -390,7 +431,7 @@ export function Progress({
                 {records.length > 1 && (
                   <dl className="skill-trend">
                     <div>
-                      <dt>Personal best</dt>
+                      <dt>Best in these records</dt>
                       <dd>
                         {amount.format(best)} {latest.unit}
                       </dd>

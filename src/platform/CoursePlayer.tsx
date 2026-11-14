@@ -134,8 +134,8 @@ export function CoursePlayer({
               />
             ) : (
               <div>
-                <h2>Your lesson video will appear here</h2>
-                <p>Sample curriculum — no video uploaded yet.</p>
+                <h2>Follow your lesson notes</h2>
+                <p>This lesson has no video. Read the notes below to begin.</p>
               </div>
             )}
           </div>

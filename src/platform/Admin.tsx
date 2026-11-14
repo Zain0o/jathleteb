@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import type { Checkin, Course, Lesson, Order } from "./types";
 import { displayDate } from "./types";
@@ -41,10 +41,24 @@ export function Admin() {
   const [editing, setEditing] = useState<Course | null>(null),
     [creating, setCreating] = useState(false),
     [lessons, setLessons] = useState<Lesson[]>([]),
+    [lessonsLoading, setLessonsLoading] = useState(false),
+    [lessonsError, setLessonsError] = useState(""),
     [editingLesson, setEditingLesson] = useState<Lesson | null>(null);
+  const courseRequest = useRef(0);
+  const positions = new Set(lessons.map((lesson) => lesson.position));
+  const afterLastPosition = Math.max(-1, ...positions) + 1;
+  const nextLessonPosition =
+    afterLastPosition <= 1000
+      ? afterLastPosition
+      : Array.from({ length: 1001 }, (_, position) => position).find(
+          (position) => !positions.has(position),
+        );
   const load = async () => setData(await api<AdminData>("/admin"));
   useEffect(() => {
     void load().catch((e) => setError(e.message));
+    return () => {
+      courseRequest.current += 1;
+    };
   }, []);
   async function run(fn: () => Promise<void>) {
     setBusy(true);
@@ -61,15 +75,21 @@ export function Admin() {
     }
   }
   async function editCourse(course: Course) {
+    const request = ++courseRequest.current;
     setEditing(course);
     setCreating(false);
     setEditingLesson(null);
+    setLessons([]);
+    setLessonsError("");
+    setLessonsLoading(true);
     try {
-      setLessons(
-        (await api<{ lessons: Lesson[] }>(`/courses/${course.id}`)).lessons,
-      );
+      const result = await api<{ lessons: Lesson[] }>(`/courses/${course.id}`);
+      if (request === courseRequest.current) setLessons(result.lessons);
     } catch (e) {
-      setError((e as Error).message);
+      if (request === courseRequest.current)
+        setLessonsError((e as Error).message);
+    } finally {
+      if (request === courseRequest.current) setLessonsLoading(false);
     }
   }
   return (
@@ -85,7 +105,12 @@ export function Admin() {
         aria-label="Coach studio sections"
       >
         {["Courses", "Students", "Check-ins", "Purchases", "Media"].map((t) => (
-          <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t}>
+          <button
+            key={t}
+            disabled={busy}
+            onClick={() => setTab(t)}
+            aria-pressed={tab === t}
+          >
             {t}
           </button>
         ))}
@@ -110,10 +135,15 @@ export function Admin() {
                 <h2>YOUR PROGRAMMES</h2>
                 <button
                   className="academy-button"
+                  disabled={busy}
                   onClick={() => {
+                    courseRequest.current += 1;
                     setEditing(null);
                     setCreating(true);
                     setEditingLesson(null);
+                    setLessons([]);
+                    setLessonsLoading(false);
+                    setLessonsError("");
                   }}
                 >
                   + New programme
@@ -121,7 +151,11 @@ export function Admin() {
               </div>
               <div className="admin-course-list">
                 {data.courses.map((c) => (
-                  <button key={c.id} onClick={() => void editCourse(c)}>
+                  <button
+                    key={c.id}
+                    disabled={busy}
+                    onClick={() => void editCourse(c)}
+                  >
                     <span>
                       <strong>{c.title}</strong>
                       <small>
@@ -255,12 +289,28 @@ export function Admin() {
                   </form>
                   <section>
                     <h2>LESSONS</h2>
-                    {editing ? (
+                    {editing && lessonsLoading ? (
+                      <p role="status">Loading lessons…</p>
+                    ) : editing && lessonsError ? (
+                      <>
+                        <p role="alert" className="academy-error">
+                          {lessonsError}
+                        </p>
+                        <button
+                          className="academy-secondary"
+                          disabled={busy}
+                          onClick={() => void editCourse(editing)}
+                        >
+                          Retry loading lessons
+                        </button>
+                      </>
+                    ) : editing ? (
                       <>
                         <div className="admin-course-list">
                           {lessons.map((l) => (
                             <button
                               key={l.id}
+                              disabled={busy}
                               onClick={() => setEditingLesson(l)}
                             >
                               <strong>
@@ -272,12 +322,14 @@ export function Admin() {
                         </div>
                         <button
                           className="academy-secondary"
+                          disabled={busy || nextLessonPosition === undefined}
                           onClick={() =>
+                            nextLessonPosition !== undefined &&
                             setEditingLesson({
                               id: "",
                               course_id: editing.id,
                               title: "",
-                              position: lessons.length,
+                              position: nextLessonPosition,
                               body: "",
                               video_id: null,
                               resource_id: null,
@@ -287,6 +339,9 @@ export function Admin() {
                         >
                           + Add lesson
                         </button>
+                        {nextLessonPosition === undefined && (
+                          <p>All 1,001 lesson positions are in use.</p>
+                        )}
                         {editingLesson && (
                           <form
                             className="academy-form"
@@ -351,6 +406,14 @@ export function Admin() {
                                 defaultValue={editingLesson.video_id ?? ""}
                               >
                                 <option value="">No video</option>
+                                {editingLesson.video_id &&
+                                  !data.media.some(
+                                    (m) => m.id === editingLesson.video_id,
+                                  ) && (
+                                    <option value={editingLesson.video_id}>
+                                      Current video (outside recent uploads)
+                                    </option>
+                                  )}
                                 {data.media
                                   .filter((m) => m.mime.startsWith("video/"))
                                   .map((m) => (
@@ -367,6 +430,14 @@ export function Admin() {
                                 defaultValue={editingLesson.resource_id ?? ""}
                               >
                                 <option value="">No PDF</option>
+                                {editingLesson.resource_id &&
+                                  !data.media.some(
+                                    (m) => m.id === editingLesson.resource_id,
+                                  ) && (
+                                    <option value={editingLesson.resource_id}>
+                                      Current PDF (outside recent uploads)
+                                    </option>
+                                  )}
                                 {data.media
                                   .filter((m) => m.mime === "application/pdf")
                                   .map((m) => (

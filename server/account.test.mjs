@@ -11,13 +11,16 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 const password = "A private deletion password!";
-async function fixture(t, { connected = true } = {}) {
+async function fixture(
+  t,
+  { connected = true, sendMail = async () => {}, devMail = true } = {},
+) {
   const db = await openTestDatabase();
   await seedCourses(db);
   const config = {
     origin: "http://127.0.0.1:5173",
     production: false,
-    devMail: true,
+    devMail,
     mediaDirectory: "/tmp/jathleteb-unused-media",
     stripeWebhookSecret: "whsec_account_fixture",
   };
@@ -59,7 +62,7 @@ async function fixture(t, { connected = true } = {}) {
     db,
     config,
     ...(connected ? { stripe } : {}),
-    sendMail: async () => {},
+    sendMail,
   });
   t.after(async () => {
     await app.close();
@@ -116,6 +119,107 @@ async function fixture(t, { connected = true } = {}) {
   };
 }
 const body = { password, confirmation: "DELETE" };
+
+test("registration keeps an unverified account signed in during a mail outage and verification can be retried", async (t) => {
+  let mailDown = true;
+  const delivered = [];
+  const f = await fixture(t, {
+    devMail: false,
+    sendMail: async (...mail) => {
+      if (mailDown) throw new Error("private mail-provider details");
+      delivered.push(mail);
+    },
+  });
+  const user = f.client();
+  const result = await user.request("/api/auth/register", "POST", {
+    email: "verification-outage@example.test",
+    name: "New customer",
+    password,
+  });
+  assert.equal(result.status, 200);
+  assert.equal(
+    result.data.message,
+    "Account created, but we could not send your verification email. Open Account to resend it.",
+  );
+  assert.ok(user.cookie);
+  assert.ok(user.csrf);
+  assert.equal(result.data.user.verified, false);
+  assert.equal(result.data.devLink, undefined);
+  assert.doesNotMatch(JSON.stringify(result.data), /private mail-provider/);
+  assert.equal((await user.request("/api/session")).data.user.id, user.id);
+  const purchase = await user.request("/api/checkout", "POST", {
+    courseId: "beginner",
+    consent: true,
+  });
+  assert.equal(purchase.status, 403);
+  assert.match(purchase.data.error, /Verify your email/);
+  assert.equal(delivered.length, 0);
+
+  mailDown = false;
+  const resent = await user.request("/api/auth/resend", "POST", {});
+  assert.equal(resent.status, 200);
+  assert.equal(delivered.length, 1);
+  assert.equal(delivered[0][0], "verification-outage@example.test");
+  assert.equal(delivered[0][1], "verify");
+  const token = new URL(delivered[0][2]).searchParams.get("token");
+  assert.equal(
+    (await user.request("/api/auth/verify", "POST", { token })).status,
+    200,
+  );
+  assert.equal((await user.request("/api/session")).data.user.verified, true);
+
+  const normal = await f.client().request("/api/auth/register", "POST", {
+    email: "verification-normal@example.test",
+    name: "Another customer",
+    password,
+  });
+  assert.equal(normal.status, 200);
+  assert.equal(normal.data.message, "Check your email to verify your account.");
+  assert.equal(normal.data.user.verified, false);
+  assert.equal(delivered.length, 2);
+});
+
+test("registration still fails when the verification token cannot be stored", async (t) => {
+  const f = await fixture(t);
+  const query = f.db.query;
+  f.db.query = (sql, args) => {
+    if (sql.startsWith("INSERT INTO account_tokens"))
+      throw new Error("private database failure");
+    return query(sql, args);
+  };
+  const result = await f.client().request("/api/auth/register", "POST", {
+    email: "token-storage-error@example.test",
+    name: "Token storage fixture",
+    password,
+  });
+  assert.equal(result.status, 500);
+  assert.equal(result.response.cookies.length, 0);
+  assert.doesNotMatch(JSON.stringify(result.data), /private database/);
+});
+
+test("profile saves cannot report success if the account was deleted after authentication", async (t) => {
+  const f = await fixture(t),
+    user = await f.register("profile-deleted@example.test");
+  const saved = await user.request("/api/profile", "PATCH", { name: "Saved" });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.data.user.name, "Saved");
+  const query = f.db.query;
+  let deleted = false;
+  f.db.query = async (sql, args) => {
+    if (sql.startsWith("UPDATE users SET name=") && !deleted) {
+      deleted = true;
+      await query("DELETE FROM users WHERE id=$1", [user.id]);
+    }
+    return query(sql, args);
+  };
+  const result = await user.request("/api/profile", "PATCH", {
+    name: "Cannot save",
+  });
+  assert.equal(deleted, true);
+  assert.equal(result.status, 401);
+  assert.equal(result.data.user, undefined);
+  assert.equal((await user.request("/api/session")).data.user, null);
+});
 
 test("password attempts are limited per account even when requests use different IPs", async (t) => {
   const f = await fixture(t),

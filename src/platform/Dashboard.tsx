@@ -1,6 +1,6 @@
 import { CourseCover } from "./CourseCover";
 import type { Dashboard as Data } from "./types";
-import { weekStart } from "./types";
+import { today, weekStart } from "./types";
 import { sampleLessons } from "./sample";
 import { onlineCoaching } from "../data";
 import { BookOpenIcon } from "@phosphor-icons/react/dist/csr/BookOpen";
@@ -15,8 +15,11 @@ export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
   const next = outline[nextIndex];
   const finished = outline.length > 0 && !next;
   // Workout days are YYYY-MM-DD strings, which sort chronologically.
-  const start = weekStart();
-  const count = data.workouts.filter((w) => w.day.slice(0, 10) >= start).length;
+  const start = weekStart(),
+    end = today();
+  const count = data.workouts.filter(
+    (w) => w.day >= start && w.day <= end,
+  ).length;
   return (
     <>
       <div className="academy-heading dashboard-heading">
