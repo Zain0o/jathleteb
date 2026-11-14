@@ -31,6 +31,10 @@ const authTitles: Record<string, string> = {
   reset: "Choose a new password",
   verify: "Verify your email",
 };
+// Matches the server's order: newest day first, then the most recently added
+// record, which the stable sort keeps ahead of earlier ones from that day.
+const newestFirst = <T extends { day: string }>(records: T[]) =>
+  [...records].sort((a, b) => b.day.localeCompare(a.day));
 const sampleUser: User = {
   id: "sample",
   name: "Alex",
@@ -605,10 +609,10 @@ export function Platform() {
               if (demo)
                 setDemoData((d) => ({
                   ...d,
-                  workouts: [
+                  workouts: newestFirst([
                     { ...(b as Workout), id: crypto.randomUUID() },
                     ...d.workouts,
-                  ],
+                  ]),
                 }));
               else {
                 await api("/workouts", "POST", b);
@@ -646,16 +650,29 @@ export function Platform() {
                 if (demo)
                   setDemoData((d) => ({
                     ...d,
-                    skills: [
+                    skills: newestFirst([
                       { ...(b as Skill), id: crypto.randomUUID() },
                       ...d.skills,
-                    ],
+                    ]),
                   }));
                 else {
                   await api("/skills", "POST", b);
                   await refresh();
                 }
               }, "Skill record saved.")
+            }
+            onDelete={(id) =>
+              void run(async () => {
+                if (demo)
+                  setDemoData((d) => ({
+                    ...d,
+                    skills: d.skills.filter((s) => s.id !== id),
+                  }));
+                else {
+                  await api(`/skills/${id}`, "DELETE");
+                  await refresh();
+                }
+              }, "Skill record deleted.")
             }
           />
           <ResetProgress all busy={busy} onReset={() => resetProgress("all")} />

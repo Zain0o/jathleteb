@@ -276,6 +276,38 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
         ).status,
         400,
       );
+      const skill = await alice.request("/api/skills", "POST", {
+        name: "Pull-ups",
+        value: 8,
+        unit: "reps",
+        day: "2026-10-29",
+      });
+      assert.equal(skill.status, 200);
+      // A later record from the same day is listed first, so it is the latest.
+      const later = await alice.request("/api/skills", "POST", {
+        name: "Pull-ups",
+        value: 10,
+        unit: "reps",
+        day: "2026-10-29",
+      });
+      assert.deepEqual(
+        (await alice.request("/api/dashboard")).data.skills.map((s) => s.id),
+        [later.data.id, skill.data.id],
+      );
+      await alice.request(`/api/skills/${later.data.id}`, "DELETE");
+      await bob.request(`/api/skills/${skill.data.id}`, "DELETE");
+      assert.equal(
+        (await alice.request("/api/dashboard")).data.skills.length,
+        1,
+      );
+      assert.equal(
+        (await alice.request(`/api/skills/${skill.data.id}`, "DELETE")).status,
+        200,
+      );
+      assert.equal(
+        (await alice.request("/api/dashboard")).data.skills.length,
+        0,
+      );
     },
   );
   await t.test(
