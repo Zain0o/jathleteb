@@ -1,8 +1,93 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import type { Checkin, Exercise, Skill, Workout } from "./types";
 import { today, displayDate, weekStart } from "./types";
 import { onlineCoaching } from "../data";
+/** Asks once more before a record is removed; Escape or Cancel keeps it. */
+function DeleteButton({
+  label,
+  busy,
+  onDelete,
+}: {
+  label: string;
+  busy: boolean;
+  onDelete: () => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null),
+    returnFocus = useRef(false);
+  useEffect(() => {
+    if (confirming || !returnFocus.current) return;
+    returnFocus.current = false;
+    trigger.current?.focus({ preventScroll: true });
+  }, [confirming]);
+  const cancel = () => {
+    returnFocus.current = true;
+    setConfirming(false);
+  };
+  if (!confirming)
+    return (
+      <button
+        ref={trigger}
+        type="button"
+        className="academy-quiet"
+        disabled={busy}
+        onClick={() => setConfirming(true)}
+        aria-label={`Delete ${label}`}
+      >
+        Delete
+      </button>
+    );
+  return (
+    <span
+      className="academy-confirm"
+      role="group"
+      aria-label={`Confirm deleting ${label}`}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") cancel();
+      }}
+    >
+      <button
+        type="button"
+        className="academy-quiet academy-danger"
+        disabled={busy}
+        autoFocus
+        onClick={() => {
+          setConfirming(false);
+          onDelete();
+        }}
+      >
+        Confirm delete
+      </button>
+      <button type="button" className="academy-quiet" onClick={cancel}>
+        Cancel
+      </button>
+    </span>
+  );
+}
+const amount = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }),
+  change = new Intl.NumberFormat("en-GB", {
+    maximumFractionDigits: 2,
+    signDisplay: "exceptZero",
+  });
+/**
+ * Groups records of the same skill and unit. Records arrive newest first, so
+ * the first entry is the latest result and the last is the earliest shown.
+ */
+function skillTrends(skills: Skill[]) {
+  const groups = new Map<string, Skill[]>();
+  for (const skill of skills) {
+    const key = `${skill.name.trim().toLowerCase()}\u0000${skill.unit}`;
+    groups.set(key, [...(groups.get(key) ?? []), skill]);
+  }
+  return [...groups].map(([key, records]) => ({
+    key,
+    records,
+    latest: records[0],
+    first: records[records.length - 1],
+    best: Math.max(...records.map((r) => r.value)),
+  }));
+}
 export function Workouts({
   workouts,
   onSave,
@@ -155,14 +240,11 @@ export function Workouts({
               <article key={w.id}>
                 <div className="academy-row">
                   <h3>{w.title}</h3>
-                  <button
-                    className="academy-quiet"
-                    disabled={busy}
-                    onClick={() => onDelete(w.id)}
-                    aria-label={`Delete ${w.title}`}
-                  >
-                    Delete
-                  </button>
+                  <DeleteButton
+                    label={w.title}
+                    busy={busy}
+                    onDelete={() => onDelete(w.id)}
+                  />
                 </div>
                 <time>{displayDate(w.day)}</time>
                 <ul>
@@ -175,7 +257,7 @@ export function Workouts({
                     </li>
                   ))}
                 </ul>
-                {w.notes && <p>{w.notes}</p>}
+                {w.notes && <p className="preserve-lines">{w.notes}</p>}
               </article>
             ))
           ) : (
@@ -194,6 +276,7 @@ export function Progress({
   completed,
   total,
   onSave,
+  onDelete,
   busy,
 }: {
   skills: Skill[];
@@ -201,8 +284,10 @@ export function Progress({
   completed: number;
   total: number;
   onSave: (b: unknown) => Promise<boolean>;
+  onDelete: (id: string) => void;
   busy: boolean;
 }) {
+  const trends = skillTrends(skills);
   return (
     <>
       <div className="academy-heading">
@@ -290,16 +375,55 @@ export function Progress({
         </form>
         <section className="academy-history">
           <h2>YOUR SKILL HISTORY</h2>
-          {skills.length ? (
-            skills.map((s) => (
-              <article key={s.id}>
+          {trends.length ? (
+            trends.map(({ key, records, latest, first, best }) => (
+              <article key={key}>
                 <div className="academy-row">
-                  <h3>{s.name}</h3>
+                  <h3>{latest.name}</h3>
                   <strong className="skill-value">
-                    {s.value} {s.unit}
+                    {amount.format(latest.value)} {latest.unit}
                   </strong>
                 </div>
-                <time>{displayDate(s.day)}</time>
+                <time>Latest: {displayDate(latest.day)}</time>
+                {records.length > 1 && (
+                  <dl className="skill-trend">
+                    <div>
+                      <dt>Personal best</dt>
+                      <dd>
+                        {amount.format(best)} {latest.unit}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Since {displayDate(first.day)}</dt>
+                      <dd>
+                        {change.format(latest.value - first.value)}{" "}
+                        {latest.unit}
+                      </dd>
+                    </div>
+                  </dl>
+                )}
+                <details className="skill-records">
+                  <summary>
+                    {records.length === 1
+                      ? "1 record"
+                      : `${records.length} records`}
+                  </summary>
+                  <ul>
+                    {records.map((r) => (
+                      <li key={r.id}>
+                        <time>{displayDate(r.day)}</time>
+                        <span>
+                          {amount.format(r.value)} {r.unit}
+                        </span>
+                        <DeleteButton
+                          label={`${r.name} record from ${displayDate(r.day)}`}
+                          busy={busy}
+                          onDelete={() => onDelete(r.id)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               </article>
             ))
           ) : (

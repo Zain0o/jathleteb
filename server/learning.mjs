@@ -269,6 +269,17 @@ export async function learningRoutes(app, { db }) {
     );
     return { id };
   });
+  app.delete(
+    "/api/skills/:id",
+    { preHandler: app.requireUser },
+    async (request) => {
+      await db.query("DELETE FROM skills WHERE id=$1 AND user_id=$2", [
+        request.params.id,
+        request.user.id,
+      ]);
+      return { ok: true };
+    },
+  );
   app.post(
     "/api/checkins",
     { preHandler: app.requireUser },

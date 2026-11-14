@@ -276,6 +276,26 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
         ).status,
         400,
       );
+      const skill = await alice.request("/api/skills", "POST", {
+        name: "Pull-ups",
+        value: 8,
+        unit: "reps",
+        day: "2026-10-29",
+      });
+      assert.equal(skill.status, 200);
+      await bob.request(`/api/skills/${skill.data.id}`, "DELETE");
+      assert.equal(
+        (await alice.request("/api/dashboard")).data.skills.length,
+        1,
+      );
+      assert.equal(
+        (await alice.request(`/api/skills/${skill.data.id}`, "DELETE")).status,
+        200,
+      );
+      assert.equal(
+        (await alice.request("/api/dashboard")).data.skills.length,
+        0,
+      );
     },
   );
   await t.test(
