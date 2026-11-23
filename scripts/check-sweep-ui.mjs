@@ -287,12 +287,28 @@ async function checkLearner(browser, label) {
     await page
       .getByRole("link", { name: "Log a workout", exact: true })
       .click();
-    await page
-      .getByRole("button", {
-        name: "Repeat Previous pull session",
-        exact: true,
-      })
-      .click();
+    const repeat = page.getByRole("button", {
+      name: "Repeat Previous pull session",
+      exact: true,
+    });
+    const addExercise = page.getByRole("button", { name: "+ Add exercise" });
+    await addExercise.click();
+    for (const replace of [false, true]) {
+      const [prompt] = await Promise.all([
+        page.waitForEvent("dialog", { timeout: 5000 }).then(async (dialog) => {
+          const message = dialog.message();
+          if (replace) await dialog.accept();
+          else await dialog.dismiss();
+          return message;
+        }),
+        repeat.click(),
+      ]);
+      assert.match(prompt, /replace your unsaved workout/i);
+      if (!replace)
+        await expect(
+          page.getByLabel("Exercise 2", { exact: true }),
+        ).toHaveValue("");
+    }
     await expect(page.getByLabel("Session name", { exact: true })).toHaveValue(
       previous.title,
     );
@@ -340,6 +356,11 @@ async function checkLearner(browser, label) {
     await expect(
       page.getByRole("heading", { name: future.title, exact: true }),
     ).toBeVisible();
+    // A completed save leaves a fresh form. Repeat should work immediately.
+    await repeat.first().click();
+    await expect(page.getByLabel("Session name", { exact: true })).toHaveValue(
+      previous.title,
+    );
     await page
       .getByRole("navigation", { name: "Learning navigation" })
       .getByRole("link", { name: "Dashboard", exact: true })
@@ -377,6 +398,8 @@ async function checkDashboardRace(browser, label) {
     started = deferred();
   let reads = 0,
     workout;
+  const saveStarted = deferred(),
+    saveGate = deferred();
   const { page, errors } = await fixturePage(
     browser,
     "student",
@@ -391,6 +414,8 @@ async function checkDashboardRace(browser, label) {
       }
       if (path === "/api/workouts" && request.method() === "POST") {
         workout = { ...request.postDataJSON(), id: "race-workout" };
+        saveStarted.resolve();
+        await saveGate.promise;
         return { id: workout.id };
       }
     },
@@ -405,9 +430,15 @@ async function checkDashboardRace(browser, label) {
     await page
       .getByRole("button", { name: "Save workout", exact: true })
       .click();
+    await saveStarted.promise;
+    await page.getByLabel("Session name", { exact: true }).fill("Next session");
+    saveGate.resolve();
     await expect(
       page.getByRole("heading", { name: "Newer saved session", exact: true }),
     ).toBeVisible();
+    await expect(page.getByLabel("Session name", { exact: true })).toHaveValue(
+      "Next session",
+    );
     await flushResponse(page, "/api/dashboard", gate.resolve);
     await expect(
       page.getByRole("heading", { name: "Newer saved session", exact: true }),
@@ -418,8 +449,56 @@ async function checkDashboardRace(browser, label) {
     );
   } finally {
     gate.resolve();
+    saveGate.resolve();
     await page.close();
   }
+}
+async function checkTrackingDrafts(browser, label) {
+  for (const skill of [true, false]) {
+    const path = skill ? "/api/skills" : "/api/checkins";
+    const gate = deferred();
+    const { page, errors } = await fixturePage(
+      browser,
+      "student",
+      async (url, request) => {
+        if (url === "/api/coaching") return { orders: [{ status: "paid" }] };
+        if (url === path && request.method() === "POST") {
+          await gate.promise;
+          return { id: "saved-record" };
+        }
+      },
+    );
+    try {
+      await page.goto(origin + (skill ? "/learn/progress" : "/learn/checkins"));
+      const field = page.getByLabel(skill ? "Skill" : "Your update", {
+        exact: true,
+      });
+      await field.fill("First training update");
+      if (skill) await page.getByLabel("Result", { exact: true }).fill("10");
+      const submitted = page.waitForRequest(
+        (r) => r.method() === "POST" && new URL(r.url()).pathname === path,
+      );
+      await page
+        .getByRole("button", {
+          name: skill ? "Save skill record" : "Send check-in",
+        })
+        .click();
+      await submitted;
+      await field.fill("Next training update");
+      gate.resolve();
+      await expect(page.getByRole("status")).toContainText(
+        skill ? "Skill record saved." : "Check-in sent.",
+      );
+      await expect(field).toHaveValue("Next training update");
+      assert.deepEqual(errors, []);
+    } finally {
+      gate.resolve();
+      await page.close();
+    }
+  }
+  console.log(
+    `PASS ${label}: pending skill and check-in saves preserve newer drafts`,
+  );
 }
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch({
@@ -451,6 +530,7 @@ for (const engine of [chromium, webkit]) {
     await checkStudio(browser, label);
     await checkLearner(browser, label);
     await checkDashboardRace(browser, label);
+    await checkTrackingDrafts(browser, label);
   } finally {
     await browser.close();
   }

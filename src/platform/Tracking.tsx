@@ -88,6 +88,15 @@ function skillTrends(skills: Skill[]) {
     best: Math.max(...records.map((r) => r.value)),
   }));
 }
+// Edits after submission belong to the next draft, even if the save is still pending.
+function useDraftRevision() {
+  const draftRevision = useRef(0);
+  const markEdited = () => {
+    draftRevision.current += 1;
+  };
+  return { draftRevision, markEdited };
+}
+
 export function Workouts({
   workouts,
   onSave,
@@ -100,12 +109,19 @@ export function Workouts({
   busy: boolean;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
+  const { draftRevision, markEdited } = useDraftRevision();
   const [exercises, setExercises] = useState<Exercise[]>([
     { name: "", sets: 3, reps: 8 },
   ]);
   const repeatWorkout = (workout: Workout) => {
     const form = formRef.current;
     if (!form) return;
+    if (
+      draftRevision.current > 0 &&
+      !window.confirm("Replace your unsaved workout with this session?")
+    )
+      return;
+    markEdited();
     for (const [name, value] of Object.entries({
       title: workout.title,
       day: today(),
@@ -135,19 +151,23 @@ export function Workouts({
       <div className="academy-two-columns">
         <form
           ref={formRef}
+          onChange={markEdited}
           className="academy-form"
           onSubmit={async (e) => {
             e.preventDefault();
             const form = e.currentTarget;
             const f = new FormData(form);
+            const submittedRevision = draftRevision.current;
             if (
-              await onSave({
+              (await onSave({
                 title: f.get("title"),
                 day: f.get("day"),
                 notes: f.get("notes"),
                 exercises,
-              })
+              })) &&
+              draftRevision.current === submittedRevision
             ) {
+              draftRevision.current = 0;
               form.reset();
               setExercises([{ name: "", sets: 3, reps: 8 }]);
             }
@@ -224,9 +244,10 @@ export function Workouts({
                   <button
                     type="button"
                     aria-label={`Remove exercise ${i + 1}`}
-                    onClick={() =>
-                      setExercises(exercises.filter((_, j) => i !== j))
-                    }
+                    onClick={() => {
+                      markEdited();
+                      setExercises(exercises.filter((_, j) => i !== j));
+                    }}
                   >
                     ×
                   </button>
@@ -238,9 +259,10 @@ export function Workouts({
             type="button"
             className="academy-quiet"
             disabled={exercises.length >= 30}
-            onClick={() =>
-              setExercises([...exercises, { name: "", sets: 3, reps: 8 }])
-            }
+            onClick={() => {
+              markEdited();
+              setExercises([...exercises, { name: "", sets: 3, reps: 8 }]);
+            }}
           >
             + Add exercise
           </button>
@@ -322,6 +344,7 @@ export function Progress({
   onDelete: (id: string) => void;
   busy: boolean;
 }) {
+  const { draftRevision, markEdited } = useDraftRevision();
   const trends = skillTrends(skills);
   return (
     <>
@@ -349,18 +372,21 @@ export function Progress({
       </div>
       <div className="academy-two-columns">
         <form
+          onChange={markEdited}
           className="academy-form"
           onSubmit={async (e) => {
             e.preventDefault();
             const form = e.currentTarget,
               f = new FormData(form);
+            const submittedRevision = draftRevision.current;
             if (
-              await onSave({
+              (await onSave({
                 name: f.get("name"),
                 value: Number(f.get("value")),
                 unit: f.get("unit"),
                 day: f.get("day"),
-              })
+              })) &&
+              draftRevision.current === submittedRevision
             )
               form.reset();
           }}
@@ -490,6 +516,7 @@ export function Checkins({
   busy: boolean;
   demo: boolean;
 }) {
+  const { draftRevision, markEdited } = useDraftRevision();
   // A display hint only: the server rechecks the coaching payment on every
   // submission. An unavailable status check leaves the form usable.
   const [access, setAccess] = useState<"checking" | "open" | "locked">(
@@ -556,13 +583,19 @@ export function Checkins({
           </section>
         ) : (
           <form
+            onChange={markEdited}
             className="academy-form"
             onSubmit={async (e) => {
               e.preventDefault();
               const form = e.currentTarget,
                 f = new FormData(form);
+              const submittedRevision = draftRevision.current;
               if (
-                await onSend({ week: f.get("week"), message: f.get("message") })
+                (await onSend({
+                  week: f.get("week"),
+                  message: f.get("message"),
+                })) &&
+                draftRevision.current === submittedRevision
               )
                 form.reset();
             }}
