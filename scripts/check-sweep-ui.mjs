@@ -500,6 +500,51 @@ async function checkTrackingDrafts(browser, label) {
     `PASS ${label}: pending skill and check-in saves preserve newer drafts`,
   );
 }
+async function checkWorkoutSaveFailure(browser, label) {
+  let acceptWrite = false;
+  let saves = 0;
+  const { page, errors } = await fixturePage(
+    browser,
+    "student",
+    async () => undefined,
+  );
+  try {
+    await page.goto(origin + "/learn/workouts");
+    const name = page.getByLabel("Session name", { exact: true });
+    await name.fill("Evening session");
+    await page.getByLabel("Exercise 1", { exact: true }).fill("Rows");
+    const reply = (route, status, data) =>
+      route.fulfill({
+        status,
+        contentType: "application/json",
+        body: JSON.stringify(data),
+      });
+    await page.route(origin + "/api/workouts", (route) => {
+      if (!acceptWrite)
+        return reply(route, 400, { error: "Workout rejected." });
+      saves++;
+      return reply(route, 200, { id: "evening-session" });
+    });
+    await page.getByRole("button", { name: "Save workout" }).click();
+    await expect(page.getByRole("alert")).toContainText("Workout rejected.");
+    await expect(name).toHaveValue("Evening session");
+    acceptWrite = true;
+    await page.route(origin + "/api/dashboard", (route) =>
+      reply(route, 503, { error: "Dashboard unavailable." }),
+    );
+    await page.getByRole("button", { name: "Save workout" }).click();
+    await expect(page.getByRole("status")).toContainText("Workout saved.");
+    await expect(page.getByRole("alert")).toContainText("Reload");
+    await expect(name).toHaveValue("");
+    assert.equal(saves, 1);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+  console.log(
+    `PASS ${label}: a rejected workout keeps the draft and a confirmed save survives a dashboard outage`,
+  );
+}
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch({
     ...(engine === chromium
@@ -527,6 +572,7 @@ for (const engine of [chromium, webkit]) {
     }
     const label = `${engine === chromium ? "installed Chrome" : "WebKit"} ${browser.version()}`;
     console.log(`Browser QA: ${label}`);
+    await checkWorkoutSaveFailure(browser, label);
     await checkStudio(browser, label);
     await checkLearner(browser, label);
     await checkDashboardRace(browser, label);
