@@ -178,9 +178,8 @@ export function Platform() {
     if (ready && location.hash)
       document.getElementById(location.hash.slice(1))?.scrollIntoView();
   }, [ready]);
-  async function refresh() {
-    const revision = authRevision.current,
-      request = ++workspaceRequest.current;
+  async function refresh(request = ++workspaceRequest.current) {
+    const revision = authRevision.current;
     const catalogue = await api<{ courses: Course[] }>("/courses");
     if (
       revision !== authRevision.current ||
@@ -195,6 +194,28 @@ export function Platform() {
         request === workspaceRequest.current
       )
         setData(dashboard);
+    }
+  }
+  async function updateTracking(
+    path: string,
+    method: "POST" | "DELETE",
+    body?: unknown,
+  ) {
+    const revision = authRevision.current;
+    await api(path, method, body);
+    if (revision !== authRevision.current) return;
+    // The write is confirmed. A failed read must not invite a duplicate submission.
+    const request = ++workspaceRequest.current;
+    try {
+      await refresh(request);
+    } catch {
+      if (
+        revision === authRevision.current &&
+        request === workspaceRequest.current
+      )
+        setError(
+          "Your change was saved. Reload the page to see your latest history.",
+        );
     }
   }
   useEffect(() => {
@@ -649,10 +670,7 @@ export function Platform() {
                     ...d.workouts,
                   ]),
                 }));
-              else {
-                await api("/workouts", "POST", b);
-                await refresh();
-              }
+              else await updateTracking("/workouts", "POST", b);
             }, "Workout saved.")
           }
           onDelete={(id) =>
@@ -662,10 +680,7 @@ export function Platform() {
                   ...d,
                   workouts: d.workouts.filter((w) => w.id !== id),
                 }));
-              else {
-                await api(`/workouts/${id}`, "DELETE");
-                await refresh();
-              }
+              else await updateTracking(`/workouts/${id}`, "DELETE");
             }, "Workout deleted.")
           }
         />
@@ -690,10 +705,7 @@ export function Platform() {
                       ...d.skills,
                     ]),
                   }));
-                else {
-                  await api("/skills", "POST", b);
-                  await refresh();
-                }
+                else await updateTracking("/skills", "POST", b);
               }, "Skill record saved.")
             }
             onDelete={(id) =>
@@ -703,10 +715,7 @@ export function Platform() {
                     ...d,
                     skills: d.skills.filter((s) => s.id !== id),
                   }));
-                else {
-                  await api(`/skills/${id}`, "DELETE");
-                  await refresh();
-                }
+                else await updateTracking(`/skills/${id}`, "DELETE");
               }, "Skill record deleted.")
             }
           />
@@ -733,10 +742,7 @@ export function Platform() {
                       ...d.checkins,
                     ],
                   }));
-                else {
-                  await api("/checkins", "POST", b);
-                  await refresh();
-                }
+                else await updateTracking("/checkins", "POST", b);
               },
               demo
                 ? "Sample check-in saved. It was not sent to Josh."
