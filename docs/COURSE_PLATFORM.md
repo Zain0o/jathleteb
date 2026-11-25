@@ -31,7 +31,7 @@ Production coach sessions now require authenticator-app MFA or a one-use backup 
 
 ## Test payments
 
-No Stripe account/key has been connected and no actual Stripe Checkout payment has been performed. Automated tests use a local Checkout adapter and Stripe's real signature verification helper. They prove the application's access/webhook rules, not a live provider connection.
+The hosted Render services (sandbox and live-checkout) are configured with Stripe; Checkout session creation and signed expiry webhooks were exercised there without taking a real card payment (see [production operations](PRODUCTION_OPERATIONS.md)). Paid fulfilment, renewal, refund and dispute handling have not been verified on a deployed origin, and public sales are not launched. Local development and Vercel previews have no Stripe connection. Automated tests use a local Checkout adapter and Stripe's real signature verification helper. They prove the application's access/webhook rules, not a live provider connection.
 
 To connect a Stripe sandbox, set server-only `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`; create a test Price in Stripe, add its ID to a non-sample programme in the coach studio, and forward Stripe test events to `/api/stripe/webhook`. Subscribe to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded` and `charge.dispute.created`. Test purchase, delayed payment, retries, expiry, full refund, dispute, and the exact deployed HTTPS return URLs before enabling sales. Hosted Checkout returns customers to JATHLETEB; there is no Thinkific/Sellfy fulfilment dependency in the new app.
 

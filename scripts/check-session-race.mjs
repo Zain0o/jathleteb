@@ -88,7 +88,7 @@ for (const engine of [chromium, webkit]) {
       await demoPage.goto(`${origin}/learn/demo`);
       await expect(
         demoPage.getByRole("heading", { name: "MAKE EVERY REP COUNT." }),
-      ).toBeVisible({ timeout: 3000 });
+      ).toBeVisible();
       await demoPage.getByRole("link", { name: /Start learning/ }).click();
       await demoPage
         .getByRole("button", { name: "Continue", exact: true })

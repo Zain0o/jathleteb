@@ -174,8 +174,10 @@ export function Platform() {
     else window.scrollTo(0, 0);
   }, [path]);
   // On a cold load the hash target only renders once the session resolves.
+  // The sample workspace renders immediately, so its hash target already
+  // scrolled on mount; a late session must not jump the page back.
   useEffect(() => {
-    if (ready && location.hash)
+    if (ready && !demo && location.hash)
       document.getElementById(location.hash.slice(1))?.scrollIntoView();
   }, [ready]);
   async function refresh(request = ++workspaceRequest.current) {
