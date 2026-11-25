@@ -14,10 +14,17 @@ async function restrictFixture(page) {
   await page.context().route("**/*", async (route) => {
     if (new URL(route.request().url()).origin !== origin)
       return route.abort("blockedbyclient");
-    const response = await route.fetch({ maxRedirects: 0 });
-    if (response.status() >= 300 && response.status() < 400)
-      return route.abort("blockedbyclient");
-    return route.fulfill({ response });
+    try {
+      const response = await route.fetch({ maxRedirects: 0 });
+      if (response.status() >= 300 && response.status() < 400)
+        return route.abort("blockedbyclient");
+      return await route.fulfill({ response });
+    } catch (error) {
+      // Reloading or closing a page cancels its in-flight requests and
+      // disposes their fetched responses. Nothing is waiting for those, and a
+      // request the app does need still fails the assertions that follow.
+      if (!page.isClosed() && !/disposed/i.test(error.message)) throw error;
+    }
   });
   await page.context().routeWebSocket(/.*/, (route) => route.close());
 }
@@ -53,6 +60,86 @@ for (const engine of [chromium, webkit]) {
     console.log(
       `Browser QA: ${engine === chromium ? "installed Chrome" : "WebKit"} ${browser.version()}`,
     );
+    const demoPage = await browser.newPage({
+      viewport: { width: 393, height: 852 },
+      serviceWorkers: "block",
+    });
+    await restrictFixture(demoPage);
+    let releaseDemoSession;
+    const demoSession = new Promise((resolve) => {
+      releaseDemoSession = resolve;
+    });
+    const demoErrors = [];
+    const demoWrites = [];
+    demoPage.on("pageerror", (error) => demoErrors.push(error.message));
+    await demoPage.route("**/api/**", async (route) => {
+      const request = route.request();
+      if (request.method() !== "GET") demoWrites.push(request.url());
+      if (new URL(request.url()).pathname === "/api/session") {
+        await demoSession;
+        return route.fulfill({
+          contentType: "application/json",
+          body: JSON.stringify({ user: null, csrf: null }),
+        });
+      }
+      return route.abort("failed");
+    });
+    try {
+      await demoPage.goto(`${origin}/learn/demo`);
+      await expect(
+        demoPage.getByRole("heading", { name: "MAKE EVERY REP COUNT." }),
+      ).toBeVisible({ timeout: 3000 });
+      await demoPage.getByRole("link", { name: /Start learning/ }).click();
+      await demoPage
+        .getByRole("button", { name: "Continue", exact: true })
+        .click();
+      await expect(
+        demoPage.getByRole("heading", { name: "The push-up." }),
+      ).toBeVisible();
+      // Use normal in-app navigation so the temporary sample state survives.
+      await demoPage
+        .getByRole("link", { name: "Workout log", exact: true })
+        .click();
+      await demoPage
+        .getByLabel("Session name", { exact: true })
+        .fill("Showcase session");
+      await demoPage.getByLabel("Exercise 1", { exact: true }).fill("Rows");
+      await demoPage
+        .getByRole("button", { name: "Save workout", exact: true })
+        .click();
+      await expect(
+        demoPage.getByRole("heading", { name: "Showcase session" }),
+      ).toBeVisible();
+      releaseDemoSession();
+      await demoPage.waitForLoadState("networkidle");
+      await expect(
+        demoPage.getByRole("heading", { name: "Showcase session" }),
+      ).toBeVisible();
+      assert.deepEqual(
+        demoWrites,
+        [],
+        "Sample interactions must not write to the API",
+      );
+      assert.deepEqual(demoErrors, []);
+      await demoPage.reload();
+      await expect(
+        demoPage.getByText(
+          "No sessions yet. Your first workout is the starting point.",
+        ),
+      ).toBeVisible();
+      await demoPage
+        .getByRole("link", { name: "Create an account", exact: true })
+        .click();
+      await expect(
+        demoPage.getByRole("heading", { name: "YOUR NEXT REP STARTS HERE." }),
+      ).toBeVisible();
+      console.log(
+        `PASS ${engine.name()} sample: usable with a pending session; local changes survive its reply and reset on reload`,
+      );
+    } finally {
+      releaseDemoSession();
+      await demoPage.close();
+    }
     for (const action of ["login", "register"]) {
       const page = await browser.newPage({
         viewport: { width: 393, height: 852 },

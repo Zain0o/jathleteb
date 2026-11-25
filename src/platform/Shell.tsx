@@ -104,8 +104,8 @@ export function Shell({
         <main id="academy-main" className="academy-main" tabIndex={-1}>
           {demo && (
             <p className="academy-notice">
-              Sample workspace · no real purchases · changes last until you
-              leave this preview.
+              Sample workspace · no real purchases · changes reset when you
+              reload or leave this preview.
             </p>
           )}
           {children}

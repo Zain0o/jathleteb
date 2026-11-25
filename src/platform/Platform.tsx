@@ -584,7 +584,9 @@ export function Platform() {
   return (
     <Shell path={path} user={user} demo={demo} onExit={() => void run(signOut)}>
       {feedback}
-      {!ready ? (
+      {/* Sample data is local: a slow session lookup must not block the demo.
+          Keep the lookup running so leaving the demo still restores sign-in. */}
+      {!ready && !demo ? (
         <WorkspaceSkeleton />
       ) : !logged ? (
         <>
