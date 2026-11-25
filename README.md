@@ -2,7 +2,7 @@
 
 A calisthenics website and original course-platform preview for Josh, built with React, TypeScript, Vite and Motion. Original photos and published programme context come from [Josh's Linktree](https://linktr.ee/jathleteb).
 
-**`feature-course-branch`:** see [Course platform setup and boundaries](docs/COURSE_PLATFORM.md). `/learn/demo` is an interactive sample workspace; `/learn` uses the persistent local API. Production still runs the separate `main` release. No real Stripe account or final teaching content has been connected.
+**`feature-course-branch`:** see [Course platform setup and boundaries](docs/COURSE_PLATFORM.md). `/learn/demo` is an interactive sample workspace that opens even when the account service is slow or unavailable; its changes reset on reload, its lessons have no video/PDF content and its check-ins never reach Josh. `/learn` uses the persistent local API. Production still runs the separate `main` release. Stripe is configured on the hosted Render services (sandbox and live-checkout, see [production operations](docs/PRODUCTION_OPERATIONS.md)), but no real card payment has been taken and public sales are not launched. Final teaching content has not been connected.
 
 Live website: https://jathleteb-site.vercel.app/  
 Private repository: https://github.com/Zain0o/jathleteb  
