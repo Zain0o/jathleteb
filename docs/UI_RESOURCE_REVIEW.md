@@ -82,3 +82,21 @@ Reviewed against the same Emil Kowalski skill set as listed on [skills.sh](https
 | Social icons pressed to `scale(0.94)` over 180 ms                                                             | `scale(0.97)` over 160 ms, matching buttons and menu controls                                              | One consistent press response across the site.                                                                                                       |
 
 Reduced-motion visitors still receive no entrance animation.
+
+## Animation opportunity sweep (29 November)
+
+A pass using Emil Kowalski's [find animation opportunities](https://aiforui.dev/skills/find-animation-opportunities) skill, [pinned revision](https://github.com/emilkowalski/skills/blob/64eb3deb9a5fbfa041faf783e0bc3fd635872e9c/skills/find-animation-opportunities/SKILL.md). Each candidate had to pass frequency, purpose, speed and function. Everything uses the existing `--ease` token and stays off under reduced motion, matching the site's global reduced-motion rule.
+
+| Location                                      | Before                                                              | Purpose                     | Frequency  | Now                                                                                                                                                         |
+| --------------------------------------------- | ------------------------------------------------------------------- | --------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FAQ answers (`src/App.tsx`, `src/styles.css`) | Opened and closed in one frame                                      | State indication            | Occasional | Height eases over 260 ms where the browser supports size interpolation, and the answer fades in over 240 ms. Other browsers keep the instant height change. |
+| Level finder and training photo dialogs       | Appeared in one frame, while the programme preview already faded in | Preventing a jarring change | Occasional | 200 ms fade from `scale(0.97)` with a backdrop fade. They stay centred, and closing remains immediate.                                                      |
+| Level finder result                           | Appeared in one frame after submitting                              | State indication            | Rare       | 240 ms fade and 8 px rise                                                                                                                                   |
+
+Rejected candidates:
+
+- Mobile menu and workspace search opened from the keyboard: **keyboard-initiated and repeated navigation**, so they stay immediate. The level finder and photo dialogs keep their short entrance even when opened with Enter or Space, because each opens occasionally, from a single trigger, and is not a shortcut.
+- Programme level tabs: **frequent selection**. The pointer marker already exists, and keyboard changes stay instant.
+- Programme prices and catalogue counts: **information people read**, so no count-up or redraw.
+- Workspace navigation and progress data: **high frequency and functional data**.
+- Further section entrances: the homepage already has a hero entrance and section reveals, so adding more would hold content back.
