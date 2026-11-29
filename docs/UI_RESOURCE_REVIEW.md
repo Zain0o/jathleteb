@@ -70,7 +70,7 @@ The later Stageshow illustration has its own pinned MIT kit and provenance under
 
 The programme selector pairs each level with its existing court artwork and places the level finder beside the choice. Accepting a recommendation focuses the corresponding tab. [Keyboard conventions for tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/)
 
-The mobile menu opens immediately when activated by keyboard, and Escape returns focus directly to the opener. Pointer activation keeps the existing slide and stagger when motion is enabled. On a slow homepage load, the original brand mark appears inside the pending portrait after 250 ms. The headline, programme link and navigation are available throughout. [Emil Kowalski’s animation review guidance, pinned to the reviewed revision](https://github.com/emilkowalski/skills/blob/64eb3deb9a5fbfa041faf783e0bc3fd635872e9c/skills/review-animations/SKILL.md)
+The mobile menu opens immediately when activated by keyboard, and Escape returns focus directly to the opener. Pointer activation keeps the existing slide and stagger when motion is enabled. On a slow homepage load, a compact loading indicator appears inside the pending portrait after 250 ms. The headline, programme link and navigation are available throughout. [Emil Kowalski’s animation review guidance, pinned to the reviewed revision](https://github.com/emilkowalski/skills/blob/64eb3deb9a5fbfa041faf783e0bc3fd635872e9c/skills/review-animations/SKILL.md)
 
 ## Motion timing pass (29 November)
 

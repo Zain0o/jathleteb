@@ -36,7 +36,7 @@ export function Auth({
   return (
     <div className="academy-auth">
       <a href="/" className="academy-brand" aria-label="Jathleteb home">
-        <BrandMark symbol={false} />
+        <BrandMark />
       </a>
       <h1>
         {register

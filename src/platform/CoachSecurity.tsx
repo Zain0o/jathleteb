@@ -290,7 +290,7 @@ export function CoachSecurity({
     <main className="academy auth-page">
       <section className="academy-auth coach-security">
         <a href="/" className="academy-brand" aria-label="Jathleteb home">
-          <BrandMark symbol={false} />
+          <BrandMark />
         </a>
         {user.verified &&
           (!enabled || (enrolling && recoveryCodes.length > 0)) && (

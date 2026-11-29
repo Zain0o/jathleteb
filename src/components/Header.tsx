@@ -95,7 +95,7 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
           href={notFound ? "/" : "#top"}
           aria-label="Jathleteb home"
         >
-          <BrandMark symbol={false} />
+          <BrandMark />
         </a>
         <nav className="desktop-nav" aria-label="Main navigation">
           {nav.map((n, index) => (
@@ -177,7 +177,7 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
       >
         <div className="menu-top">
           <span className="wordmark" role="img" aria-label="Jathleteb">
-            <BrandMark symbol={false} />
+            <BrandMark />
           </span>
           <button
             className="menu-control menu-dismiss"
