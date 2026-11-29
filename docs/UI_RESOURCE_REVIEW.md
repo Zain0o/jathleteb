@@ -95,7 +95,7 @@ A pass using Emil Kowalski's [find animation opportunities](https://aiforui.dev/
 
 Rejected candidates:
 
-- Mobile menu and workspace search opened from the keyboard: **keyboard-initiated**, so they stay immediate.
+- Mobile menu and workspace search opened from the keyboard: **keyboard-initiated and repeated navigation**, so they stay immediate. The level finder and photo dialogs keep their short entrance even when opened with Enter or Space, because each opens rarely, from a single trigger, and is not a shortcut.
 - Programme level tabs: **frequent selection**. The pointer marker already exists, and keyboard changes stay instant.
 - Programme prices and catalogue counts: **information people read**, so no count-up or redraw.
 - Workspace navigation and progress data: **high frequency and functional data**.

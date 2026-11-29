@@ -944,7 +944,7 @@ html:has(dialog[open]) {
   font-size: 11px;
 }
 /* Occasional dialogs and the finder result fade in rather than appearing in a
-   single frame, matching the programme preview. Closing stays immediate. */
+   single frame, like the programme preview. Closing stays immediate. */
 @media (prefers-reduced-motion: no-preference) {
   .finder-dialog[open],
   .photo-dialog[open] {
