@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { BrandLoader } from "./BrandLoader";
 import { m, useReducedMotion, useScroll, useTransform } from "motion/react";
 
 export function Reveal({
@@ -51,6 +52,14 @@ export function Reveal({
 }
 
 export function HeroImage() {
+  const portrait = useRef<HTMLImageElement>(null);
+  const [showLoader, setShowLoader] = useState(false);
+  useEffect(() => {
+    const image = portrait.current;
+    if (!image || image.complete) return;
+    const timer = window.setTimeout(() => setShowLoader(!image.complete), 250);
+    return () => window.clearTimeout(timer);
+  }, []);
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({
@@ -61,6 +70,9 @@ export function HeroImage() {
   return (
     <div ref={ref} className="hero-visual">
       <m.img
+        ref={portrait}
+        onLoad={() => setShowLoader(false)}
+        onError={() => setShowLoader(false)}
         style={{ y: reduce ? 0 : y }}
         src="/images/hero.avif"
         srcSet="/images/hero-small.avif 640w, /images/hero-medium.avif 800w, /images/hero.avif 1200w"
@@ -71,6 +83,11 @@ export function HeroImage() {
         fetchPriority="high"
       />
       <div className="hero-fade" />
+      {showLoader && (
+        <div className="hero-loading">
+          <BrandLoader label="Loading portrait…" />
+        </div>
+      )}
     </div>
   );
 }

@@ -116,8 +116,11 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
             aria-label="Open navigation menu"
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
-            onClick={() => {
-              dialog.current?.showModal();
+            onClick={(event) => {
+              if (!dialog.current) return;
+              dialog.current.dataset.input =
+                event.detail === 0 ? "keyboard" : "pointer";
+              dialog.current.showModal();
               dialog.current
                 ?.querySelector<HTMLButtonElement>(".menu-dismiss")
                 ?.focus({ preventScroll: true });
@@ -161,7 +164,7 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
         }}
         onCancel={(e) => {
           e.preventDefault();
-          dismiss();
+          close();
         }}
       >
         <div className="menu-top">
@@ -170,7 +173,7 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
           </span>
           <button
             className="menu-control menu-dismiss"
-            onClick={dismiss}
+            onClick={(event) => (event.detail === 0 ? close() : dismiss())}
             aria-label="Close navigation"
           >
             <span>Close</span>

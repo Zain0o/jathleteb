@@ -245,14 +245,14 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .menu-dialog[open] {
+  .menu-dialog[open][data-input="pointer"] {
     animation: menu-panel-in 260ms var(--ease) both;
   }
-  .menu-dialog[open] .menu-item-label {
+  .menu-dialog[open][data-input="pointer"] .menu-item-label {
     animation: menu-label-in 240ms var(--ease) both;
     animation-delay: calc(var(--item) * 30ms);
   }
-  .menu-dialog[open] .menu-item-number {
+  .menu-dialog[open][data-input="pointer"] .menu-item-number {
     animation: menu-number-in 220ms var(--ease) both;
     animation-delay: calc(var(--item) * 30ms);
   }

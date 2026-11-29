@@ -22,15 +22,20 @@
   letter-spacing: 0.04em;
   color: var(--muted);
 }
-.page-loading-mark {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: grid;
-  place-items: center;
+.hero-loading {
+  position: absolute;
+  top: 20px;
+  right: var(--frame-right);
+  pointer-events: none;
+}
+.hero-loading .brand-loader {
+  flex-direction: row;
+  gap: 8px;
+  padding: 8px 12px;
   background: var(--bg);
-  padding: max(24px, var(--safe-top)) max(24px, var(--safe-right))
-    max(24px, var(--safe-bottom)) max(24px, var(--safe-left));
+}
+.hero-loading .brand-symbol {
+  width: 24px;
 }
 .academy-footer-brand {
   display: inline-flex;
