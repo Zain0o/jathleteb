@@ -76,7 +76,7 @@ export function HeroImage() {
         style={{ y: reduce ? 0 : y }}
         src="/images/hero.avif"
         srcSet="/images/hero-small.avif 640w, /images/hero-medium.avif 800w, /images/hero.avif 1200w"
-        sizes="(max-width: 767px) 100vw, 65vw"
+        sizes="(max-width: 767px) 100vw, (max-width: 1100px) 62vw, (min-width: 1720px) 930px, 58vw"
         alt="Josh at the outdoor calisthenics bars"
         width="1200"
         height="1800"

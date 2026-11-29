@@ -36,7 +36,8 @@ try {
         /<title>[\s\S]*?<\/title>/,
         `<title>${titles[policy]} | JATHLETEB</title>`,
       )
-      .replace(/<link\b[^>]*rel="canonical"[^>]*>/g, "");
+      .replace(/<link\b[^>]*rel="canonical"[^>]*>/g, "")
+      .replace(/<link\b[^>]*rel="preload"[^>]*as="image"[^>]*>/g, "");
     await fs.mkdir(`dist/${policy}`, { recursive: true });
     await fs.writeFile(`dist/${policy}/index.html`, policyHtml);
   }

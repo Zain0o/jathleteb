@@ -45,6 +45,12 @@ export function TrainingCarousel() {
   );
   const [active, setActive] = useState(0);
   const [viewed, setViewed] = useState(0);
+  // The closed lightbox renders no <img>, so its photo is only fetched once
+  // someone opens it instead of competing with the hero on first load.
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  // Set when the static track holds focus as the enhanced carousel takes
+  // over; the track then becomes inert and focus must move with it.
+  const moveFocus = useRef(false);
   const onError = useCallback(() => {
     api.current = null;
     setPhase("static");
@@ -52,7 +58,12 @@ export function TrainingCarousel() {
   const onReady = useCallback((handle: CarouselApi) => {
     api.current = handle;
   }, []);
-  const onReveal = useCallback(() => setPhase("enhanced"), []);
+  const onReveal = useCallback(() => {
+    moveFocus.current = Boolean(
+      track.current?.contains(document.activeElement),
+    );
+    setPhase("enhanced");
+  }, []);
 
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)");
@@ -87,6 +98,13 @@ export function TrainingCarousel() {
   }, []);
 
   const enhanced = !reduce && phase === "enhanced";
+  useEffect(() => {
+    if (!enhanced || !moveFocus.current) return;
+    moveFocus.current = false;
+    shell.current
+      ?.querySelector<HTMLElement>(".flex-carousel")
+      ?.focus({ preventScroll: true });
+  }, [enhanced]);
   function goTo(index: number) {
     const next = (index + trainingPhotos.length) % trainingPhotos.length;
     if (enhanced && api.current) {
@@ -155,6 +173,7 @@ export function TrainingCarousel() {
               onClick={(e) => {
                 e.preventDefault();
                 setViewed(index);
+                setLightboxOpen(true);
                 lightbox.current?.showModal();
               }}
             >
@@ -236,6 +255,7 @@ export function TrainingCarousel() {
         ref={lightbox}
         className="photo-dialog"
         aria-label={trainingPhotos[viewed].title}
+        onClose={() => setLightboxOpen(false)}
         onClick={(e) => {
           if (e.target === lightbox.current) lightbox.current?.close();
         }}
@@ -247,10 +267,13 @@ export function TrainingCarousel() {
         >
           <XIcon size={27} />
         </button>
-        <img
-          src={trainingPhotos[viewed].src}
-          alt={trainingPhotos[viewed].alt}
-        />
+        {lightboxOpen && (
+          <img
+            src={trainingPhotos[viewed].src}
+            alt={trainingPhotos[viewed].alt}
+            decoding="async"
+          />
+        )}
         <p>{trainingPhotos[viewed].title}</p>
       </dialog>
     </div>
