@@ -10,7 +10,6 @@ import { SocialLinks } from "./components/SocialLinks";
 import { TrainingCarousel } from "./components/TrainingCarousel";
 import { NotFound } from "./components/NotFound";
 import { SiteFooter } from "./components/SiteFooter";
-import { PageLoader } from "./components/PageLoader";
 import { PolicyPage } from "./legal/PolicyPage";
 import type { PolicyKey } from "./legal/content";
 
@@ -183,7 +182,6 @@ export function App({
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
-        <PageLoader />
         <a className="skip-link" href="#main">
           Skip to content
         </a>

@@ -16,10 +16,10 @@
   transition:
     color 180ms ease,
     border-color 180ms ease,
-    transform 180ms var(--ease);
+    transform 160ms var(--ease);
 }
 .social-logos a:active {
-  transform: scale(0.94);
+  transform: scale(0.97);
 }
 .social-rail .social-logos {
   margin-left: auto;
@@ -288,23 +288,23 @@
     height: 1px;
     background: var(--accent);
     transform-origin: left;
-    animation: campaign-trace 1050ms var(--ease) both;
+    animation: campaign-trace 800ms var(--ease) both;
     pointer-events: none;
   }
   .hero-line-mask .hero-line {
-    animation: campaign-type 950ms 100ms var(--ease) both;
+    animation: campaign-type 720ms 60ms var(--ease) both;
   }
   .hero-line-mask:nth-child(2) .hero-line {
-    animation-delay: 190ms;
+    animation-delay: 150ms;
   }
   .hero-content > p {
-    animation-delay: 340ms;
+    animation-delay: 240ms;
   }
   .hero-actions {
-    animation-delay: 420ms;
+    animation-delay: 320ms;
   }
   .hero-visual {
-    animation: campaign-portrait 1050ms var(--ease) both;
+    animation: campaign-portrait 800ms var(--ease) both;
   }
   .not-found-code span {
     animation: campaign-404 1000ms var(--ease) both;
