@@ -190,7 +190,9 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  min-height: calc(100svh - 210px);
+  /* One screen with the shared header and footer (196px tall with policy
+     links; 328px once it wraps on phones). */
+  min-height: calc(100svh - var(--header-height) - 196px);
   display: flex;
   align-items: center;
   padding: 100px var(--gutter) 120px;
@@ -390,7 +392,7 @@
     margin-top: 8px;
   }
   .carousel-hint {
-    font-size: 11px;
+    font-size: 12px;
     max-width: 160px;
     line-height: 1.7;
   }
@@ -420,7 +422,7 @@
   }
   .not-found {
     padding-block: 65px 90px;
-    min-height: calc(100svh - 180px);
+    min-height: calc(100svh - var(--header-height) - 328px);
   }
   .not-found h1 {
     font-size: clamp(65px, 17vw, 110px);

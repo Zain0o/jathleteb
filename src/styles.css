@@ -15,6 +15,7 @@
   --accent: #c2ed60;
   --accent-text: #121412;
   --display: "Barlow Condensed", Impact, sans-serif;
+  --body: "Manrope", sans-serif;
   --gutter: clamp(22px, 4.2vw, 72px);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
@@ -42,6 +43,9 @@ body {
 button,
 a,
 input,
+select,
+textarea,
+label,
 summary {
   -webkit-tap-highlight-color: transparent;
 }
@@ -94,6 +98,7 @@ h2 span,
 }
 p {
   line-height: 1.8;
+  text-wrap: pretty;
 }
 svg {
   flex-shrink: 0;
@@ -104,7 +109,10 @@ button {
 button,
 a,
 summary,
-input {
+input,
+select,
+textarea,
+label {
   touch-action: manipulation;
 }
 button:focus-visible,
@@ -336,7 +344,7 @@ input:focus-visible,
   padding-bottom: 0.07em;
 }
 .hero-content > p {
-  font-size: clamp(14px, 1.2vw, 19px);
+  font-size: clamp(15px, 1.2vw, 19px);
   line-height: 1.7;
   max-width: 520px;
   margin-top: 24px;
@@ -439,6 +447,7 @@ input:focus-visible,
   text-transform: uppercase;
   font-weight: 700;
   letter-spacing: 0.02em;
+  text-wrap: balance;
 }
 .programme-section {
   border-top: 1px solid var(--line);
@@ -479,6 +488,7 @@ input:focus-visible,
   padding: 14px 0 20px;
   color: var(--muted);
   letter-spacing: 0.02em;
+  transition: color 160ms ease;
 }
 .level-tabs button::after {
   content: "";
@@ -500,6 +510,15 @@ input:focus-visible,
 }
 .level-tabs[data-input="keyboard"] button::after {
   transition: none;
+}
+@media (forced-colors: active) {
+  .level-tabs button[aria-selected="true"]::after {
+    background: SelectedItem;
+    forced-color-adjust: none;
+  }
+  .level-tabs button[aria-selected="true"] {
+    text-decoration: underline 3px;
+  }
 }
 .offer-grid {
   display: grid;
@@ -533,7 +552,7 @@ input:focus-visible,
   font-weight: 700;
 }
 .offer-title > span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .price {
@@ -573,11 +592,12 @@ input:focus-visible,
   grid-template-columns: 1fr 1fr;
 }
 .offer-features li {
-  font-size: 12px;
+  font-size: 13px;
   display: flex;
   gap: 9px;
   align-items: center;
   line-height: 1.5;
+  text-wrap: pretty;
 }
 .offer-features svg {
   color: var(--accent);
@@ -592,7 +612,7 @@ input:focus-visible,
   border-top: 1px solid var(--line);
 }
 .entry > span {
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -716,6 +736,8 @@ input:focus-visible,
   justify-content: space-between;
   gap: 30px;
   padding: 24px 0;
+  text-wrap: balance;
+  transition: color 160ms ease;
 }
 .faq-list summary::-webkit-details-marker {
   display: none;
@@ -723,7 +745,9 @@ input:focus-visible,
 .faq-list summary svg {
   flex: none;
   color: var(--muted);
-  transition: transform 180ms var(--ease);
+  transition:
+    transform 180ms var(--ease),
+    color 160ms ease;
 }
 .faq-list details[open] summary {
   color: var(--accent);
@@ -810,7 +834,7 @@ input:focus-visible,
   margin-left: auto;
 }
 .site-footer p {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 dialog {
@@ -1002,6 +1026,13 @@ html:has(dialog[open]) {
   .footer-socials a:hover {
     color: var(--accent);
   }
+  .faq-list summary:hover,
+  .faq-list summary:hover svg {
+    color: var(--accent);
+  }
+  .level-tabs button:not([aria-selected="true"]):hover {
+    color: var(--text);
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .hero-line {
@@ -1166,8 +1197,8 @@ html:has(dialog[open]) {
       linear-gradient(90deg, var(--bg) 0%, transparent 55%);
   }
   .hero-content > p {
-    font-size: 13px;
-    line-height: 1.8;
+    font-size: 15px;
+    line-height: 1.7;
     margin-top: 20px;
   }
   .hero-actions {
@@ -1248,9 +1279,6 @@ html:has(dialog[open]) {
     flex-direction: row;
     align-items: center;
   }
-  .offer-title > span {
-    font-size: 10px;
-  }
   .offer h3 {
     font-size: 24px;
   }
@@ -1259,7 +1287,6 @@ html:has(dialog[open]) {
     margin-top: 15px;
   }
   .offer-description {
-    font-size: 13px;
     min-height: 0;
   }
   .offer-features {
@@ -1268,14 +1295,13 @@ html:has(dialog[open]) {
     margin-block: 24px;
   }
   .offer-features li {
-    font-size: 11px;
     gap: 7px;
   }
   .offer > .button {
     font-size: 18px;
   }
   .price-note {
-    font-size: 10px;
+    font-size: 12px;
   }
   .training-grid {
     grid-template-columns: 1.2fr 0.8fr;
@@ -1372,7 +1398,6 @@ html:has(dialog[open]) {
   }
   .site-footer p {
     width: 100%;
-    font-size: 10px;
   }
   .finder-dialog {
     padding: 30px 22px;
@@ -1426,9 +1451,6 @@ html:has(dialog[open]) {
   }
   .offer {
     padding: 22px;
-  }
-  .offer-title > span {
-    font-size: 9px;
   }
   .offer-features {
     grid-template-columns: 1fr;

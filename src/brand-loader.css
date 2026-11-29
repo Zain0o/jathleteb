@@ -8,7 +8,7 @@
 }
 .brand-loader .brand-loader-symbol {
   display: block;
-  color: var(--lime);
+  color: var(--lime, var(--accent));
   animation: brand-loading-pulse 1.5s ease-in-out infinite alternate;
 }
 .brand-loader .brand-symbol {
