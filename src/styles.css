@@ -449,16 +449,28 @@ input:focus-visible,
 .programme-section h2 {
   font-size: clamp(55px, 8vw, 126px);
 }
+.programme-intro {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 16px;
+}
+.programme-intro p {
+  color: var(--muted);
+  font-size: clamp(15px, 1.3vw, 18px);
+}
 .level-tabs {
   display: flex;
-  gap: 38px;
-  margin: 42px 0 32px;
+  gap: clamp(18px, 3vw, 42px);
+  margin: 24px 0 24px;
   border-bottom: 1px solid var(--line);
 }
 .level-tabs button {
+  min-height: 48px;
   position: relative;
   display: flex;
-  gap: 20px;
   align-items: center;
   font-family: var(--display);
   font-size: 25px;
@@ -488,13 +500,6 @@ input:focus-visible,
 }
 .level-tabs[data-input="keyboard"] button::after {
   transition: none;
-}
-.level-number {
-  font-family: "Manrope", sans-serif;
-  font-size: 10px;
-  font-weight: 400;
-  align-self: start;
-  margin-top: 5px;
 }
 .offer-grid {
   display: grid;
@@ -546,6 +551,10 @@ input:focus-visible,
   letter-spacing: 0;
   font-weight: 400;
   margin-left: 8px;
+}
+.price > .price-from {
+  margin: 0 0.4em 0 0;
+  font-size: 14px;
 }
 .offer-description {
   font-size: 14px;
@@ -599,17 +608,6 @@ input:focus-visible,
   width: 100%;
   padding-inline: 20px;
   white-space: normal;
-}
-.programme-bottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 28px;
-  gap: 24px;
-}
-.programme-bottom > p {
-  font-size: 14px;
-  color: var(--muted);
 }
 .small-print {
   font-size: 11px;
@@ -723,18 +721,35 @@ input:focus-visible,
   display: none;
 }
 .faq-list summary svg {
+  flex: none;
   color: var(--muted);
   transition: transform 180ms var(--ease);
+}
+.faq-list details[open] summary {
+  color: var(--accent);
 }
 .faq-list details[open] summary svg {
   transform: rotate(45deg);
   color: var(--accent);
 }
 .faq-list details > p {
-  max-width: 800px;
-  font-size: 14px;
+  max-width: 65ch;
+  font-size: 16px;
+  line-height: 1.7;
   color: var(--muted);
   padding: 0 50px 25px 0;
+}
+@media (min-width: 1000px) {
+  .faq-section {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr);
+    align-items: start;
+    gap: clamp(48px, 6vw, 96px);
+    border-top: 1px solid var(--line);
+  }
+  .faq-list {
+    margin-top: 0;
+  }
 }
 .contact-section {
   text-align: center;
@@ -1162,10 +1177,6 @@ html:has(dialog[open]) {
     gap: 6px;
     padding-bottom: 15px;
   }
-  .level-number {
-    font-size: 8px;
-    margin-top: 4px;
-  }
   .offer-grid {
     grid-template-columns: 1fr;
     gap: 18px;
@@ -1202,17 +1213,6 @@ html:has(dialog[open]) {
   }
   .offer > .button {
     font-size: 18px;
-  }
-  .programme-bottom {
-    margin-top: 20px;
-    gap: 15px;
-  }
-  .programme-bottom > p {
-    font-size: 12px;
-  }
-  .programme-bottom .text-link {
-    font-size: 17px;
-    gap: 12px;
   }
   .price-note {
     font-size: 10px;
@@ -1273,7 +1273,7 @@ html:has(dialog[open]) {
     gap: 18px;
   }
   .faq-list details > p {
-    font-size: 13px;
+    font-size: 15px;
     padding-right: 15px;
   }
   .contact-section {
@@ -1373,11 +1373,6 @@ html:has(dialog[open]) {
   .offer-features {
     grid-template-columns: 1fr;
   }
-  .programme-bottom {
-    align-items: start;
-    flex-direction: column;
-    gap: 4px;
-  }
   .training-frame {
     height: 260px;
   }
@@ -1473,9 +1468,6 @@ html:has(dialog[open]) {
   }
 }
 @media (max-width: 359px) {
-  .level-number {
-    display: none;
-  }
   .level-tabs button {
     font-size: 17px;
   }

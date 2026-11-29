@@ -5,6 +5,7 @@ import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { SquaresFourIcon } from "@phosphor-icons/react/dist/csr/SquaresFour";
 import { EnvelopeSimpleIcon } from "@phosphor-icons/react/dist/csr/EnvelopeSimple";
 import { ActionLabel } from "./ActionLabel";
+import { CourseCover } from "../platform/CourseCover";
 import { levels, programmes, coursePrice } from "../data";
 import type { Level } from "../data";
 import { Reveal } from "./Motion";
@@ -22,6 +23,7 @@ function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
     <>
       <button
         className="text-link"
+        aria-haspopup="dialog"
         onClick={() => {
           setResult(null);
           dialog.current?.showModal();
@@ -100,8 +102,8 @@ function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
             <button
               className="text-link"
               onClick={() => {
-                onChoose(result);
                 dialog.current?.close();
+                onChoose(result);
               }}
             >
               See {result} programmes
@@ -170,7 +172,15 @@ export function Programmes() {
         <h2 id="programme-heading">
           PUT IN THE <span>WORK.</span>
         </h2>
-        <p className="section-intro">Your starting point. Your next level.</p>
+        <div className="programme-intro">
+          <p>Choose your level to compare the course and PDF plan.</p>
+          <LevelFinder
+            onChoose={(next) => {
+              setLevel(next);
+              refs.current[levels.indexOf(next)]?.focus();
+            }}
+          />
+        </div>
       </Reveal>
       <div className="offers-layout">
         <div
@@ -197,9 +207,6 @@ export function Programmes() {
               onKeyDown={(e) => handleKey(e, i)}
             >
               {programmes[l].name}
-              <span className="level-number" aria-hidden="true">
-                {String(i + 1).padStart(2, "0")}
-              </span>
             </button>
           ))}
         </div>
@@ -212,9 +219,18 @@ export function Programmes() {
         >
           <div className="offer-grid">
             <article className="offer offer-course">
-              <div className="offer-title">
-                <h3>{p.name} course</h3>
-                <span>{p.lessons} video lessons</span>
+              <div className="course-banner">
+                <CourseCover
+                  course={{
+                    title: p.name,
+                    image: `/images/course-${level}-court-1280.webp`,
+                  }}
+                  sizes="(min-width: 1000px) 33vw, (min-width: 768px) 50vw, 100vw"
+                />
+                <div className="offer-title">
+                  <h3>{p.name} course</h3>
+                  <span>{p.lessons} video lessons</span>
+                </div>
               </div>
               <div className="price">
                 £{coursePrice}
@@ -256,7 +272,7 @@ export function Programmes() {
                 <span>Train at your own pace</span>
               </div>
               <div className="price">
-                £25<span> / from</span>
+                <span className="price-from">From </span>£25
               </div>
               <p className="offer-description">{p.pdfCopy}</p>
               <ul className="offer-features">
@@ -287,10 +303,6 @@ export function Programmes() {
           </div>
         </div>
         <OnlineCoaching />
-      </div>
-      <div className="programme-bottom">
-        <p>Not sure where to start?</p>
-        <LevelFinder onChoose={setLevel} />
       </div>
       <p className="small-print price-note">
         Courses are £{coursePrice} each. The learning platform currently uses
