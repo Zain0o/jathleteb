@@ -3,9 +3,14 @@ import React from "react";
 import { renderToString } from "react-dom/server";
 import { createServer } from "vite";
 
+// Server rendering needs no browser dependency pre-bundling. A separate cache
+// and no discovery stop a build from replacing the optimized dependencies of a
+// dev server running from the same checkout ("504 Outdated Optimize Dep").
 const server = await createServer({
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, hmr: false },
   appType: "custom",
+  cacheDir: "node_modules/.vite-prerender",
+  optimizeDeps: { noDiscovery: true, include: [] },
 });
 try {
   const { App } = await server.ssrLoadModule("/src/App.tsx");
