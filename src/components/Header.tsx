@@ -25,19 +25,27 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
         header.current?.offsetHeight ?? 90,
         innerHeight * 0.4,
       );
+      // Track every section inside the band, including leaving ones, so an
+      // instant jump never leaves a stale highlight. The hero, FAQ and contact
+      // sections resolve to no highlight. querySelectorAll keeps document order.
+      const sections = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          "#top, #athlete, #programmes, #training, .faq-section, .contact-section",
+        ),
+      );
+      const inBand = new Set<Element>();
       observer = new IntersectionObserver(
         (entries) => {
           for (const entry of entries)
-            if (entry.isIntersecting)
-              setActive(
-                entry.target.id === "top" ? null : `#${entry.target.id}`,
-              );
+            if (entry.isIntersecting) inBand.add(entry.target);
+            else inBand.delete(entry.target);
+          const current = sections.filter((el) => inBand.has(el)).at(-1);
+          const href = current?.id ? `#${current.id}` : null;
+          setActive(nav.some((n) => n.href === href) ? href : null);
         },
         { rootMargin: `-${inset}px 0px -35% 0px`, threshold: 0 },
       );
-      document
-        .querySelectorAll("#top, #athlete, #programmes, #training")
-        .forEach((el) => observer?.observe(el));
+      sections.forEach((el) => observer?.observe(el));
     };
     const resize = new ResizeObserver(observe);
     if (header.current) resize.observe(header.current);

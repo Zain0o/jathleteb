@@ -1,3 +1,4 @@
+import { ArrowLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowLeft";
 import { policies, policyVersion, type PolicyKey } from "./content";
 import { PolicyLinks } from "./PolicyLinks";
 import "./policies.css";
@@ -6,7 +7,8 @@ export function PolicyPage({ policy }: { policy: PolicyKey }) {
   return (
     <section className="policy-page section">
       <a className="text-link" href="/">
-        ← Back to JATHLETEB
+        <ArrowLeftIcon size={20} aria-hidden="true" />
+        Back to JATHLETEB
       </a>
       <p className="policy-kicker">JATHLETEB · UPDATED {policyVersion}</p>
       <h1>{page.title}</h1>
