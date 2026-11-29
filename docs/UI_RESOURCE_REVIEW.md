@@ -71,3 +71,14 @@ The later Stageshow illustration has its own pinned MIT kit and provenance under
 The programme selector pairs each level with its existing court artwork and places the level finder beside the choice. Accepting a recommendation focuses the corresponding tab. [Keyboard conventions for tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/)
 
 The mobile menu opens immediately when activated by keyboard, and Escape returns focus directly to the opener. Pointer activation keeps the existing slide and stagger when motion is enabled. On a slow homepage load, the original brand mark appears inside the pending portrait after 250 ms. The headline, programme link and navigation are available throughout. [Emil Kowalski’s animation review guidance, pinned to the reviewed revision](https://github.com/emilkowalski/skills/blob/64eb3deb9a5fbfa041faf783e0bc3fd635872e9c/skills/review-animations/SKILL.md)
+
+## Motion timing pass (29 November)
+
+Reviewed against the same Emil Kowalski skill set as listed on [skills.sh](https://www.skills.sh/emilkowalski/skills) and [AI for UI](https://aiforui.dev/skills), in particular the choreography and animation review guidance. No package, skill or upstream code was added.
+
+| Before                                                                                                        | After                                                                                                      | Why                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Hero headline, copy and actions finished entering after about 1.2 s; portrait and header trace ran for 1.05 s | Headline 720 ms, copy and actions start at 240/320 ms and finish by about 0.9 s; portrait and trace 800 ms | Marketing entrances should stay short with 100–150 ms steps, so the main action is usable sooner. The order and curve are unchanged. |
+| Social icons pressed to `scale(0.94)` over 180 ms                                                             | `scale(0.97)` over 160 ms, matching buttons and menu controls                                              | One consistent press response across the site.                                                                                       |
+
+Reduced-motion visitors still receive no entrance animation.

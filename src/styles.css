@@ -945,16 +945,16 @@ html:has(dialog[open]) {
 }
 @media (prefers-reduced-motion: no-preference) {
   .hero-line {
-    animation: hero-in 900ms var(--ease) both;
+    animation: hero-in 700ms var(--ease) both;
   }
   .hero-line:nth-child(2) {
-    animation-delay: 90ms;
+    animation-delay: 80ms;
   }
   .hero-content > p {
-    animation: hero-in 850ms 160ms var(--ease) both;
+    animation: hero-in 650ms 140ms var(--ease) both;
   }
   .hero-actions {
-    animation: hero-in 800ms 230ms var(--ease) both;
+    animation: hero-in 600ms 200ms var(--ease) both;
   }
   @keyframes hero-in {
     from {
