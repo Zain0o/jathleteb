@@ -1,5 +1,4 @@
-.wordmark:has(.brand-symbol),
-.academy-brand:has(.brand-symbol) {
+.site-footer > .wordmark {
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -7,35 +6,8 @@
   line-height: 1;
   flex-shrink: 0;
 }
-.brand-symbol {
-  display: block;
-  width: 62px;
-  height: auto;
-  aspect-ratio: 116/101;
-  object-fit: contain;
-  flex-shrink: 0;
-}
 .site-header > .wordmark {
   min-width: 152px;
-}
-.site-header .brand-symbol {
-  width: 46px;
-}
-.site-footer .brand-symbol {
-  width: 46px;
-}
-.menu-top .brand-symbol {
-  width: 42px;
-}
-.academy-rail .brand-symbol {
-  width: 34px;
-}
-.academy-auth .brand-symbol {
-  width: 48px;
-}
-.menu-stamp .brand-symbol {
-  width: 120px;
-  opacity: 0.18;
 }
 .brand-wordmark {
   font-family: var(--display);
@@ -56,9 +28,6 @@
 .academy-auth .academy-brand {
   gap: 12px;
   font-size: 38px;
-}
-.menu-stamp .brand-wordmark {
-  display: none;
 }
 .coaching-prices {
   display: grid;
@@ -160,41 +129,9 @@
     font-size: 11px;
   }
 }
-@media (max-width: 320px) {
-  .site-header > .wordmark:has(.brand-symbol),
-  .menu-top > .wordmark:has(.brand-symbol) {
-    font-size: 22px;
-    gap: 6px;
-  }
-  .site-header .brand-symbol,
-  .menu-top .brand-symbol {
-    width: 26px;
-  }
-}
 @media (max-width: 767px) {
   .site-header > .wordmark {
     min-width: 0;
-  }
-  .site-header .brand-symbol {
-    width: 36px;
-  }
-  .menu-top .brand-symbol {
-    width: 34px;
-  }
-  .site-footer .brand-symbol {
-    width: 38px;
-  }
-  .academy-rail .brand-symbol {
-    width: 34px;
-  }
-  .academy-auth .brand-symbol {
-    width: 40px;
-  }
-}
-@media (max-height: 600px) {
-  .site-header .brand-symbol,
-  .menu-top .brand-symbol {
-    width: 32px;
   }
 }
 @media (max-width: 350px) {
@@ -202,10 +139,6 @@
   .menu-top .wordmark {
     gap: 7px;
     font-size: 24px;
-  }
-  .site-header .brand-symbol,
-  .menu-top .brand-symbol {
-    width: 30px;
   }
   .academy-auth .academy-brand {
     font-size: 32px;

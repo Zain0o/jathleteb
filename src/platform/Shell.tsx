@@ -42,7 +42,7 @@ export function Shell({
       </a>
       <aside className="academy-rail" aria-label="Training navigation">
         <a className="academy-brand" href="/" aria-label="Jathleteb home">
-          <BrandMark symbol={false} />
+          <BrandMark />
         </a>
         <nav className="workspace-desktop-nav" aria-label="Learning navigation">
           {workspacePages.map((page) => {

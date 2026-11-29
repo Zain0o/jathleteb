@@ -4,16 +4,6 @@
     max(32px, var(--safe-bottom)) var(--page-left);
   background: var(--bg);
 }
-.learning-boot-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 32px;
-  min-height: 44px;
-}
-.learning-boot-brand .brand-symbol {
-  width: 40px;
-}
 .learning-boot-content {
   max-width: 1050px;
   margin: 76px auto 0;

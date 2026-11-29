@@ -166,12 +166,6 @@
   .menu-note b {
     color: var(--accent);
   }
-  .menu-stamp {
-    font-size: 140px;
-    line-height: 0.8;
-    color: transparent;
-    -webkit-text-stroke: 1px var(--line);
-  }
   .menu-note + .button {
     margin-top: 0;
   }

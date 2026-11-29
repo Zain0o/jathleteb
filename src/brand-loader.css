@@ -6,14 +6,13 @@
   gap: 18px;
   padding-block: 24px;
 }
-.brand-loader .brand-loader-symbol {
+/* A square in the wordmark's accent colour, echoing its period. */
+.brand-loader .brand-loader-mark {
   display: block;
-  color: var(--lime, var(--accent));
+  width: 14px;
+  height: 14px;
+  background: var(--lime, var(--accent));
   animation: brand-loading-pulse 1.5s ease-in-out infinite alternate;
-}
-.brand-loader .brand-symbol {
-  width: clamp(64px, 10vw, 108px);
-  height: auto;
 }
 .brand-loader .brand-loader-label {
   font-family: var(--body);
@@ -34,8 +33,9 @@
   padding: 8px 12px;
   background: var(--bg);
 }
-.hero-loading .brand-symbol {
-  width: 24px;
+.hero-loading .brand-loader-mark {
+  width: 10px;
+  height: 10px;
 }
 .academy-footer-brand {
   display: inline-flex;
@@ -44,9 +44,6 @@
   min-height: 44px;
   font-size: 25px;
   margin-bottom: 18px;
-}
-.academy-footer-brand .brand-symbol {
-  width: 38px;
 }
 .academy-footer > p {
   font-size: 11px;
@@ -71,7 +68,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .brand-loader .brand-loader-symbol {
+  .brand-loader .brand-loader-mark {
     animation: none;
   }
 }
