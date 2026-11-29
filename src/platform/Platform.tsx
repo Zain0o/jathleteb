@@ -109,6 +109,8 @@ export function Platform() {
   }, [pageTitle, demo]);
   const navigate = (url: string) => {
     history.pushState({}, "", url);
+    // Clear in the same render so a newly mounted form never shows a stale error.
+    setError("");
     setPath(location.pathname.replace(/\/$/, ""));
     setQuery(location.search);
   };
@@ -116,6 +118,7 @@ export function Platform() {
     let active = true;
     const revision = authRevision.current;
     const pop = () => {
+      setError("");
       setPath(location.pathname.replace(/\/$/, ""));
       setQuery(location.search);
     };
