@@ -22,13 +22,19 @@ export function Shell({
   onExit: () => void;
 }) {
   const prefix = demo ? "/learn/demo" : "/learn";
+  const inCourse = path.includes("/course/");
   const current =
     workspacePages.find((page) => path === prefix + page.path)?.label ??
-    (path.includes("/course/")
+    (inCourse
       ? "Course player"
       : path.includes("/admin")
         ? "Coach studio"
         : "Workspace");
+  // The rail highlights My courses inside a course, so the breadcrumb names
+  // the same parent.
+  const coursesLabel = workspacePages.find(
+    (page) => page.path === "/courses",
+  )?.label;
   return (
     <div className="academy workspace-shell">
       <a className="skip-link" href="#academy-main">
@@ -78,6 +84,12 @@ export function Shell({
           <nav aria-label="Breadcrumb" className="workspace-breadcrumb">
             <a href={prefix}>Learning</a>
             <CaretRightIcon size={13} aria-hidden="true" />
+            {inCourse && (
+              <>
+                <a href={`${prefix}/courses`}>{coursesLabel}</a>
+                <CaretRightIcon size={13} aria-hidden="true" />
+              </>
+            )}
             <span aria-current="page">{current}</span>
           </nav>
           <div className="workspace-top-actions">

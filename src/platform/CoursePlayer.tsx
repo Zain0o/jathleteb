@@ -108,8 +108,8 @@ export function CoursePlayer({
   const next = lessons[lessons.findIndex((l) => l.id === lesson.id) + 1];
   return (
     <>
-      <a className="academy-back" href={prefix}>
-        ← Back to dashboard
+      <a className="academy-back" href={`${prefix}/courses`}>
+        ← All programmes
       </a>
       <div className="academy-heading">
         <h1>

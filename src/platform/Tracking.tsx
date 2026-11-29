@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { api } from "./api";
 import type { Checkin, Exercise, Skill, Workout } from "./types";
 import { today, displayDate, weekStart } from "./types";
@@ -249,7 +250,7 @@ export function Workouts({
                       setExercises(exercises.filter((_, j) => i !== j));
                     }}
                   >
-                    ×
+                    <XIcon size={18} aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -288,20 +289,22 @@ export function Workouts({
               <article key={w.id}>
                 <div className="academy-row">
                   <h3>{w.title}</h3>
-                  <button
-                    type="button"
-                    className="academy-quiet"
-                    disabled={busy}
-                    aria-label={`Repeat ${w.title}`}
-                    onClick={() => repeatWorkout(w)}
-                  >
-                    Repeat workout
-                  </button>
-                  <DeleteButton
-                    label={w.title}
-                    busy={busy}
-                    onDelete={() => onDelete(w.id)}
-                  />
+                  <div className="academy-row-actions">
+                    <button
+                      type="button"
+                      className="academy-quiet"
+                      disabled={busy}
+                      aria-label={`Repeat ${w.title}`}
+                      onClick={() => repeatWorkout(w)}
+                    >
+                      Repeat workout
+                    </button>
+                    <DeleteButton
+                      label={w.title}
+                      busy={busy}
+                      onDelete={() => onDelete(w.id)}
+                    />
+                  </div>
                 </div>
                 <time>{displayDate(w.day)}</time>
                 <ul>
@@ -645,11 +648,17 @@ export function Checkins({
                 <p className="preserve-lines">{c.message}</p>
                 <div className="coach-response">
                   <h3>
-                    {c.feedback ? "Josh’s feedback" : "Awaiting feedback"}
+                    {c.feedback
+                      ? "Josh’s feedback"
+                      : demo
+                        ? "Sample only"
+                        : "Awaiting feedback"}
                   </h3>
                   <p className="preserve-lines">
                     {c.feedback ||
-                      "Your update is ready for the coach to review."}
+                      (demo
+                        ? "Sample check-ins are not sent to Josh, so no feedback will arrive."
+                        : "Your update is ready for the coach to review.")}
                   </p>
                 </div>
               </article>

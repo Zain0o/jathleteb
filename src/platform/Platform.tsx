@@ -45,7 +45,10 @@ const sampleUser: User = {
 export function Platform() {
   const authRevision = useRef(0),
     workspaceRequest = useRef(0),
-    courseRequest = useRef(0);
+    courseRequest = useRef(0),
+    // The path focus was last managed for. A cold load leaves focus at the
+    // document start so the skip link and rail stay first in tab order.
+    focusedPath = useRef<string | null>(null);
   const dismissMessage = useCallback(() => setMessage(""), []);
   const [path, setPath] = useState(location.pathname.replace(/\/$/, "")),
     [query, setQuery] = useState(location.search),
@@ -106,6 +109,8 @@ export function Platform() {
   }, [pageTitle, demo]);
   const navigate = (url: string) => {
     history.pushState({}, "", url);
+    // Clear in the same render so a newly mounted form never shows a stale error.
+    setError("");
     setPath(location.pathname.replace(/\/$/, ""));
     setQuery(location.search);
   };
@@ -113,6 +118,7 @@ export function Platform() {
     let active = true;
     const revision = authRevision.current;
     const pop = () => {
+      setError("");
       setPath(location.pathname.replace(/\/$/, ""));
       setQuery(location.search);
     };
@@ -164,9 +170,11 @@ export function Platform() {
   }, []);
   useEffect(() => {
     setError("");
-    document
-      .querySelector<HTMLElement>("#academy-main")
-      ?.focus({ preventScroll: true });
+    if (focusedPath.current !== null && focusedPath.current !== path)
+      document
+        .querySelector<HTMLElement>("#academy-main")
+        ?.focus({ preventScroll: true });
+    focusedPath.current = path;
     const target = location.hash
       ? document.getElementById(location.hash.slice(1))
       : null;
@@ -457,9 +465,11 @@ export function Platform() {
     return saved;
   }
   const authModes = ["login", "register", "forgot", "reset", "verify"];
+  const isAuthMode = authModes.includes(mode);
   const feedback = (
     <>
-      {error && (
+      {/* Auth forms render their error beside the submit button instead. */}
+      {error && !isAuthMode && (
         <p className="academy-error" role="alert">
           {error}
         </p>
@@ -475,7 +485,7 @@ export function Platform() {
       )}
     </>
   );
-  if (authModes.includes(mode))
+  if (isAuthMode)
     return (
       <main className="academy auth-page">
         {feedback}
@@ -483,6 +493,7 @@ export function Platform() {
           key={`${mode}:${query}`}
           mode={mode}
           busy={busy}
+          error={error}
           onSubmit={async (action, body) => {
             await run(async () => {
               const result = await api<{

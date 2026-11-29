@@ -125,7 +125,14 @@ export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
         <section className="coach-invite">
           <h2>CHECK IN WITH JOSH</h2>
           <p>Reflect on your week. Get feedback on your next step.</p>
-          <img src="/images/training-2.webp" alt="Josh at the training bars" />
+          <img
+            src="/images/training-2.webp"
+            alt="Josh at the training bars"
+            width="1000"
+            height="1000"
+            loading="lazy"
+            decoding="async"
+          />
           <a href={`${prefix}/checkins`} className="academy-button">
             Write a check-in
           </a>
