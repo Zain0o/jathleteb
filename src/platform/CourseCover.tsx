@@ -8,7 +8,7 @@ export function CourseCover({
   course,
   sizes,
 }: {
-  course: Course;
+  course: Pick<Course, "title" | "image">;
   sizes: string;
 }) {
   const level =
