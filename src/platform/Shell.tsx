@@ -86,8 +86,17 @@ export function Shell({
             <CaretRightIcon size={13} aria-hidden="true" />
             {inCourse && (
               <>
-                <a href={`${prefix}/courses`}>{coursesLabel}</a>
-                <CaretRightIcon size={13} aria-hidden="true" />
+                <a
+                  className="workspace-breadcrumb-parent"
+                  href={`${prefix}/courses`}
+                >
+                  {coursesLabel}
+                </a>
+                <CaretRightIcon
+                  className="workspace-breadcrumb-parent"
+                  size={13}
+                  aria-hidden="true"
+                />
               </>
             )}
             <span aria-current="page">{current}</span>
