@@ -545,6 +545,66 @@ async function checkWorkoutSaveFailure(browser, label) {
     `PASS ${label}: a rejected workout keeps the draft and a confirmed save survives a dashboard outage`,
   );
 }
+async function checkHistoryLimit(browser, label) {
+  let workouts = Array.from({ length: 26 }, (_, i) => ({
+    id: `history-${i + 1}`,
+    title: `History session ${i + 1}`,
+    day: new Date(Date.UTC(2026, 0, 31) - i * 86400000)
+      .toISOString()
+      .slice(0, 10),
+    notes: "",
+    exercises: [{ name: "Rows", sets: 3, reps: 8 }],
+  }));
+  const { page, errors } = await fixturePage(
+    browser,
+    "student",
+    async (path, request) => {
+      if (path === "/api/dashboard") return { ...empty, workouts };
+      if (path.startsWith("/api/workouts/") && request.method() === "DELETE") {
+        workouts = workouts.filter((w) => w.id !== path.split("/").pop());
+        return { ok: true };
+      }
+    },
+  );
+  try {
+    await page.goto(origin + "/learn/workouts");
+    const sessions = page.locator(".academy-history article");
+    const more = page.getByRole("button", { name: /Show older sessions/ });
+    await expect(sessions).toHaveCount(10);
+    await expect(more).toHaveText("Show older sessions (16 more)");
+    await more.click();
+    await expect(sessions).toHaveCount(26);
+    await expect(more).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "History session 11", exact: true }),
+    ).toBeFocused();
+    const remove = page.getByRole("button", {
+      name: "Delete History session 20",
+      exact: true,
+    });
+    await remove.click();
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(remove).toBeFocused();
+    await remove.click();
+    await page
+      .getByRole("button", { name: "Confirm delete", exact: true })
+      .click();
+    await expect(page.getByRole("status")).toContainText("Workout deleted.");
+    await expect(sessions).toHaveCount(25);
+    await page
+      .getByRole("button", { name: "Repeat History session 26", exact: true })
+      .click();
+    await expect(
+      page.getByLabel("Session name", { exact: true }),
+    ).toBeFocused();
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+  console.log(
+    `PASS ${label}: workout history shows 10 sessions, reveals older ones with focus, and keeps delete and repeat working`,
+  );
+}
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch({
     ...(engine === chromium
@@ -577,6 +637,7 @@ for (const engine of [chromium, webkit]) {
     await checkLearner(browser, label);
     await checkDashboardRace(browser, label);
     await checkTrackingDrafts(browser, label);
+    await checkHistoryLimit(browser, label);
   } finally {
     await browser.close();
   }
