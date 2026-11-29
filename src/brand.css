@@ -90,6 +90,14 @@
   grid-column: 1/-1;
   line-height: 1.7;
 }
+@media (pointer: coarse) {
+  .academy .coach-service-link,
+  .academy .coaching-enquiry-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
 .academy .coaching-service-band {
   border-block: 1px solid var(--line);
   padding: 32px 0;

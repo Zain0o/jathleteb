@@ -384,8 +384,16 @@ body:has(.workspace-dialog[open]) {
   }
 }
 @media (max-width: 800px) {
+  /* Keep the bottom thumb navigation as the only persistent mobile chrome. */
   .workspace-shell .academy-rail {
+    position: relative;
     padding-bottom: 16px;
+    backdrop-filter: none;
+    background: var(--ink);
+  }
+  /* Keep keyboard focus clear of the fixed bottom navigation (69px tall). */
+  html:has(.workspace-mobile-nav) {
+    scroll-padding-bottom: calc(69px + var(--safe-bottom) + 16px);
   }
   .workspace-shell .academy-rail .workspace-desktop-nav {
     display: none;
@@ -409,8 +417,8 @@ body:has(.workspace-dialog[open]) {
     backdrop-filter: blur(16px);
     z-index: 25;
   }
-  .workspace-mobile-nav a,
-  .workspace-mobile-nav button {
+  .academy .workspace-mobile-nav a,
+  .academy .workspace-mobile-nav button {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -420,7 +428,8 @@ body:has(.workspace-dialog[open]) {
     color: var(--muted);
     border: 0;
     background: transparent;
-    font-size: 10px;
+    font: inherit;
+    font-size: 11px;
   }
   .workspace-mobile-nav a[aria-current="page"],
   .workspace-mobile-nav button[data-current="true"] {

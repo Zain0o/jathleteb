@@ -261,6 +261,7 @@ export function CoachingPlans({
         </>
       )}
       <a
+        className="coaching-enquiry-link"
         href={onlineCoaching.enquiryUrl}
         target="_blank"
         rel="noopener noreferrer"

@@ -64,6 +64,9 @@
 }
 .academy button:disabled {
   opacity: 0.55;
+  cursor: not-allowed;
+}
+.academy button[aria-busy="true"] {
   cursor: wait;
 }
 .academy :focus-visible {
@@ -271,7 +274,8 @@
   background: none;
   border: 0;
   color: var(--muted);
-  padding: 8px;
+  min-height: 44px;
+  padding: 8px 10px;
   font-size: 12px;
 }
 .weekly-target {
@@ -296,6 +300,9 @@
   color: var(--paper);
 }
 .weekly-target a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-size: 12px;
   margin-top: auto;
   color: var(--lime);
@@ -362,6 +369,9 @@
 }
 .lesson-preview > a > span:last-child {
   font-size: 12px;
+}
+.lesson-preview > a:first-child > span:last-child {
+  color: var(--lime);
 }
 .lesson-preview > p {
   padding: 25px;
@@ -487,6 +497,27 @@
   box-shadow: none;
   color-scheme: dark;
 }
+/* A drawn chevron keeps selects square and input-height in WebKit. Gradients
+   avoid a data: image, which the img-src CSP would block. */
+.academy select {
+  -webkit-appearance: none;
+  appearance: none;
+  line-height: 1.65;
+  padding-right: 38px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-size: 6px 6px;
+  background-position:
+    right 20px center,
+    right 14px center;
+  background-repeat: no-repeat;
+}
+.academy input[readonly] {
+  background: transparent;
+  border-style: dashed;
+  color: var(--muted);
+}
 .academy textarea {
   resize: vertical;
   min-height: 120px;
@@ -514,11 +545,17 @@
 }
 .exercise-inputs button {
   align-self: end;
-  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* Matches the input box: 1.65 line height, 12px padding, 1px border. */
+  font-size: 16px;
+  height: calc(1.65em + 26px);
+  padding: 0;
   background: transparent;
   border: 1px solid var(--line);
   color: var(--paper);
-  width: 32px;
+  width: 44px;
 }
 .academy-form-row {
   display: grid;
@@ -549,6 +586,15 @@
   justify-content: space-between;
   gap: 20px;
 }
+.academy-row > h3 {
+  flex: 1 1 12rem;
+}
+.academy-row-actions {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+  flex: none;
+}
 .academy-history ul {
   list-style: none;
   padding: 0;
@@ -560,6 +606,14 @@
   gap: 15px;
   padding: 8px 0;
   border-bottom: 1px solid #252a22;
+}
+.academy-history li > span {
+  flex: 1 1 auto;
+}
+.academy-history li > strong {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .academy-empty {
   padding: 32px;
@@ -724,13 +778,23 @@
 }
 .auth-links {
   display: grid;
-  gap: 10px;
+  gap: 0;
   font-size: 12px;
 }
 .auth-links a {
-  padding: 5px 0;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  padding-block: 4px;
+}
+.academy-auth .academy-form > .academy-error {
+  margin: 0 !important;
 }
 .academy-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-size: 12px;
   color: var(--muted) !important;
 }
@@ -1133,8 +1197,16 @@
   .lesson-preview strong {
     font-size: 23px;
   }
+  .lesson-preview > a {
+    row-gap: 2px;
+  }
+  .lesson-preview .row-number {
+    grid-row: span 2;
+  }
   .lesson-preview > a > span:last-child {
-    display: none;
+    grid-column: 2;
+    font-size: 11px;
+    color: var(--muted);
   }
   .row-number {
     font-size: 29px;
@@ -1258,6 +1330,15 @@
   .academy input,
   .academy select {
     padding: 10px 8px;
+  }
+  .academy select {
+    padding-right: 32px;
+    background-position:
+      right 16px center,
+      right 10px center;
+  }
+  .exercise-inputs button {
+    height: calc(1.65em + 22px);
   }
   .coach-invite {
     grid-template-columns: 1fr 75px;

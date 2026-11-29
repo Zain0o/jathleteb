@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { User, Order } from "./types";
 import { displayDate } from "./types";
 import { BrandMark } from "../components/BrandMark";
@@ -11,15 +11,28 @@ export function Auth({
   mode,
   onSubmit,
   busy,
+  error,
 }: {
   mode: string;
   onSubmit: (path: string, b: unknown) => Promise<void>;
   busy: boolean;
+  error: string;
 }) {
   const register = mode === "register",
     forgot = mode === "forgot",
     reset = mode === "reset",
     verify = mode === "verify";
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  // The submit button disables while busy, which drops keyboard focus. Move
+  // focus to a new error beside the button so it is announced and visible on
+  // small screens instead of rendering above the viewport.
+  useEffect(() => {
+    const alert = errorRef.current;
+    if (!error || !alert) return;
+    alert.focus({ preventScroll: true });
+    // Centre it so the submit button below stays in view too.
+    alert.scrollIntoView({ block: "center" });
+  }, [error]);
   return (
     <div className="academy-auth">
       <a href="/" className="academy-brand" aria-label="Jathleteb home">
@@ -109,7 +122,23 @@ export function Auth({
             )}
           </label>
         )}
-        <button className="academy-button" disabled={busy}>
+        {error && (
+          <p
+            id="auth-error"
+            className="academy-error"
+            role="alert"
+            tabIndex={-1}
+            ref={errorRef}
+          >
+            {error}
+          </p>
+        )}
+        <button
+          className="academy-button"
+          disabled={busy}
+          aria-busy={busy || undefined}
+          aria-describedby={error ? "auth-error" : undefined}
+        >
           {busy
             ? "Please wait…"
             : register
@@ -223,15 +252,24 @@ export function Account({
           <label>
             Name
             <input
+              name="name"
+              autoComplete="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={80}
+              readOnly={demo}
               required
             />
           </label>
           <label>
             Email
-            <input value={user.email} readOnly />
+            <input
+              type="email"
+              name="email"
+              autoComplete="email"
+              value={user.email}
+              readOnly
+            />
           </label>
           <p>
             {demo
@@ -311,6 +349,7 @@ export function Account({
                 type="button"
                 className="academy-button"
                 disabled={busy || supportBusy || !user.verified}
+                aria-busy={supportBusy || undefined}
                 onClick={async () => {
                   setSupportBusy(true);
                   setSupportError("");

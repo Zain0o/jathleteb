@@ -58,7 +58,7 @@ export function MobileNavigation({
             setOpen(true);
           }}
         >
-          <DotsThreeIcon size={24} aria-hidden="true" />
+          <DotsThreeIcon size={21} aria-hidden="true" />
           <span>More</span>
         </button>
       </nav>
