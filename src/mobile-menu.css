@@ -16,7 +16,7 @@
   text-transform: uppercase;
   transition:
     border-color 180ms ease,
-    transform 180ms var(--ease);
+    transform 160ms var(--ease);
 }
 .menu-toggle {
   display: none;
