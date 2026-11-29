@@ -739,6 +739,34 @@ input:focus-visible,
   color: var(--muted);
   padding: 0 50px 25px 0;
 }
+/* FAQ answers open with a short bridge instead of snapping. Browsers without
+   size interpolation keep the instant height change and still fade the text. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    .faq-list details {
+      interpolate-size: allow-keywords;
+    }
+    .faq-list details::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition:
+        block-size 260ms var(--ease),
+        content-visibility 260ms allow-discrete;
+    }
+    .faq-list details[open]::details-content {
+      block-size: auto;
+    }
+  }
+  .faq-list details[open] > p {
+    animation: faq-answer-in 240ms var(--ease);
+  }
+  @keyframes faq-answer-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+}
 @media (min-width: 1000px) {
   .faq-section {
     display: grid;
@@ -914,6 +942,38 @@ html:has(dialog[open]) {
 }
 .finder-dialog > .small-print {
   font-size: 11px;
+}
+/* Occasional dialogs and the finder result fade in rather than appearing in a
+   single frame, matching the programme preview. Closing stays immediate. */
+@media (prefers-reduced-motion: no-preference) {
+  .finder-dialog[open],
+  .photo-dialog[open] {
+    animation: dialog-in 200ms var(--ease);
+  }
+  .finder-dialog[open]::backdrop,
+  .photo-dialog[open]::backdrop {
+    animation: dialog-backdrop-in 200ms ease-out;
+  }
+  .finder-result {
+    animation: finder-result-in 240ms var(--ease);
+  }
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  @keyframes dialog-backdrop-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes finder-result-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
 }
 @media (hover: hover) and (pointer: fine) {
   .desktop-nav a:hover::after {
