@@ -77,11 +77,14 @@ async function fixture(t) {
       password,
     });
     assert.equal(setup.status, 200);
+    // Kept so replay checks reuse this exact code. Regenerating it from the
+    // clock could cross a 30-second step and produce a fresh, valid code.
+    const confirmCode = code(setup.data.secret);
     const confirmed = await who.request("/api/auth/mfa/confirm", "POST", {
-      code: code(setup.data.secret),
+      code: confirmCode,
     });
     assert.equal(confirmed.status, 200);
-    return { who, setup, confirmed };
+    return { who, setup, confirmed, confirmCode };
   }
   return { db, config, app, emails, id, email, client, login, enrol, code };
 }
@@ -314,13 +317,13 @@ test("MFA gates every coach data path, binds setup to a session and rotates cook
 
 test("TOTP replay and concurrent backup-code reuse fail; password reset preserves MFA", async (t) => {
   const f = await fixture(t),
-    { who, setup, confirmed } = await f.enrol();
+    { who, setup, confirmed, confirmCode } = await f.enrol();
   const a = (await f.login()).who,
     b = (await f.login()).who;
   assert.equal(
     (
       await a.request("/api/auth/mfa/verify", "POST", {
-        code: f.code(setup.data.secret),
+        code: confirmCode,
       })
     ).status,
     400,
