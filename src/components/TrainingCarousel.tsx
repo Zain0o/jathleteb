@@ -44,6 +44,10 @@ function cardScroll(track: HTMLElement, card: HTMLElement) {
   return card.offsetLeft - track.clientWidth / 2 + card.clientWidth / 2;
 }
 
+function clampScroll(track: HTMLElement, left: number) {
+  return Math.min(Math.max(left, 0), track.scrollWidth - track.clientWidth);
+}
+
 export function TrainingCarousel() {
   const shell = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -56,6 +60,9 @@ export function TrainingCarousel() {
     "pending",
   );
   const [active, setActive] = useState(0);
+  // Card the buttons or arrow keys asked for while the track scrolls to it.
+  // Scroll events during that scroll must not overwrite the announced card.
+  const requested = useRef<number | null>(null);
   const [viewed, setViewed] = useState(0);
   // The closed lightbox renders no <img>, so its photo is only fetched once
   // someone opens it instead of competing with the hero on first load.
@@ -124,11 +131,17 @@ export function TrainingCarousel() {
       return;
     }
     const el = track.current?.children[next] as HTMLElement | undefined;
-    if (el && track.current)
+    if (el && track.current) {
+      const target = clampScroll(track.current, cardScroll(track.current, el));
+      // Near the end several start-aligned cards share the last scroll
+      // position, so stepping between them does not move the track.
+      requested.current =
+        Math.abs(track.current.scrollLeft - target) > 2 ? next : null;
       track.current.scrollTo({
-        left: cardScroll(track.current, el),
+        left: target,
         behavior: reduce ? "instant" : "smooth",
       });
+    }
     setActive(next);
   }
   function step(delta: 1 | -1) {
@@ -137,15 +150,8 @@ export function TrainingCarousel() {
       else api.current.previous();
       return;
     }
-    // Start-aligned cards near the end cannot reach the start edge, so the
-    // buttons wrap once the track is already at either end.
-    const el = track.current;
-    if (el && startAligned()) {
-      const max = el.scrollWidth - el.clientWidth;
-      if (delta > 0 && el.scrollLeft >= max - 2) return goTo(0);
-      if (delta < 0 && el.scrollLeft <= 2)
-        return goTo(trainingPhotos.length - 1);
-    }
+    // Every press moves one card and wraps at either end, so the announced
+    // position reaches every photo even where the track itself cannot move.
     goTo(active + delta);
   }
 
@@ -175,9 +181,30 @@ export function TrainingCarousel() {
               step(-1);
             }
           }}
+          onPointerDown={() => (requested.current = null)}
+          onWheel={() => (requested.current = null)}
+          onTouchStart={() => (requested.current = null)}
           onScroll={() => {
             const el = track.current;
             if (enhanced || !el) return;
+            const pending = requested.current;
+            if (pending !== null) {
+              const card = el.children[pending] as HTMLElement | undefined;
+              const target = card ? clampScroll(el, cardScroll(el, card)) : 0;
+              if (Math.abs(el.scrollLeft - target) > 2) return;
+              requested.current = null;
+              return;
+            }
+            // At the end, keep a trailing card that was stepped to rather than
+            // snapping the announcement back to the first card at that edge.
+            const max = el.scrollWidth - el.clientWidth;
+            const current = el.children[active] as HTMLElement | undefined;
+            if (
+              current &&
+              el.scrollLeft >= max - 2 &&
+              cardScroll(el, current) >= max - 2
+            )
+              return;
             let closest = 0;
             let distance = Infinity;
             Array.from(el.children).forEach((child, index) => {
