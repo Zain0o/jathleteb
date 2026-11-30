@@ -3,6 +3,51 @@ import React from "react";
 import { renderToString } from "react-dom/server";
 import { createServer } from "vite";
 
+// The learning area renders only after the entry script has loaded and then
+// imported the Platform chunk. Preloading that chunk, its own imports and its
+// stylesheet from the HTML downloads them alongside the entry instead.
+async function withPlatformPreloads(html) {
+  const assets = await fs.readdir("dist/assets");
+  const only = (pattern, label) => {
+    const matches = assets.filter((name) => pattern.test(name));
+    if (matches.length !== 1)
+      throw new Error(
+        `Expected exactly one ${label} in dist/assets, found ${matches.length}: ${matches.join(", ") || "none"}`,
+      );
+    return matches[0];
+  };
+  const script = only(/^Platform-[\w-]+\.js$/, "Platform chunk");
+  const stylesheet = only(/^Platform-[\w-]+\.css$/, "Platform stylesheet");
+  const entry = html.match(/<script type="module"[^>]*src="\/assets\/([^"]+)"/);
+  if (!entry) throw new Error("No entry module script in dist/index.html");
+  const entrySource = await fs.readFile(`dist/assets/${entry[1]}`, "utf8");
+  for (const name of [script, stylesheet])
+    if (!entrySource.includes(`assets/${name}`))
+      throw new Error(`The entry script does not load ${name}`);
+  // Static imports in the minified chunk, e.g. import{a as b}from"./x-123.js".
+  // Files the HTML already loads, such as the entry itself, are skipped.
+  const source = await fs.readFile(`dist/assets/${script}`, "utf8");
+  const imports = [
+    ...source.matchAll(
+      /\bimport\s*(?:\{[^}]*\}\s*from\s*)?"\.\/([\w-]+\.js)"/g,
+    ),
+  ].map((match) => match[1]);
+  const modules = [script, ...new Set(imports)].filter(
+    (name) => !html.includes(`/assets/${name}"`),
+  );
+  if (html.split("</head>").length !== 2)
+    throw new Error("Expected exactly one </head> in dist/index.html");
+  // A preload, not a blocking stylesheet: the boot screen is styled by the
+  // entry CSS, and Vite applies this file before it renders the platform.
+  const links = [
+    ...modules.map(
+      (name) => `<link rel="modulepreload" crossorigin href="/assets/${name}">`,
+    ),
+    `<link rel="preload" as="style" crossorigin href="/assets/${stylesheet}">`,
+  ];
+  return html.replace("</head>", `${links.join("\n")}\n</head>`);
+}
+
 // Server rendering needs no browser dependency pre-bundling. A separate cache
 // and no discovery stop a build from replacing the optimized dependencies of a
 // dev server running from the same checkout ("504 Outdated Optimize Dep").
@@ -16,7 +61,7 @@ try {
   const { App } = await server.ssrLoadModule("/src/App.tsx");
   let html = await fs.readFile("dist/index.html", "utf8");
   await fs.mkdir("dist/learn", { recursive: true });
-  const learningHtml = html
+  const learningHtml = (await withPlatformPreloads(html))
     .replace(
       /<title>[\s\S]*?<\/title>/,
       "<title>Learning & coaching | JATHLETEB</title>",
