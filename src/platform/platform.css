@@ -576,6 +576,10 @@
   display: grid;
   gap: 12px;
 }
+.academy-history-more {
+  width: 100%;
+  margin-top: 4px;
+}
 .academy-history time {
   font-size: 12px;
   color: var(--muted);
@@ -927,8 +931,16 @@
 .admin-course-list small {
   color: var(--muted);
 }
+.admin-course-list > button > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* The action label keeps whole words; the title column wraps instead. */
 .admin-course-list > button > span:last-child {
+  flex: none;
   font-size: 12px;
+  overflow-wrap: normal;
+  white-space: nowrap;
 }
 .admin-editor {
   margin-top: 35px;

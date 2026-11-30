@@ -12,6 +12,12 @@
   color: var(--muted);
   font-size: 12px;
 }
+/* Crumbs keep whole words on one line; only the current page may shorten. */
+.workspace-breadcrumb > * {
+  flex: none;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
 .workspace-breadcrumb a {
   min-height: 44px;
   display: inline-flex;
@@ -19,6 +25,9 @@
 }
 .workspace-breadcrumb span {
   color: var(--paper);
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .workspace-top-actions,
 .workspace-user-actions {
@@ -26,11 +35,18 @@
   align-items: center;
   gap: 16px;
 }
+.workspace-user-name {
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .workspace-user-actions > a,
 .workspace-user-actions > button {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
+  white-space: nowrap;
 }
 .academy .workspace-search-trigger {
   display: inline-flex;
@@ -465,6 +481,21 @@ body:has(.workspace-dialog[open]) {
   }
   .workspace-more-links {
     padding-inline: 18px;
+  }
+}
+/* Beside the desktop rail the header is narrowest; the avatar initial stands
+   in for the name until the course trail and account actions fit together. */
+@media (min-width: 801px) and (max-width: 960px) {
+  .workspace-user-name {
+    display: none;
+  }
+}
+/* Above 420px the breadcrumb shares its row with search and the account
+   actions. Where the course trail cannot fit, drop the middle crumb: the
+   bottom navigation already marks My courses as the current section. */
+@media (min-width: 421px) and (max-width: 520px) {
+  .workspace-breadcrumb-parent {
+    display: none !important;
   }
 }
 @media (max-width: 420px) {

@@ -90,6 +90,10 @@ function skillTrends(skills: Skill[]) {
   }));
 }
 // Edits after submission belong to the next draft, even if the save is still pending.
+// Long histories stay readable on a phone: show the latest sessions first and
+// reveal older ones in batches. Display only; the server limit is unchanged.
+const HISTORY_INITIAL = 10,
+  HISTORY_BATCH = 20;
 function useDraftRevision() {
   const draftRevision = useRef(0);
   const markEdited = () => {
@@ -114,6 +118,22 @@ export function Workouts({
   const [exercises, setExercises] = useState<Exercise[]>([
     { name: "", sets: 3, reps: 8 },
   ]);
+  const [visible, setVisible] = useState(HISTORY_INITIAL);
+  // The first session revealed by "Show older sessions" takes focus, so
+  // keyboard and screen reader users continue reading from the new content
+  // (the button moves below it and disappears once everything is shown).
+  const history = useRef<HTMLElement>(null),
+    revealFrom = useRef<number | null>(null);
+  useEffect(() => {
+    const index = revealFrom.current;
+    if (index === null) return;
+    revealFrom.current = null;
+    history.current
+      ?.querySelectorAll<HTMLElement>("article > .academy-row > h3")
+      [index]?.focus();
+  }, [visible]);
+  const shown = workouts.slice(0, visible),
+    older = workouts.length - shown.length;
   const repeatWorkout = (workout: Workout) => {
     const form = formRef.current;
     if (!form) return;
@@ -279,16 +299,16 @@ export function Workouts({
             Save workout
           </button>
         </form>
-        <section className="academy-history">
+        <section className="academy-history" ref={history}>
           <h2>YOUR SESSIONS</h2>
           {workouts.length === 200 && (
             <p className="academy-help">Showing your latest 200 workouts.</p>
           )}
           {workouts.length ? (
-            workouts.map((w) => (
+            shown.map((w) => (
               <article key={w.id}>
                 <div className="academy-row">
-                  <h3>{w.title}</h3>
+                  <h3 tabIndex={-1}>{w.title}</h3>
                   <div className="academy-row-actions">
                     <button
                       type="button"
@@ -324,6 +344,18 @@ export function Workouts({
             <div className="academy-empty">
               <p>No sessions yet. Your first workout is the starting point.</p>
             </div>
+          )}
+          {older > 0 && (
+            <button
+              type="button"
+              className="academy-secondary academy-history-more"
+              onClick={() => {
+                revealFrom.current = shown.length;
+                setVisible(shown.length + HISTORY_BATCH);
+              }}
+            >
+              Show older sessions ({older} more)
+            </button>
           )}
         </section>
       </div>
