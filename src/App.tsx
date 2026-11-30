@@ -1,4 +1,3 @@
-import { LazyMotion, domAnimation, MotionConfig } from "motion/react";
 import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
 import { EnvelopeSimpleIcon } from "@phosphor-icons/react/dist/csr/EnvelopeSimple";
 import { ActionLabel } from "./components/ActionLabel";
@@ -186,30 +185,28 @@ export function App({
   policy?: PolicyKey;
 }) {
   return (
-    <LazyMotion features={domAnimation} strict>
-      <MotionConfig reducedMotion="user">
-        <a className="skip-link" href="#main">
-          Skip to content
-        </a>
-        <Header notFound={notFound || Boolean(policy)} />
-        <main id="main">
-          {policy ? (
-            <PolicyPage policy={policy} />
-          ) : notFound ? (
-            <NotFound />
-          ) : (
-            <>
-              <Hero />
-              <Athlete />
-              <Programmes />
-              <Training />
-              <Questions />
-              <Contact />
-            </>
-          )}
-        </main>
-        <SiteFooter />
-      </MotionConfig>
-    </LazyMotion>
+    <>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <Header notFound={notFound || Boolean(policy)} />
+      <main id="main">
+        {policy ? (
+          <PolicyPage policy={policy} />
+        ) : notFound ? (
+          <NotFound />
+        ) : (
+          <>
+            <Hero />
+            <Athlete />
+            <Programmes />
+            <Training />
+            <Questions />
+            <Contact />
+          </>
+        )}
+      </main>
+      <SiteFooter />
+    </>
   );
 }
