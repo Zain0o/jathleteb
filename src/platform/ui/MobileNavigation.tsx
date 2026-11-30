@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DotsThreeIcon } from "@phosphor-icons/react/dist/csr/DotsThree";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { workspacePages } from "./navigation";
@@ -15,6 +15,34 @@ export function MobileNavigation({
   const dialog = useRef<HTMLDialogElement>(null),
     trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  const bar = useRef<HTMLElement>(null);
+  // WebKit ignores scroll-padding when it scrolls a focused field into view,
+  // so a tall field (such as lesson text) can stop partly behind this fixed
+  // bar. After the browser's own focus scroll, nudge the page by the overlap.
+  useEffect(() => {
+    const gap = 16;
+    const onFocus = (event: FocusEvent) => {
+      const nav = bar.current;
+      const target = event.target;
+      if (!nav || !(target instanceof HTMLElement) || nav.contains(target))
+        return;
+      if (target.closest("dialog")) return;
+      requestAnimationFrame(() => {
+        const rect = nav.getBoundingClientRect();
+        // display: none (wider screens) reports an empty box at the top.
+        if (!rect.height || rect.top >= innerHeight) return;
+        const navTop = rect.top;
+        const box = target.getBoundingClientRect();
+        const overlap = box.bottom + gap - navTop;
+        if (overlap <= 0) return;
+        // Never push the field's top out of view to show its bottom.
+        const room = Math.max(0, box.top - gap);
+        window.scrollBy({ top: Math.min(overlap, room), behavior: "instant" });
+      });
+    };
+    document.addEventListener("focusin", onFocus);
+    return () => document.removeEventListener("focusin", onFocus);
+  }, []);
   const close = (restore = true) => {
     dialog.current?.close();
     setOpen(false);
@@ -25,7 +53,11 @@ export function MobileNavigation({
   );
   return (
     <>
-      <nav className="workspace-mobile-nav" aria-label="Learning navigation">
+      <nav
+        ref={bar}
+        className="workspace-mobile-nav"
+        aria-label="Learning navigation"
+      >
         {workspacePages.slice(0, 4).map((page) => {
           const Icon = page.icon;
           const current =

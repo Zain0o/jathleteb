@@ -2,6 +2,24 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import type { Checkin, Course, Lesson, Order } from "./types";
 import { displayDate } from "./types";
+// On phones the programme and lesson editors open below long lists, out of
+// sight. Bring a newly opened editor into view unless it is already showing.
+function useRevealWhenOpened<T extends HTMLElement>(key: string | null) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (key === null || !el) return;
+    const top = el.getBoundingClientRect().top;
+    if (top >= 0 && top < innerHeight * 0.6) return;
+    el.scrollIntoView({
+      block: "start",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+  }, [key]);
+  return ref;
+}
 type Media = { id: string; original_name: string; mime: string; size: number };
 type Student = {
   id: string;
@@ -45,6 +63,12 @@ export function Admin() {
     [lessonsError, setLessonsError] = useState(""),
     [editingLesson, setEditingLesson] = useState<Lesson | null>(null);
   const courseRequest = useRef(0);
+  const courseEditor = useRevealWhenOpened<HTMLDivElement>(
+    editing ? editing.id : creating ? "new" : null,
+  );
+  const lessonEditor = useRevealWhenOpened<HTMLFormElement>(
+    editingLesson ? editingLesson.id || "new-lesson" : null,
+  );
   const positions = new Set(lessons.map((lesson) => lesson.position));
   const afterLastPosition = Math.max(-1, ...positions) + 1;
   const nextLessonPosition =
@@ -168,7 +192,10 @@ export function Admin() {
                 ))}
               </div>
               {(editing || creating) && (
-                <div className="academy-two-columns admin-editor">
+                <div
+                  className="academy-two-columns admin-editor"
+                  ref={courseEditor}
+                >
                   <form
                     className="academy-form"
                     key={editing?.id ?? "new"}
@@ -344,7 +371,8 @@ export function Admin() {
                         )}
                         {editingLesson && (
                           <form
-                            className="academy-form"
+                            className="academy-form admin-lesson-editor"
+                            ref={lessonEditor}
                             key={editingLesson.id || "new-lesson"}
                             onSubmit={(e) => {
                               e.preventDefault();
