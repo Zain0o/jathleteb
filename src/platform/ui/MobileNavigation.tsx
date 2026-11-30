@@ -3,6 +3,9 @@ import { DotsThreeIcon } from "@phosphor-icons/react/dist/csr/DotsThree";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { workspacePages } from "./navigation";
 
+const interactive =
+  "input, select, textarea, button, a[href], summary, [contenteditable]";
+
 export function MobileNavigation({
   prefix,
   path,
@@ -27,6 +30,10 @@ export function MobileNavigation({
       if (!nav || !(target instanceof HTMLElement) || nav.contains(target))
         return;
       if (target.closest("dialog")) return;
+      // Only controls the browser itself scrolls into view. Programmatic focus
+      // of containers such as #academy-main (tabIndex -1, focused with
+      // preventScroll on every route change) must never move the page.
+      if (target.tabIndex < 0 || !target.matches(interactive)) return;
       requestAnimationFrame(() => {
         const rect = nav.getBoundingClientRect();
         // display: none (wider screens) reports an empty box at the top.

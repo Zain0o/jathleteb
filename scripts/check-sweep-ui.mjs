@@ -545,6 +545,42 @@ async function checkWorkoutSaveFailure(browser, label) {
     `PASS ${label}: a rejected workout keeps the draft and a confirmed save survives a dashboard outage`,
   );
 }
+async function checkMobileRouteScroll(browser, label) {
+  // On phones the bottom navigation keeps focused fields clear of itself, but
+  // the programmatic focus of the main region on each route change must never
+  // move the page away from the top.
+  const { page, errors } = await fixturePage(
+    browser,
+    "student",
+    async (path) => {
+      if (path === "/api/dashboard") return empty;
+    },
+  );
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(origin + "/learn");
+    for (const suffix of ["/courses", "/workouts", "/progress", ""]) {
+      await page
+        .locator(`.workspace-mobile-nav a[href="/learn${suffix}"]`)
+        .click();
+      await expect(page).toHaveURL(origin + "/learn" + suffix);
+      await page.evaluate(
+        () =>
+          new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          ),
+      );
+      const top = await page.evaluate(() => scrollY);
+      assert.equal(top, 0, `/learn${suffix} opened scrolled to ${top}px`);
+    }
+    assert.deepEqual(errors, []);
+    console.log(
+      `PASS ${label}: phone route changes open at the top of the page`,
+    );
+  } finally {
+    await page.close();
+  }
+}
 async function checkHistoryLimit(browser, label) {
   let workouts = Array.from({ length: 26 }, (_, i) => ({
     id: `history-${i + 1}`,
@@ -638,6 +674,7 @@ for (const engine of [chromium, webkit]) {
     await checkDashboardRace(browser, label);
     await checkTrackingDrafts(browser, label);
     await checkHistoryLimit(browser, label);
+    await checkMobileRouteScroll(browser, label);
   } finally {
     await browser.close();
   }
