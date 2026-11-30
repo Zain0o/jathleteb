@@ -88,7 +88,7 @@ export function Platform() {
     }),
     [demoComplete, setDemoComplete] = useState<string[]>([]),
     [demoProgressRevision, setDemoProgressRevision] = useState(0);
-  const [courseData, setCourseData] = useState<{
+  const [remoteCourseData, setCourseData] = useState<{
     course: Course;
     lessons: Lesson[];
     progressRevision: number;
@@ -107,6 +107,23 @@ export function Platform() {
       }
     : data;
   const mode = path.slice(prefix.length).split("/").filter(Boolean)[0] ?? "";
+  const courseId = mode === "course" ? path.split("/").at(-1) : undefined;
+  const sampleCourse = demo
+    ? sampleCourses.find((c) => c.id === courseId)
+    : undefined;
+  // All sample lessons are available on the first render, including deep links.
+  const courseData = demo
+    ? sampleCourse && {
+        course: sampleCourse,
+        progressRevision: demoProgressRevision,
+        lessons: sampleLessons(sampleCourse.id).map((lesson) => ({
+          ...lesson,
+          completed: demoComplete.includes(lesson.id),
+        })),
+      }
+    : remoteCourseData?.course.id === courseId
+      ? remoteCourseData
+      : null;
   // Each view names itself so history, tabs and screen readers can tell
   // workspace pages apart.
   const pageTitle =
@@ -275,33 +292,13 @@ export function Platform() {
       cancelled = true;
     };
   }, [user, ready, demo, needsCoachSecurity]);
-  const courseId = mode === "course" ? path.split("/").at(-1) : undefined;
   useEffect(() => {
     courseRequest.current++;
-    if (!courseId) {
-      setCourseData(null);
-      return;
-    }
-    if (demo) {
-      const course = sampleCourses.find((c) => c.id === courseId);
-      if (!course) setError("Sample programme not found.");
-      setCourseData(
-        course
-          ? {
-              course,
-              progressRevision: demoProgressRevision,
-              lessons: sampleLessons(course.id).map((l) => ({
-                ...l,
-                completed: demoComplete.includes(l.id),
-              })),
-            }
-          : null,
-      );
-      return;
-    }
-    let cancelled = false;
     setCourseData(null);
-    if (needsCoachSecurity) return;
+    if (demo && courseId && !sampleCourse)
+      setError("Sample programme not found.");
+    if (demo || !courseId || needsCoachSecurity) return;
+    let cancelled = false;
     if (user)
       void api<{ course: Course; lessons: Lesson[]; progressRevision: number }>(
         `/courses/${courseId}`,
@@ -315,14 +312,7 @@ export function Platform() {
     return () => {
       cancelled = true;
     };
-  }, [
-    courseId,
-    user,
-    demo,
-    demoComplete,
-    demoProgressRevision,
-    needsCoachSecurity,
-  ]);
+  }, [courseId, user, demo, sampleCourse, needsCoachSecurity]);
   async function run(fn: () => Promise<void>, success?: string) {
     const revision = authRevision.current;
     setBusy(true);
