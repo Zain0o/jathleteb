@@ -5,12 +5,16 @@ export const policies: Record<
   {
     title: string;
     intro: string;
+    /** Search and link-preview summary of the whole policy page. */
+    description: string;
     sections: { title: string; paragraphs: string[] }[];
   }
 > = {
   terms: {
     title: "TERMS OF USE.",
     intro: "Clear terms for your programmes, personal account and coaching.",
+    description:
+      "Terms of use for JATHLETEB programmes, personal accounts and online coaching: who you are buying from, cancellation and statutory rights, and your personal licence.",
     sections: [
       {
         title: "Who you are buying from",
@@ -60,6 +64,8 @@ export const policies: Record<
     title: "YOUR TRAINING. YOUR ACCESS.",
     intro:
       "Copyright & content licence: learn from the work, protect the work.",
+    description:
+      "Copyright & content licence for JATHLETEB lessons and resources: what you can do with your access, what is restricted and how to ask for permission.",
     sections: [
       {
         title: "Ownership",
@@ -97,6 +103,8 @@ export const policies: Record<
   privacy: {
     title: "PRIVACY, IN PLAIN SIGHT.",
     intro: "How your account, training information and purchases are handled.",
+    description:
+      "How JATHLETEB handles your account, training information and purchases: what is used and why, who can receive it, how long it is kept and your rights.",
     sections: [
       {
         title: "Who is responsible",
