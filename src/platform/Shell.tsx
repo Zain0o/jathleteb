@@ -108,10 +108,16 @@ export function Shell({
                 <a href="/learn/register">Create an account</a>
               ) : user ? (
                 <>
-                  <span className="academy-avatar" aria-hidden="true">
+                  <span
+                    className="academy-avatar"
+                    aria-hidden="true"
+                    title={user.name}
+                  >
                     {user.name.slice(0, 1)}
                   </span>
-                  <span className="workspace-user-name">{user.name}</span>
+                  <span className="workspace-user-name" title={user.name}>
+                    {user.name}
+                  </span>
                   <button className="academy-quiet" onClick={onExit}>
                     Sign out
                   </button>
