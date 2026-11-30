@@ -73,6 +73,17 @@
   object-fit: cover;
   background: var(--surface);
 }
+/* Wider screens show several cards, so the first one starts at the section's
+   content edge, in line with the heading, instead of being centred. */
+@media (min-width: 768px) {
+  .carousel-static-track {
+    padding-inline: 0;
+    scroll-padding-inline: 0;
+  }
+  .carousel-static-photo {
+    scroll-snap-align: start;
+  }
+}
 .carousel-static-photo span {
   display: block;
   margin-top: 18px;

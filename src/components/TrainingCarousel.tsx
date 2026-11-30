@@ -32,6 +32,18 @@ class CarouselBoundary extends Component<
   }
 }
 
+// From 768px the static cards start at the section's content edge, in line
+// with the heading; narrower screens centre one card at a time.
+const startAligned = () => matchMedia("(min-width: 768px)").matches;
+function cardScroll(track: HTMLElement, card: HTMLElement) {
+  if (startAligned())
+    return (
+      card.offsetLeft -
+      (Number.parseFloat(getComputedStyle(track).scrollPaddingInlineStart) || 0)
+    );
+  return card.offsetLeft - track.clientWidth / 2 + card.clientWidth / 2;
+}
+
 export function TrainingCarousel() {
   const shell = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -114,11 +126,27 @@ export function TrainingCarousel() {
     const el = track.current?.children[next] as HTMLElement | undefined;
     if (el && track.current)
       track.current.scrollTo({
-        left:
-          el.offsetLeft - track.current.clientWidth / 2 + el.clientWidth / 2,
+        left: cardScroll(track.current, el),
         behavior: reduce ? "instant" : "smooth",
       });
     setActive(next);
+  }
+  function step(delta: 1 | -1) {
+    if (enhanced && api.current) {
+      if (delta > 0) api.current.next();
+      else api.current.previous();
+      return;
+    }
+    // Start-aligned cards near the end cannot reach the start edge, so the
+    // buttons wrap once the track is already at either end.
+    const el = track.current;
+    if (el && startAligned()) {
+      const max = el.scrollWidth - el.clientWidth;
+      if (delta > 0 && el.scrollLeft >= max - 2) return goTo(0);
+      if (delta < 0 && el.scrollLeft <= 2)
+        return goTo(trainingPhotos.length - 1);
+    }
+    goTo(active + delta);
   }
 
   return (
@@ -140,22 +168,22 @@ export function TrainingCarousel() {
           onKeyDown={(e) => {
             if (e.key === "ArrowRight") {
               e.preventDefault();
-              goTo(active + 1);
+              step(1);
             }
             if (e.key === "ArrowLeft") {
               e.preventDefault();
-              goTo(active - 1);
+              step(-1);
             }
           }}
           onScroll={() => {
-            if (enhanced || !track.current) return;
-            const centre =
-              track.current.scrollLeft + track.current.clientWidth / 2;
+            const el = track.current;
+            if (enhanced || !el) return;
             let closest = 0;
             let distance = Infinity;
-            Array.from(track.current.children).forEach((child, index) => {
-              const el = child as HTMLElement;
-              const d = Math.abs(el.offsetLeft + el.clientWidth / 2 - centre);
+            Array.from(el.children).forEach((child, index) => {
+              const d = Math.abs(
+                cardScroll(el, child as HTMLElement) - el.scrollLeft,
+              );
               if (d < distance) {
                 closest = index;
                 distance = d;
@@ -234,20 +262,14 @@ export function TrainingCarousel() {
           <button
             className="icon-button"
             aria-label="Previous training photo"
-            onClick={() => {
-              if (enhanced && api.current) api.current.previous();
-              else goTo(active - 1);
-            }}
+            onClick={() => step(-1)}
           >
             <ArrowLeftIcon size={23} />
           </button>
           <button
             className="icon-button"
             aria-label="Next training photo"
-            onClick={() => {
-              if (enhanced && api.current) api.current.next();
-              else goTo(active + 1);
-            }}
+            onClick={() => step(1)}
           >
             <ArrowRightIcon size={23} />
           </button>
