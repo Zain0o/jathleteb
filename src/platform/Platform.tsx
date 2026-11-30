@@ -31,6 +31,7 @@ import { ResetProgress } from "./ui/ResetProgress";
 import { BrandLoader } from "../components/BrandLoader";
 import { workspacePages } from "./ui/navigation";
 import { LearningBoot } from "../components/LearningBoot";
+import { ChunkBoundary } from "./ui/ChunkBoundary";
 // Coach-only screens load on demand so learners never download the studio,
 // the authenticator setup or its QR code library.
 const Admin = lazy(() =>
@@ -577,39 +578,43 @@ export function Platform() {
   ) {
     const revision = authRevision.current;
     return (
-      <Suspense fallback={<LearningBoot />}>
-        <CoachSecurity
-          key={user.id}
-          user={user}
-          recoveryCodes={coachRecoveryCodes}
-          devLink={devLink}
-          onSession={(result: MfaSession) => {
-            if (revision !== authRevision.current) return;
-            authRevision.current++;
-            setUser(result.user);
-            if (result.csrf) setCsrf(result.csrf);
-            setCoachRecoveryCodes(result.recoveryCodes ?? []);
-            setError("");
-            setMessage("");
-            setData(emptyDashboard);
-            setCourseData(null);
-            navigate(result.recoveryCodes ? "/learn/security" : "/learn/admin");
-          }}
-          onCodesSaved={() => {
-            setCoachRecoveryCodes([]);
-            navigate("/learn/admin");
-          }}
-          onExit={() => void run(signOut)}
-          onResend={async () => {
-            const result = await api<{ devLink?: string }>(
-              "/auth/resend",
-              "POST",
-              {},
-            );
-            if (revision === authRevision.current) setDevLink(result.devLink);
-          }}
-        />
-      </Suspense>
+      <ChunkBoundary standalone>
+        <Suspense fallback={<LearningBoot />}>
+          <CoachSecurity
+            key={user.id}
+            user={user}
+            recoveryCodes={coachRecoveryCodes}
+            devLink={devLink}
+            onSession={(result: MfaSession) => {
+              if (revision !== authRevision.current) return;
+              authRevision.current++;
+              setUser(result.user);
+              if (result.csrf) setCsrf(result.csrf);
+              setCoachRecoveryCodes(result.recoveryCodes ?? []);
+              setError("");
+              setMessage("");
+              setData(emptyDashboard);
+              setCourseData(null);
+              navigate(
+                result.recoveryCodes ? "/learn/security" : "/learn/admin",
+              );
+            }}
+            onCodesSaved={() => {
+              setCoachRecoveryCodes([]);
+              navigate("/learn/admin");
+            }}
+            onExit={() => void run(signOut)}
+            onResend={async () => {
+              const result = await api<{ devLink?: string }>(
+                "/auth/resend",
+                "POST",
+                {},
+              );
+              if (revision === authRevision.current) setDevLink(result.devLink);
+            }}
+          />
+        </Suspense>
+      </ChunkBoundary>
     );
   }
   const logged = demo ? sampleUser : user;
@@ -824,9 +829,11 @@ export function Platform() {
         />
       ) : mode === "admin" ? (
         user?.role === "coach" ? (
-          <Suspense fallback={<BrandLoader label="Loading coach studio…" />}>
-            <Admin />
-          </Suspense>
+          <ChunkBoundary>
+            <Suspense fallback={<BrandLoader label="Loading coach studio…" />}>
+              <Admin />
+            </Suspense>
+          </ChunkBoundary>
         ) : (
           <div className="academy-empty">
             <h1>COACH ACCESS REQUIRED.</h1>
