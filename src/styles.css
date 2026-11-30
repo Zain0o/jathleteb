@@ -224,6 +224,7 @@ input:focus-visible,
   display: block;
   overflow: hidden;
   width: fit-content;
+  max-width: 100%;
 }
 .header-actions {
   display: flex;
@@ -337,10 +338,13 @@ input:focus-visible,
   margin-left: -0.012em;
   font-weight: 800;
 }
+/* Each line fits on one row at normal spacing. Letting it wrap, rather than
+   forcing one row inside the clipping mask, keeps every letter readable when
+   someone increases letter or word spacing (WCAG 1.4.12). */
 .hero-line {
   display: block;
   width: fit-content;
-  white-space: nowrap;
+  max-width: 100%;
   padding-bottom: 0.07em;
 }
 .hero-content > p {
