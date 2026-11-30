@@ -1,3 +1,4 @@
+import { clickedBackdrop } from "./dialogBackdrop";
 import {
   Component,
   lazy,
@@ -318,7 +319,7 @@ export function TrainingCarousel() {
         aria-label={trainingPhotos[viewed].title}
         onClose={() => setLightboxOpen(false)}
         onClick={(e) => {
-          if (e.target === lightbox.current) lightbox.current?.close();
+          if (clickedBackdrop(e)) lightbox.current?.close();
         }}
       >
         <button

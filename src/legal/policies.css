@@ -124,3 +124,14 @@
     font-size: 10px;
   }
 }
+@media (max-width: 410px) {
+  /* Keep the longer licence link on its own row while the body font loads. */
+  .policy-links {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+  }
+  .policy-links a:last-child {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,3 +1,4 @@
+import { clickedBackdrop } from "../dialogBackdrop";
 import { useEffect, useRef } from "react";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { programmes, type Level } from "../../data";
@@ -51,7 +52,7 @@ export default function ProgrammePreview({
         }
       }}
       onClick={(e) => {
-        if (e.target === dialog.current) onClose();
+        if (clickedBackdrop(e)) onClose();
       }}
     >
       <div className="programme-preview-heading">

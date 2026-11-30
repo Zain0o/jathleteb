@@ -1,3 +1,4 @@
+import { clickedBackdrop } from "./dialogBackdrop";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
@@ -36,7 +37,7 @@ function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
         className="finder-dialog"
         aria-labelledby="finder-title"
         onClick={(e) => {
-          if (e.target === dialog.current) dialog.current?.close();
+          if (clickedBackdrop(e)) dialog.current?.close();
         }}
       >
         <button
