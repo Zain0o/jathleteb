@@ -1234,12 +1234,13 @@ html:has(dialog[open]) {
     grid-template-columns: 1fr;
     gap: 35px;
   }
+  /* Portrait crop so the whole handstand, feet to hands, fits on phones. */
   .athlete-photo {
-    aspect-ratio: 5/4;
-    max-height: 440px;
+    aspect-ratio: 4/5;
+    max-height: 460px;
   }
   .athlete-photo img {
-    object-position: center 47%;
+    object-position: center 30%;
   }
   .athlete-copy h2 {
     font-size: clamp(40px, 9.1vw, 68px);
