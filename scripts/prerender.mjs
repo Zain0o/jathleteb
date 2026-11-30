@@ -24,12 +24,14 @@ async function withPlatformPreloads(html) {
   for (const name of [script, stylesheet])
     if (!entrySource.includes(`assets/${name}`))
       throw new Error(`The entry script does not load ${name}`);
-  // Static imports in the minified chunk, e.g. import{a as b}from"./x-123.js".
+  // Static imports and re-exports in the minified chunk: named, default,
+  // namespace and side-effect forms, e.g. import{a as b}from"./x-123.js".
+  // Dynamic import("./x.js") calls (the lazy coach screens) never match.
   // Files the HTML already loads, such as the entry itself, are skipped.
   const source = await fs.readFile(`dist/assets/${script}`, "utf8");
   const imports = [
     ...source.matchAll(
-      /\bimport\s*(?:\{[^}]*\}\s*from\s*)?"\.\/([\w-]+\.js)"/g,
+      /\b(?:import|export)\s*(?:(?:[\w$]+\s*,?\s*)?(?:\*\s*as\s*[\w$]+|\*|\{[^}]*\})?\s*from\s*)?"\.\/([\w-]+\.js)"/g,
     ),
   ].map((match) => match[1]);
   const modules = [script, ...new Set(imports)].filter(

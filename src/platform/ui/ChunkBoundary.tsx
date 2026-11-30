@@ -18,7 +18,7 @@ export class ChunkBoundary extends Component<
     if (!this.state.failed) return this.props.children;
     const message = (
       <>
-        <p>THIS SCREEN COULDN’T LOAD.</p>
+        <h1>THIS SCREEN COULDN’T LOAD.</h1>
         <span>
           Check your connection, then reload the page to get the latest version.
         </span>

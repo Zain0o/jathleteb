@@ -460,7 +460,13 @@ body:has(.workspace-dialog[open]) {
     gap: 10px;
   }
   .workspace-user-name {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
   }
   .workspace-notifications {
     bottom: calc(88px + var(--safe-bottom));
@@ -484,10 +490,17 @@ body:has(.workspace-dialog[open]) {
   }
 }
 /* Beside the desktop rail the header is narrowest; the avatar initial stands
-   in for the name until the course trail and account actions fit together. */
+   in for the name until the course trail and account actions fit together.
+   The name stays available to screen readers wherever it is hidden. */
 @media (min-width: 801px) and (max-width: 960px) {
   .workspace-user-name {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
   }
 }
 /* Above 420px the breadcrumb shares its row with search and the account
