@@ -100,6 +100,20 @@ for (const level of ["beginner", "intermediate", "advanced"]) {
   }
 }
 
+// Raster copies of the tab icon for iOS home screens and browsers without SVG
+// favicons. iOS shows transparent corners as black, so the touch icon is
+// flattened onto the icon's own background.
+const icon = await fs.readFile("public/wordmark-initial.svg");
+await sharp(icon, { density: 72 * (180 / 32) })
+  .resize(180, 180)
+  .flatten({ background: "#121412" })
+  .png({ compressionLevel: 9 })
+  .toFile("public/apple-touch-icon.png");
+await sharp(icon, { density: 72 })
+  .resize(32, 32)
+  .png({ compressionLevel: 9 })
+  .toFile("public/favicon-32.png");
+
 for (const name of await fs.readdir(dir)) {
   if (name.endsWith(".jpg") && name !== "social.jpg")
     await fs.rename(dir + name, "research/raw/media/" + name);

@@ -108,7 +108,7 @@ for (const name of output) {
       `Server-only configuration in public artifact: ${name}`,
     );
   }
-  if (/^dist\/images\//.test(name)) {
+  if (/\.(?:png|jpe?g|webp|avif|gif)$/i.test(name)) {
     const metadata = await sharp(name).metadata();
     assert.ok(
       !metadata.exif && !metadata.xmp && !metadata.iptc,
