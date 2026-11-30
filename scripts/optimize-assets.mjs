@@ -82,8 +82,9 @@ for (const [input, output] of [
 
 // The generated course covers have no originals in this repository. The
 // beginner court's fine rubber texture made it about twice the size of its
-// siblings, so a cover over budget is re-encoded once at quality 70. Covers
-// within budget, including re-encoded ones, are left untouched on later runs.
+// siblings, so a cover over budget is re-encoded once at quality 70 and only
+// kept if that reaches the budget. Covers within budget are left untouched on
+// later runs.
 for (const level of ["beginner", "intermediate", "advanced"]) {
   const large = `${dir}course-${level}-court-1280.webp`;
   const small = `${dir}course-${level}-court-640.webp`;
@@ -96,7 +97,13 @@ for (const level of ["beginner", "intermediate", "advanced"]) {
     const recompressed = await sharp(await fs.readFile(large))
       .webp({ quality: 70, effort: 6 })
       .toBuffer();
-    await fs.writeFile(large, recompressed);
+    // Only keep a pass that reaches the budget. Re-encoding a file that is
+    // still over budget on every run would lose a little more quality each time.
+    if (recompressed.length <= 200_000) await fs.writeFile(large, recompressed);
+    else
+      console.warn(
+        `${large} is still over budget at quality 70; left unchanged. Replace it from a fresh export.`,
+      );
   }
 }
 
