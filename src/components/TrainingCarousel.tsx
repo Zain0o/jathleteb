@@ -167,7 +167,7 @@ export function TrainingCarousel() {
           {trainingPhotos.map((photo, index) => (
             <a
               className="carousel-static-photo"
-              href={photo.src}
+              href={photo.full}
               key={photo.src}
               aria-label={`View ${photo.title}`}
               onClick={(e) => {
@@ -179,10 +179,15 @@ export function TrainingCarousel() {
             >
               <img
                 src={photo.src}
+                srcSet={`${photo.src} ${photo.srcWidth}w, ${photo.full} ${photo.width}w`}
+                // Cards cover a box up to 320 x 365 CSS px (310 px tall on
+                // phones), so a square photo is drawn up to that height wide.
+                sizes="(max-width: 767px) 310px, 365px"
                 alt={photo.alt}
-                width="900"
-                height="1100"
+                width={photo.width}
+                height={photo.height}
                 loading="lazy"
+                decoding="async"
               />
               <span>{photo.title}</span>
             </a>
@@ -269,7 +274,7 @@ export function TrainingCarousel() {
         </button>
         {lightboxOpen && (
           <img
-            src={trainingPhotos[viewed].src}
+            src={trainingPhotos[viewed].full}
             alt={trainingPhotos[viewed].alt}
             decoding="async"
           />

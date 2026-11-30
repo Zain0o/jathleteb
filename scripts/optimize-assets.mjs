@@ -3,15 +3,24 @@ import sharp from "sharp";
 
 const dir = "public/images/";
 await fs.mkdir("research/raw/media", { recursive: true });
-async function original(name) {
+async function exists(name) {
   try {
-    await fs.access(dir + name);
-    return dir + name;
+    await fs.access(name);
+    return true;
   } catch {
-    return "research/raw/media/" + name;
+    return false;
   }
 }
-for (const [input, output, width] of [
+async function original(name) {
+  if (await exists(dir + name)) return dir + name;
+  if (await exists("research/raw/media/" + name))
+    return "research/raw/media/" + name;
+  return null;
+}
+
+// Full-size web images from the camera originals. The originals stay out of
+// git (research/raw is ignored), so a fresh checkout keeps the committed files.
+const fromOriginals = [
   ["hero.jpg", "hero.webp", 1400],
   ["athlete.jpg", "athlete.webp", 1100],
   ["training-6.jpg", "training-6.webp", 1000],
@@ -20,17 +29,27 @@ for (const [input, output, width] of [
   ["training-1.jpg", "training-foundations.webp", 1000],
   ["training-4.jpg", "training-bars.webp", 1000],
   ["josh-profile.jpg", "training-outdoors.webp", 1000],
-]) {
-  await sharp(await original(input))
-    .rotate()
-    .resize({ width, withoutEnlargement: true })
-    .webp({ quality: 83 })
-    .toFile(dir + output);
+];
+const sources = await Promise.all(
+  fromOriginals.map(([input]) => original(input)),
+);
+if (sources.every(Boolean)) {
+  for (const [index, [, output, width]] of fromOriginals.entries()) {
+    await sharp(sources[index])
+      .rotate()
+      .resize({ width, withoutEnlargement: true })
+      .webp({ quality: 83 })
+      .toFile(dir + output);
+  }
+  await sharp(await original("training-6.jpg"))
+    .resize(1200, 630, { fit: "cover", position: "centre" })
+    .jpeg({ quality: 82 })
+    .toFile(dir + "social.jpg");
+} else {
+  console.log(
+    "Camera originals not found in research/raw/media; kept the committed full-size images.",
+  );
 }
-await sharp(await original("training-6.jpg"))
-  .resize(1200, 630, { fit: "cover", position: "centre" })
-  .jpeg({ quality: 82 })
-  .toFile(dir + "social.jpg");
 for (const [name, width, quality] of [
   ["hero-small", 640, 45],
   ["hero-medium", 800, 42],
@@ -41,6 +60,46 @@ for (const [name, width, quality] of [
     .avif({ quality, effort: 6 })
     .toFile(dir + name + ".avif");
 }
+
+// Smaller copies for places that never show the full size. Training carousel
+// cards are about 280 CSS px (up to 1.3x when focused) and the WebGL canvas
+// caps its pixel ratio at 2, so 640 px covers them; the lightbox keeps the
+// full image. The athlete portrait uses its copy below about 640 device px.
+for (const [input, output] of [
+  ["athlete.webp", "athlete-640.webp"],
+  ["training-6.webp", "training-6-640.webp"],
+  ["training-2.webp", "training-2-640.webp"],
+  ["training-parallettes.webp", "training-parallettes-640.webp"],
+  ["training-foundations.webp", "training-foundations-640.webp"],
+  ["training-bars.webp", "training-bars-640.webp"],
+  ["training-outdoors.webp", "training-outdoors-640.webp"],
+]) {
+  await sharp(dir + input)
+    .resize({ width: 640, withoutEnlargement: true })
+    .webp({ quality: 75, effort: 6 })
+    .toFile(dir + output);
+}
+
+// The generated course covers have no originals in this repository. The
+// beginner court's fine rubber texture made it about twice the size of its
+// siblings, so a cover over budget is re-encoded once at quality 70. Covers
+// within budget, including re-encoded ones, are left untouched on later runs.
+for (const level of ["beginner", "intermediate", "advanced"]) {
+  const large = `${dir}course-${level}-court-1280.webp`;
+  const small = `${dir}course-${level}-court-640.webp`;
+  if ((await fs.stat(small)).size > 60_000)
+    await sharp(large)
+      .resize({ width: 640 })
+      .webp({ quality: 70, effort: 6 })
+      .toFile(small);
+  if ((await fs.stat(large)).size > 200_000) {
+    const recompressed = await sharp(await fs.readFile(large))
+      .webp({ quality: 70, effort: 6 })
+      .toBuffer();
+    await fs.writeFile(large, recompressed);
+  }
+}
+
 for (const name of await fs.readdir(dir)) {
   if (name.endsWith(".jpg") && name !== "social.jpg")
     await fs.rename(dir + name, "research/raw/media/" + name);

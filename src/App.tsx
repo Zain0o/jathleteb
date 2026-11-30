@@ -60,10 +60,16 @@ function Athlete() {
       <Reveal className="athlete-photo">
         <img
           src="/images/athlete.webp"
+          srcSet="/images/athlete-640.webp 640w, /images/athlete.webp 933w"
+          // Rendered width of .athlete-photo: the full column on phones up to
+          // its 460px (4:5) height cap, then 0.87 of the two-column grid,
+          // capped by the 1720px section.
+          sizes="(max-width: 411px) calc(100vw - 44px), (max-width: 767px) 368px, (max-width: 1100px) calc(42.6vw - 21px), (min-width: 1720px) 681px, 39.4vw"
           alt="Josh holding a handstand on outdoor parallel bars"
           width="933"
           height="1400"
           loading="lazy"
+          decoding="async"
         />
         <span className="photo-edge" aria-hidden="true" />
       </Reveal>
