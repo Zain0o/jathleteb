@@ -155,6 +155,39 @@ export function TrainingCarousel() {
     goTo(active + delta);
   }
 
+  function syncActive() {
+    const el = track.current;
+    if (enhanced || !el) return;
+    const pending = requested.current;
+    if (pending !== null) {
+      const card = el.children[pending] as HTMLElement | undefined;
+      const target = card ? clampScroll(el, cardScroll(el, card)) : 0;
+      if (Math.abs(el.scrollLeft - target) > 2) return;
+      requested.current = null;
+      return;
+    }
+    // At the end, keep a trailing card that was stepped to rather than
+    // snapping the announcement back to the first card at that edge.
+    const max = el.scrollWidth - el.clientWidth;
+    const current = el.children[active] as HTMLElement | undefined;
+    if (
+      current &&
+      el.scrollLeft >= max - 2 &&
+      cardScroll(el, current) >= max - 2
+    )
+      return;
+    let closest = 0;
+    let distance = Infinity;
+    Array.from(el.children).forEach((child, index) => {
+      const d = Math.abs(cardScroll(el, child as HTMLElement) - el.scrollLeft);
+      if (d < distance) {
+        closest = index;
+        distance = d;
+      }
+    });
+    setActive(closest);
+  }
+
   return (
     <div
       ref={shell}
@@ -184,39 +217,13 @@ export function TrainingCarousel() {
           onPointerDown={() => (requested.current = null)}
           onWheel={() => (requested.current = null)}
           onTouchStart={() => (requested.current = null)}
-          onScroll={() => {
-            const el = track.current;
-            if (enhanced || !el) return;
-            const pending = requested.current;
-            if (pending !== null) {
-              const card = el.children[pending] as HTMLElement | undefined;
-              const target = card ? clampScroll(el, cardScroll(el, card)) : 0;
-              if (Math.abs(el.scrollLeft - target) > 2) return;
-              requested.current = null;
-              return;
-            }
-            // At the end, keep a trailing card that was stepped to rather than
-            // snapping the announcement back to the first card at that edge.
-            const max = el.scrollWidth - el.clientWidth;
-            const current = el.children[active] as HTMLElement | undefined;
-            if (
-              current &&
-              el.scrollLeft >= max - 2 &&
-              cardScroll(el, current) >= max - 2
-            )
-              return;
-            let closest = 0;
-            let distance = Infinity;
-            Array.from(el.children).forEach((child, index) => {
-              const d = Math.abs(
-                cardScroll(el, child as HTMLElement) - el.scrollLeft,
-              );
-              if (d < distance) {
-                closest = index;
-                distance = d;
-              }
-            });
-            setActive(closest);
+          onFocus={() => (requested.current = null)}
+          onScroll={syncActive}
+          onScrollEnd={() => {
+            // Covers a smooth scroll cut short by focus, resizing or the
+            // browser, so the label never stays on an unreached card.
+            requested.current = null;
+            syncActive();
           }}
         >
           {trainingPhotos.map((photo, index) => (
