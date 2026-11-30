@@ -197,16 +197,26 @@
   color: var(--muted);
 }
 
+/* The 404 fills whatever space the shared header and footer leave, so it
+   needs no hard-coded footer height and the footer always meets the bottom. */
+#root:has(.not-found) {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+#root:has(.not-found) > main {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
 .not-found {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  /* One screen with the shared header and footer (196px tall with policy
-     links; 328px once it wraps on phones). */
-  min-height: calc(100svh - var(--header-height) - 196px);
+  flex: 1 0 auto;
   display: flex;
   align-items: center;
-  padding: 100px var(--gutter) 120px;
+  padding: clamp(32px, 5svh, 100px) var(--gutter) clamp(40px, 7svh, 120px);
   padding-inline: var(--frame-left) var(--frame-right);
 }
 .not-found-code {
@@ -240,7 +250,8 @@
   margin-bottom: 28px;
 }
 .not-found h1 {
-  font-size: clamp(70px, 9.5vw, 150px);
+  /* Height-aware so short laptop windows keep the page on one screen. */
+  font-size: clamp(70px, min(9.5vw, 14svh), 150px);
   line-height: 0.86;
   letter-spacing: -0.035em;
 }
@@ -432,8 +443,7 @@
     gap: 4px;
   }
   .not-found {
-    padding-block: 65px 90px;
-    min-height: calc(100svh - var(--header-height) - 328px);
+    padding-block: clamp(40px, 8svh, 65px) clamp(48px, 10svh, 90px);
   }
   .not-found h1 {
     font-size: clamp(65px, 17vw, 110px);
