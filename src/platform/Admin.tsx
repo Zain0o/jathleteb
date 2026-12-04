@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { PlanReviews } from "./PlanReviews";
 import { api } from "./api";
 import type { Checkin, Course, Lesson, Order } from "./types";
 import { displayDate } from "./types";
@@ -128,7 +129,14 @@ export function Admin() {
         className="academy-filters coach-studio-tabs"
         aria-label="Coach studio sections"
       >
-        {["Courses", "Students", "Check-ins", "Purchases", "Media"].map((t) => (
+        {[
+          "Courses",
+          "Plan reviews",
+          "Students",
+          "Check-ins",
+          "Purchases",
+          "Media",
+        ].map((t) => (
           <button
             key={t}
             disabled={busy}
@@ -153,6 +161,7 @@ export function Admin() {
         <p>Loading the coach studio…</p>
       ) : (
         <>
+          {tab === "Plan reviews" && <PlanReviews />}
           {tab === "Courses" && (
             <>
               <div className="academy-row">

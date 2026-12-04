@@ -19,6 +19,7 @@ import type {
 import { emptyDashboard } from "./types";
 import { sampleCourses, sampleLessons } from "./sample";
 import { Shell } from "./Shell";
+import { TrainingIntake } from "./TrainingIntake";
 import { Dashboard } from "./Dashboard";
 import { Courses } from "./Courses";
 import { CoursePlayer } from "./CoursePlayer";
@@ -135,10 +136,12 @@ export function Platform() {
       ? "Learning & coaching"
       : mode === "course"
         ? (courseData?.course.title ?? "Programme")
-        : mode === "admin"
-          ? "Coach studio"
-          : (workspacePages.find((page) => page.path === (mode && `/${mode}`))
-              ?.label ?? "Learning & coaching"));
+        : mode === "training"
+          ? "Your training"
+          : mode === "admin"
+            ? "Coach studio"
+            : (workspacePages.find((page) => page.path === (mode && `/${mode}`))
+                ?.label ?? "Learning & coaching"));
   useEffect(() => {
     document.title = `${pageTitle}${demo ? " (sample)" : ""} | JATHLETEB`;
   }, [pageTitle, demo]);
@@ -647,6 +650,8 @@ export function Platform() {
         </>
       ) : mode === "" ? (
         <Dashboard data={workspace} prefix={prefix} />
+      ) : mode === "training" ? (
+        <TrainingIntake key={logged.id} demo={demo} />
       ) : mode === "courses" ? (
         <Courses
           user={logged}
