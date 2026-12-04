@@ -11,6 +11,7 @@ const origin = fixtureOrigin(
 );
 const browser = await chromium.launch({
   channel: "chrome",
+  args: ["--enable-automation"],
   chromiumSandbox: true,
   headless: true,
   env: browserEnvironment(),
