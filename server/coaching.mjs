@@ -299,7 +299,7 @@ async function paidIntent(stripe, id, order, config) {
   return intent.id;
 }
 
-async function verifyCurrentPayment(stripe, order, config) {
+export async function verifyCurrentPayment(stripe, order, config) {
   const plan = plans(config)[order.plan];
   if (
     !plan.price ||

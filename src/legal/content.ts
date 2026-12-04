@@ -1,4 +1,4 @@
-export const policyVersion = "13 November 2026";
+export const policyVersion = "4 December 2026";
 export type PolicyKey = "terms" | "privacy" | "copyright";
 export const policies: Record<
   PolicyKey,
@@ -119,6 +119,13 @@ export const policies: Record<
           "Coach accounts also use an encrypted authenticator secret, hashes of one-use backup codes and security-attempt records. The setup key and new backup codes are shown during setup so the coach can save them privately; they are not sent to an external QR-code service. Password resets do not remove an enrolled authenticator.",
           "Hosting and security providers may process request information such as IP address and user agent to deliver and protect the service. Video access stores a short-lived playback grant linked to your account, current session and lesson. The on-screen watermark shows your account name and a shortened account reference, not your email address.",
           "The sample workspace keeps demonstration changes in the current page session. It does not turn a sample enrolment into a real purchase, send check-ins to Josh, or unlock private coaching contact access.",
+        ],
+      },
+      {
+        title: "Training intake and optional draft assistance",
+        paragraphs: [
+          "Your training intake records your goals, experience, equipment, available days, rep counts, requested package and whether you want a suitability discussion. Do not include medical details or unrelated sensitive information. Josh can see your answers and review your starting level. Private draft plans are not visible to other customers.",
+          "AI draft assistance is optional and disabled until provider arrangements are verified. If you opt in and it is enabled, Groq receives your training answers together with programme material and draft feedback to help prepare a plan for Josh. We do not add your account name or email to that request; avoid including identifying details in free-text answers. Josh reviews and approves a draft before separately sending it to your account. You can choose manual review, or contact Josh to withdraw permission for future AI processing. Provider data settings, retention and any international-transfer arrangements must be verified before this feature is enabled.",
         ],
       },
       {

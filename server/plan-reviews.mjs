@@ -1,0 +1,349 @@
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { z } from "zod";
+import { fail } from "./security.mjs";
+import {
+  intakeSchema,
+  placementFor,
+  coachingRules,
+} from "./training-policy.mjs";
+import { verifyCurrentPayment } from "./coaching.mjs";
+
+const version = z.object({ revision: z.number().int().positive() }).strict();
+const levels = z.enum(["beginner", "intermediate", "advanced"]);
+const sourceFor = async (level) => {
+  const source = JSON.parse(
+    await readFile(
+      new URL(
+        `./programme-sources/${levels.parse(level)}.json`,
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  return `${source.title}\nSource revision: ${source.revision}\n${source.corrections.join("\n")}\n\n${source.text}`;
+};
+const aiReady = (config) =>
+  Boolean(
+    config.groqKey &&
+    config.aiFreeTierVerified &&
+    config.aiDataSettingsVerified,
+  );
+
+export async function planReviewRoutes(
+  app,
+  { db, config, stripe, sendNotice },
+) {
+  app.get(
+    "/api/training-intakes",
+    { preHandler: app.requireUser },
+    async (request) => ({
+      intakes: (
+        await db.query(
+          `SELECT i.id,i.answers,i.placement,i.created_at,
+      CASE WHEN p.sent_at IS NOT NULL THEN p.body ELSE NULL END AS plan,
+      p.sent_at FROM training_intakes i LEFT JOIN plan_reviews p ON p.intake_id=i.id
+      WHERE i.user_id=$1 ORDER BY i.created_at DESC LIMIT 30`,
+          [request.user.id],
+        )
+      ).rows,
+    }),
+  );
+  app.post(
+    "/api/training-intakes",
+    {
+      preHandler: app.requireUser,
+      config: { rateLimit: { max: 5, timeWindow: "1 hour" } },
+    },
+    async (request) => {
+      if (!request.user.verified)
+        fail(
+          403,
+          "Verify your email before sending your training information.",
+        );
+      const answers = intakeSchema.parse(request.body);
+      const placement = placementFor(answers);
+      const id = randomUUID();
+      await db.query(
+        "INSERT INTO training_intakes(id,user_id,answers,placement) VALUES($1,$2,$3,$4)",
+        [id, request.user.id, answers, placement],
+      );
+      return { id, placement };
+    },
+  );
+  app.get(
+    "/api/admin/plan-reviews",
+    { preHandler: app.requireCoach },
+    async () => ({
+      aiReady: aiReady(config),
+      items: (
+        await db.query(`SELECT i.id AS intake_id,i.answers,i.placement,i.created_at,u.name,u.email,
+      p.id,p.source_level,p.source_text,p.body,p.revision,p.approved_revision,p.sent_at,p.email_sent_at
+      FROM training_intakes i JOIN users u ON u.id=i.user_id
+      LEFT JOIN plan_reviews p ON p.intake_id=i.id ORDER BY i.created_at DESC LIMIT 200`)
+      ).rows,
+    }),
+  );
+  app.post(
+    "/api/admin/plan-reviews",
+    { preHandler: app.requireCoach },
+    async (request) => {
+      const { intakeId, level } = z
+        .object({ intakeId: z.string().uuid(), level: levels })
+        .strict()
+        .parse(request.body);
+      const intake = (
+        await db.query("SELECT * FROM training_intakes WHERE id=$1", [intakeId])
+      ).rows[0];
+      if (!intake) fail(404, "Training information not found.");
+      if (!["customised", "coaching"].includes(intake.answers.offer))
+        fail(409, "Fixed programmes do not include a personalised draft.");
+      const source = await sourceFor(level);
+      const id = randomUUID();
+      await db.query(
+        "INSERT INTO plan_reviews(id,intake_id,source_level,source_text) VALUES($1,$2,$3,$4)",
+        [id, intakeId, level, source],
+      );
+      return { id };
+    },
+  );
+  async function locked(tx, id, revision) {
+    const row = (
+      await tx.query("SELECT * FROM plan_reviews WHERE id=$1 FOR UPDATE", [id])
+    ).rows[0];
+    if (!row) fail(404, "Draft not found.");
+    if (row.sent_at)
+      fail(409, "This version has already been sent and cannot be changed.");
+    if (row.revision !== revision)
+      fail(409, "This draft changed. Refresh and review the latest version.");
+    return row;
+  }
+  app.put(
+    "/api/admin/plan-reviews/:id",
+    { preHandler: app.requireCoach },
+    async (request) => {
+      const b = version
+        .extend({ body: z.string().trim().min(1).max(30000) })
+        .parse(request.body);
+      await db.transaction(async (tx) => {
+        await locked(tx, request.params.id, b.revision);
+        await tx.query(
+          "UPDATE plan_reviews SET body=$1,revision=revision+1,approved_revision=NULL,approved_by=NULL,updated_at=now() WHERE id=$2",
+          [b.body, request.params.id],
+        );
+      });
+      return { ok: true };
+    },
+  );
+  app.post(
+    "/api/admin/plan-reviews/:id/generate",
+    {
+      preHandler: app.requireCoach,
+      config: { rateLimit: { max: 3, timeWindow: "1 minute" } },
+    },
+    async (request) => {
+      const b = version
+        .extend({ feedback: z.string().trim().max(2000) })
+        .parse(request.body);
+      if (!aiReady(config))
+        fail(
+          409,
+          "AI drafting is off until the free-tier account and data settings are verified. You can edit the plan yourself.",
+        );
+      const row = (
+        await db.query(
+          `SELECT p.*,i.answers FROM plan_reviews p JOIN training_intakes i ON i.id=p.intake_id WHERE p.id=$1`,
+          [request.params.id],
+        )
+      ).rows[0];
+      if (!row || row.sent_at || row.revision !== b.revision)
+        fail(409, "Refresh the draft before generating.");
+      if (!row.answers.aiConsent)
+        fail(409, "The customer has chosen a manual review.");
+      if (row.answers.needsDiscussion)
+        fail(409, "Discuss suitability with the customer before drafting.");
+      // Fixed host/model, no tools, no paid fallback and no automatic retries.
+      // The operator must verify the actual provider account is on Free.
+      const response = await fetch(
+        "https://api.groq.com/openai/v1/chat/completions",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${config.groqKey}`,
+            "Content-Type": "application/json",
+          },
+          signal: AbortSignal.timeout(45000),
+          body: JSON.stringify({
+            model: "openai/gpt-oss-120b",
+            temperature: 0.2,
+            max_completion_tokens: 4000,
+            messages: [
+              { role: "system", content: coachingRules },
+              {
+                role: "user",
+                content: JSON.stringify({
+                  source: row.source_text,
+                  training: row.answers,
+                  previousDraft: row.body,
+                  feedback: b.feedback,
+                }),
+              },
+            ],
+          }),
+        },
+      );
+      if (!response.ok)
+        fail(
+          409,
+          "Drafting is unavailable or the free allowance has been reached. No paid fallback was used. Try later or edit manually.",
+        );
+      const body = z
+        .string()
+        .trim()
+        .min(20)
+        .max(30000)
+        .parse((await response.json()).choices?.[0]?.message?.content);
+      await db.transaction(async (tx) => {
+        await locked(tx, row.id, b.revision);
+        await tx.query(
+          "UPDATE plan_reviews SET body=$1,revision=revision+1,approved_revision=NULL,approved_by=NULL,updated_at=now() WHERE id=$2",
+          [body, row.id],
+        );
+      });
+      return { ok: true };
+    },
+  );
+  app.post(
+    "/api/admin/plan-reviews/:id/approve",
+    { preHandler: app.requireCoach },
+    async (request) => {
+      const b = version.parse(request.body);
+      await db.transaction(async (tx) => {
+        const row = await locked(tx, request.params.id, b.revision);
+        if (!row.body.trim())
+          fail(409, "Write and save a plan before approving it.");
+        await tx.query(
+          "UPDATE plan_reviews SET approved_revision=revision,approved_by=$1,updated_at=now() WHERE id=$2",
+          [request.user.id, row.id],
+        );
+      });
+      return { ok: true };
+    },
+  );
+  app.post(
+    "/api/admin/plan-reviews/:id/send",
+    { preHandler: app.requireCoach },
+    async (request) => {
+      const b = version.parse(request.body);
+      await db.transaction(async (tx) => {
+        // Lock the customer first, matching payment revocation/account deletion.
+        const target = (
+          await tx.query(
+            "SELECT i.user_id FROM plan_reviews p JOIN training_intakes i ON i.id=p.intake_id WHERE p.id=$1",
+            [request.params.id],
+          )
+        ).rows[0];
+        if (!target) fail(404, "Draft not found.");
+        await tx.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [
+          target.user_id,
+        ]);
+        const row = await locked(tx, request.params.id, b.revision);
+        if (row.approved_revision !== row.revision)
+          fail(409, "Approve this exact version before sending.");
+        const intake = (
+          await tx.query("SELECT answers FROM training_intakes WHERE id=$1", [
+            row.intake_id,
+          ])
+        ).rows[0];
+        if (intake.answers.offer !== "coaching")
+          fail(
+            409,
+            "Customised programme payment verification is not connected yet. This draft remains private.",
+          );
+        if (!stripe || !config.stripeWebhookSecret)
+          fail(
+            409,
+            "Payment verification is not connected. This draft remains private.",
+          );
+        const orders = (
+          await tx.query(
+            "SELECT * FROM coaching_orders WHERE user_id=$1 AND status='paid' ORDER BY confirmed_at DESC LIMIT 10 FOR UPDATE",
+            [target.user_id],
+          )
+        ).rows;
+        let eligible = false;
+        for (const order of orders) {
+          try {
+            const intent = await verifyCurrentPayment(stripe, order, config);
+            const blocked = (
+              await tx.query(
+                "SELECT 1 FROM coaching_payment_blocks WHERE payment_intent=$1 UNION ALL SELECT 1 FROM stripe_payment_states WHERE payment_intent=$1 AND status IN ('refunded','disputed')",
+                [intent],
+              )
+            ).rows.length;
+            if (!blocked) {
+              eligible = true;
+              break;
+            }
+          } catch (error) {
+            if (error.statusCode !== 403) throw error;
+          }
+        }
+        if (!eligible)
+          fail(
+            409,
+            "A confirmed, current coaching payment is required before sending.",
+          );
+        await tx.query(
+          "UPDATE plan_reviews SET sent_at=now(),updated_at=now() WHERE id=$1",
+          [row.id],
+        );
+      });
+      return {
+        ok: true,
+        message:
+          "Plan released to the customer’s account. Send the email notification separately.",
+      };
+    },
+  );
+  app.post(
+    "/api/admin/plan-reviews/:id/notify",
+    { preHandler: app.requireCoach },
+    async (request) => {
+      const b = version.parse(request.body);
+      // Hold the row lock during a bounded provider call to prevent duplicate
+      // concurrent notifications. The stable key covers an uncertain timeout.
+      await db.transaction(async (tx) => {
+        const row = (
+          await tx.query(
+            `SELECT p.*,u.email FROM plan_reviews p JOIN training_intakes i ON i.id=p.intake_id JOIN users u ON u.id=i.user_id WHERE p.id=$1 FOR UPDATE OF p`,
+            [request.params.id],
+          )
+        ).rows[0];
+        if (!row?.sent_at)
+          fail(409, "Send the approved plan to the account first.");
+        if (row.revision !== b.revision)
+          fail(409, "Refresh before notifying the customer.");
+        if (row.email_sent_at) return;
+        if (Date.now() - new Date(row.sent_at).getTime() > 23 * 3600000)
+          fail(
+            409,
+            "The safe email retry window has ended. Contact the customer directly.",
+          );
+        if (config.devMail)
+          fail(409, "Email delivery is disabled in this local preview.");
+        await sendNotice(
+          row.email,
+          "Your JATHLETEB plan is ready",
+          `Josh has reviewed your plan. Sign in to view it: ${config.origin}/learn/training`,
+          `plan-${row.id}-${row.revision}`,
+        );
+        await tx.query(
+          "UPDATE plan_reviews SET email_sent_at=now() WHERE id=$1",
+          [row.id],
+        );
+      });
+      return { ok: true };
+    },
+  );
+}

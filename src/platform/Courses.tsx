@@ -40,6 +40,12 @@ export function Courses({
         </h1>
         <p>One clear path. Your own pace.</p>
       </div>
+      {!demo && (
+        <p className="academy-notice">
+          Not sure where to start?{" "}
+          <a href="/learn/training">Share your training details with Josh</a>.
+        </p>
+      )}
       <ProgrammeFilters value={level} onChange={setLevel} counts={counts} />
       <p className="workspace-result-count" role="status">
         {visible.length} {visible.length === 1 ? "programme" : "programmes"}

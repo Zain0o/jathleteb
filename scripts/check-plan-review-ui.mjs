@@ -1,0 +1,182 @@
+import assert from "node:assert/strict";
+import { chromium, expect } from "@playwright/test";
+import {
+  browserEnvironment,
+  assertChromeVersion,
+  assertSandboxArguments,
+  fixtureOrigin,
+} from "./browser-policy.mjs";
+const origin = fixtureOrigin(
+  process.env.BROWSER_TEST_ORIGIN ?? "http://127.0.0.1:5191",
+);
+const browser = await chromium.launch({
+  channel: "chrome",
+  args: ["--enable-automation"],
+  chromiumSandbox: true,
+  headless: true,
+  env: browserEnvironment(),
+});
+assertChromeVersion(browser.version());
+const session = await browser.newBrowserCDPSession();
+try {
+  const { arguments: args } = await session.send(
+    "Browser.getBrowserCommandLine",
+  );
+  assertSandboxArguments(args);
+} finally {
+  await session.detach();
+}
+try {
+  for (const width of [393, 1280]) {
+    const page = await browser.newPage({
+      viewport: { width, height: 900 },
+      serviceWorkers: "block",
+    });
+    let coach = false,
+      submitted;
+    const row = {
+      intake_id: "intake-fixture",
+      id: "draft-fixture",
+      name: "Test customer",
+      email: "fixture@example.test",
+      answers: {
+        goal: "Build endurance",
+        experience: "One year",
+        equipment: "Bars",
+        days: 3,
+        pullups: 12,
+        dips: 20,
+        pushups: 25,
+        muscleups: 2,
+        needsDiscussion: false,
+        aiConsent: false,
+        offer: "coaching",
+      },
+      placement: {
+        level: "intermediate",
+        reason: "Most rep ranges decide your level.",
+      },
+      source_text: "Monday dips: 5 × 15–20\nWeekly source programme",
+      body: "Draft for Josh to review.",
+      revision: 1,
+      approved_revision: null,
+      sent_at: null,
+      email_sent_at: null,
+    };
+    await page.route("**/*", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin) return route.abort();
+      if (!url.pathname.startsWith("/api/")) return route.continue();
+      let response = {};
+      if (url.pathname === "/api/session")
+        response = {
+          csrf: "fixture",
+          user: {
+            id: coach ? "coach" : "student",
+            name: "Fixture",
+            email: "fixture@example.test",
+            verified: true,
+            role: coach ? "coach" : "student",
+          },
+        };
+      if (url.pathname === "/api/courses") response = { courses: [] };
+      if (url.pathname === "/api/dashboard")
+        response = {
+          courses: [],
+          workouts: [],
+          skills: [],
+          checkins: [],
+          orders: [],
+        };
+      if (url.pathname === "/api/training-intakes") {
+        if (route.request().method() === "POST") {
+          submitted = route.request().postDataJSON();
+          response = { id: "new-intake", placement: row.placement };
+        } else response = { intakes: [] };
+      }
+      if (url.pathname === "/api/admin")
+        response = {
+          courses: [],
+          students: [],
+          checkins: [],
+          orders: [],
+          media: [],
+        };
+      if (url.pathname === "/api/admin/plan-reviews")
+        response = { aiReady: false, items: [row] };
+      if (url.pathname === "/api/admin/plan-reviews/draft-fixture") {
+        row.body = route.request().postDataJSON().body;
+        row.revision++;
+        row.approved_revision = null;
+      }
+      if (url.pathname.endsWith("/approve"))
+        row.approved_revision = row.revision;
+      if (url.pathname.endsWith("/send"))
+        row.sent_at = new Date().toISOString();
+      await route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify(response),
+      });
+    });
+    await page.goto(origin + "/learn/training");
+    await page
+      .getByLabel("What would you like to achieve?")
+      .fill("Build endurance");
+    await page
+      .getByLabel("What training have you done so far?")
+      .fill("One year");
+    await page.getByLabel("What equipment can you use?").fill("Bars");
+    for (const label of ["Pull-ups", "Dips", "Push-ups", "Muscle-ups"])
+      await page.getByLabel(label, { exact: true }).fill("12");
+    await page.getByRole("radio", { name: /Online coaching/ }).check();
+    assert.equal(
+      await page.getByRole("checkbox", { name: /Optional/ }).isChecked(),
+      false,
+    );
+    await page
+      .getByRole("button", { name: "Send my training details" })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "THANK YOU. JOSH HAS YOUR DETAILS." }),
+    ).toBeVisible();
+    assert.equal(submitted.aiConsent, false);
+    coach = true;
+    await page.goto(origin + "/learn/admin");
+    await page
+      .getByRole("button", { name: "Plan reviews", exact: true })
+      .click();
+    await page.getByLabel("Customer request").selectOption(row.intake_id);
+    await expect(
+      page.getByRole("button", { name: "Prepare AI draft for review" }),
+    ).toBeDisabled();
+    await expect(
+      page.getByRole("button", { name: "Send approved plan to account" }),
+    ).toBeDisabled();
+    await page
+      .getByLabel("Proposed plan and changes")
+      .fill("Updated draft for review.");
+    await expect(
+      page.getByRole("button", { name: "Approve this version" }),
+    ).toBeDisabled();
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await page.getByRole("button", { name: "Approve this version" }).click();
+    await page
+      .getByRole("button", { name: "Send approved plan to account" })
+      .click();
+    await expect(
+      page.getByRole("button", {
+        name: "Email the customer their plan is ready",
+      }),
+    ).toBeVisible();
+    assert.equal(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth,
+      ),
+      false,
+    );
+    await page.close();
+    console.log(`Training intake and review UI passed at ${width}px.`);
+  }
+} finally {
+  await browser.close();
+}

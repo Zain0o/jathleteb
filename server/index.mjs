@@ -54,6 +54,9 @@ const config = {
   supabaseBucket: process.env.SUPABASE_MEDIA_BUCKET,
   mailKey: process.env.RESEND_API_KEY,
   mailFrom: process.env.MAIL_FROM,
+  groqKey: process.env.GROQ_API_KEY,
+  aiFreeTierVerified: process.env.AI_FREE_TIER_VERIFIED === "1",
+  aiDataSettingsVerified: process.env.AI_DATA_SETTINGS_VERIFIED === "1",
   coachMfaRequired: production,
   coachMfaKey: process.env.COACH_MFA_KEY,
 };

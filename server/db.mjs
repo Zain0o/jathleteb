@@ -12,6 +12,8 @@ import { migrateCoachMfa } from "./migrations/0008-coach-mfa.mjs";
 import { migrateSessionFamilies } from "./migrations/0009-session-families.mjs";
 import { migrateSkillCreatedAt } from "./migrations/0010-skill-created-at.mjs";
 
+import { migratePlanReviews } from "./migrations/0011-plan-reviews.mjs";
+
 export async function openDatabase({
   url,
   directory = ".platform-data/postgres",
@@ -179,6 +181,18 @@ export async function openDatabase({
       await migrateSkillCreatedAt(tx);
       await tx.query(
         "INSERT INTO schema_migrations(version) VALUES('0010-skill-created-at')",
+      );
+    }
+    if (
+      !(
+        await tx.query(
+          "SELECT 1 FROM schema_migrations WHERE version='0011-plan-reviews'",
+        )
+      ).rows[0]
+    ) {
+      await migratePlanReviews(tx);
+      await tx.query(
+        "INSERT INTO schema_migrations(version) VALUES('0011-plan-reviews')",
       );
     }
   });
