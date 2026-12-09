@@ -11,5 +11,5 @@ export const purchaseConsent = {
   customised:
     "I want Josh to start preparing my personalised plan straight away. I understand that if I cancel before it is delivered I pay for the work already done, and that there are no refunds once my plan PDF has been downloaded. My statutory rights are not affected.",
   coaching:
-    "I want coaching to start straight away. I understand that if I cancel within 14 days I pay for the coaching already provided, and that after that there are no refunds for a change of mind. My statutory rights are not affected.",
+    "I want coaching to start straight away. I understand that if I cancel within 14 days of purchase I am refunded the price minus a £100 non-refundable setup fee, and that after 14 days there are no refunds, although Josh will work with me to fix any problems. My statutory rights are not affected.",
 };

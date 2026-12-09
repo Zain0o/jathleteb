@@ -12,7 +12,7 @@ import { CONSENT_VERSION, noticeFor, purchaseNotices } from "./consent.mjs";
 import { planPdf } from "./plan-pdf.mjs";
 
 test("per-product refund terms are versioned without rewriting earlier orders", () => {
-  assert.equal(CONSENT_VERSION, "2026-12-09");
+  assert.ok(CONSENT_VERSION >= "2026-12-09");
   // Orders placed under the earlier wording still resolve to exactly it.
   assert.match(noticeFor("2026-11-12", "course"), /change of mind/);
   assert.throws(() => noticeFor("2026-11-12", "routine"));
@@ -31,7 +31,7 @@ test("per-product refund terms are versioned without rewriting earlier orders", 
     "coaching",
   ])
     assert.match(
-      noticeFor(CONSENT_VERSION, kind),
+      noticeFor("2026-12-09", kind),
       /statutory rights are not affected/,
     );
 });

@@ -14,6 +14,7 @@ const when = (value) =>
   }).format(new Date(value));
 const plans = {
   monthly: "Monthly online coaching (renews monthly until cancelled)",
+  "four-week": "4-week online coaching (one payment)",
   "twelve-week": "12-week online coaching (one payment)",
 };
 
@@ -27,6 +28,9 @@ const followUps = {
   customised:
     "Send your training details from your account and Josh will prepare your plan. If you cancel before it is delivered you pay only for the work already done. There are no refunds once your plan PDF has been downloaded.",
   coaching:
+    "You requested coaching to start straight away. Contact Josh within 14 days of purchase to cancel; refunds are the price minus the £100 setup fee. Josh handles refunds personally.",
+  // Wording for coaching orders accepted before the 2026-12-10 terms.
+  "coaching-legacy":
     "You requested coaching to start straight away. If you cancel within 14 days you pay only for the coaching already provided.",
 };
 
@@ -34,6 +38,10 @@ function message(kind, row, origin) {
   const item = kind === "course" ? row.title : plans[row.plan];
   // Orders made before per-product terms recorded no kind and used "course".
   const terms = kind === "course" ? (row.consent_kind ?? "course") : kind;
+  const followUp =
+    terms === "coaching" && row.consent_version < "2026-12-10"
+      ? followUps["coaching-legacy"]
+      : followUps[terms];
   return {
     subject: "Your JATHLETEB purchase confirmation",
     text: [
@@ -46,7 +54,7 @@ function message(kind, row, origin) {
       ].join("\n"),
       `Before paying, on ${when(row.consent_at)} (UK time), you accepted these purchase terms (also shown on the payment page):`,
       `"${noticeFor(row.consent_version, terms)}"`,
-      followUps[terms],
+      followUp,
       "This does not affect your rights if something is faulty, not as described, or not provided with reasonable care and skill.",
       `Your account: ${origin}/learn/account\nQuestions or problems: jathleteb@gmail.com`,
       "Keep this email for your records.",

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { api } from "./api";
 import type { Checkin, Exercise, Skill, Workout } from "./types";
+import { lateBy } from "./late";
 import { today, displayDate, weekStart } from "./types";
 import { onlineCoaching } from "../data";
 /** Asks once more before a record is removed; Escape or Cancel keeps it. */
@@ -540,6 +541,26 @@ export function Progress({
     </>
   );
 }
+// Josh's weekly check-in questions (4 December 2026).
+const checkinQuestions = [
+  [
+    "sessions",
+    "Sessions completed",
+    "Which sessions did you complete this week?",
+  ],
+  ["improved", "What improved", "More reps, better form, a new skill…"],
+  [
+    "difficulty",
+    "Too hard or too easy",
+    "Anything that felt too hard or too easy?",
+  ],
+  [
+    "recovery",
+    "Sleep, energy and food",
+    "How were your sleep, energy and eating?",
+  ],
+  ["questions", "Questions for Josh", "Anything you’d like Josh to help with?"],
+] as const;
 export function Checkins({
   checkins,
   onSend,
@@ -580,8 +601,8 @@ export function Checkins({
     <p className="academy-help">
       Josh’s coaching service includes personalised training, nutrition
       guidance, form analysis, weekly check-ins, direct WhatsApp support and
-      progressive overload tracking. £{onlineCoaching.monthlyPrice}
-      /month or £{onlineCoaching.twelveWeekPrice} for 12 weeks.{" "}
+      progressive overload tracking. £{onlineCoaching.fourWeekPrice} for 4 weeks
+      or £{onlineCoaching.twelveWeekPrice} for 12 weeks.{" "}
       {onlineCoaching.whatsAppAccess}
     </p>
   );
@@ -628,7 +649,15 @@ export function Checkins({
               if (
                 (await onSend({
                   week: f.get("week"),
-                  message: f.get("message"),
+                  // Josh's weekly questions, saved as one labelled update.
+                  message: checkinQuestions
+                    .map(([name, label]) => [
+                      label,
+                      String(f.get(name) ?? "").trim(),
+                    ])
+                    .filter(([, answer]) => answer)
+                    .map(([label, answer]) => `${label}\n${answer}`)
+                    .join("\n\n"),
                 })) &&
                 draftRevision.current === submittedRevision
               )
@@ -651,19 +680,23 @@ export function Checkins({
                 required
               />
             </label>
-            <label>
-              Your update
-              <textarea
-                name="message"
-                required
-                minLength={10}
-                maxLength={5000}
-                placeholder="What went well? What felt difficult? What would you like help with?"
-              />
-            </label>
+            {checkinQuestions.map(([name, label, hint], i) => (
+              <label key={name}>
+                {label}
+                <textarea
+                  name={name}
+                  required={i === 0}
+                  minLength={i === 0 ? 10 : undefined}
+                  maxLength={900}
+                  rows={i === 0 ? 3 : 2}
+                  placeholder={hint}
+                />
+              </label>
+            ))}
             <p className="academy-help">
               Share training feedback only. Avoid sending medical details or
-              other sensitive personal information.
+              other sensitive personal information. If an exercise hurts, stop
+              it and message Josh before training through it.
             </p>
             <button className="academy-button" disabled={busy}>
               {demo ? "Save sample check-in" : "Send check-in"}
@@ -690,7 +723,9 @@ export function Checkins({
                     {c.feedback ||
                       (demo
                         ? "Sample check-ins are not sent to Josh, so no feedback will arrive."
-                        : "Your update is ready for the coach to review.")}
+                        : c.late_notice_at
+                          ? `Josh’s reply is taking longer than expected. Expect it by ${lateBy(c.late_notice_at)}.`
+                          : "Your update is ready for the coach to review.")}
                   </p>
                 </div>
               </article>

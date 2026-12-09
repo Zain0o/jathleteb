@@ -30,32 +30,37 @@ const lessonSchema = z.object({
 });
 export async function adminRoutes(app, { db, config }) {
   app.get("/api/admin", { preHandler: app.requireCoach }, async () => {
-    const [courses, students, checkins, orders, media] = await Promise.all([
-      db.query(
-        "SELECT c.*,(SELECT count(*)::int FROM enrolments e WHERE e.course_id=c.id AND e.active) AS students FROM courses c ORDER BY CASE level WHEN 'beginner' THEN 0 WHEN 'intermediate' THEN 1 ELSE 2 END,created_at DESC",
-      ),
-      db.query(
-        "SELECT u.id,u.email,u.name,u.verified,u.created_at,(SELECT count(*)::int FROM enrolments e WHERE e.user_id=u.id AND e.active) AS courses,(SELECT count(*)::int FROM lesson_progress p WHERE p.user_id=u.id) AS completed,(SELECT count(*)::int FROM workouts w WHERE w.user_id=u.id) AS workouts FROM users u WHERE role='student' ORDER BY created_at DESC LIMIT 500",
-      ),
-      db.query(
-        "SELECT c.id,c.user_id,to_char(c.week,'YYYY-MM-DD') AS week,c.message,c.feedback,c.replied_at,c.created_at,u.name,u.email FROM checkins c JOIN users u ON u.id=c.user_id ORDER BY c.created_at DESC LIMIT 200",
-      ),
-      db.query(
-        `SELECT o.*,u.name,c.title,c.product,e.first_opened_at,(SELECT p.downloaded_at FROM plan_reviews p WHERE p.order_id=o.id) AS plan_downloaded_at
+    const [courses, students, checkins, orders, media, waitlist] =
+      await Promise.all([
+        db.query(
+          "SELECT c.*,(SELECT count(*)::int FROM enrolments e WHERE e.course_id=c.id AND e.active) AS students FROM courses c ORDER BY CASE level WHEN 'beginner' THEN 0 WHEN 'intermediate' THEN 1 ELSE 2 END,created_at DESC",
+        ),
+        db.query(
+          "SELECT u.id,u.email,u.name,u.verified,u.created_at,(SELECT count(*)::int FROM enrolments e WHERE e.user_id=u.id AND e.active) AS courses,(SELECT count(*)::int FROM lesson_progress p WHERE p.user_id=u.id) AS completed,(SELECT count(*)::int FROM workouts w WHERE w.user_id=u.id) AS workouts FROM users u WHERE role='student' ORDER BY created_at DESC LIMIT 500",
+        ),
+        db.query(
+          "SELECT c.id,c.user_id,to_char(c.week,'YYYY-MM-DD') AS week,c.message,c.feedback,c.replied_at,c.late_notice_at,c.created_at,u.name,u.email FROM checkins c JOIN users u ON u.id=c.user_id ORDER BY c.created_at DESC LIMIT 200",
+        ),
+        db.query(
+          `SELECT o.*,u.name,c.title,c.product,e.first_opened_at,(SELECT p.downloaded_at FROM plan_reviews p WHERE p.order_id=o.id) AS plan_downloaded_at
         FROM orders o JOIN users u ON u.id=o.user_id JOIN courses c ON c.id=o.course_id
         LEFT JOIN enrolments e ON e.user_id=o.user_id AND e.course_id=o.course_id AND e.session_id=o.session_id
         ORDER BY o.created_at DESC LIMIT 200`,
-      ),
-      db.query(
-        "SELECT id,original_name,mime,size FROM media ORDER BY created_at DESC LIMIT 500",
-      ),
-    ]);
+        ),
+        db.query(
+          "SELECT id,original_name,mime,size FROM media ORDER BY created_at DESC LIMIT 500",
+        ),
+        db.query(
+          "SELECT w.user_id,w.created_at,w.contacted_at,u.name,u.email FROM coaching_waitlist w JOIN users u ON u.id=w.user_id ORDER BY w.created_at LIMIT 200",
+        ),
+      ]);
     return {
       courses: courses.rows,
       students: students.rows,
       checkins: checkins.rows,
       orders: orders.rows,
       media: media.rows,
+      waitlist: waitlist.rows,
       limits: { mediaMaxMb: config.mediaMaxMb },
     };
   });
@@ -205,6 +210,22 @@ export async function adminRoutes(app, { db, config }) {
           "This check-in is no longer available. Your feedback was not saved.",
         );
       return { ok: true };
+    },
+  );
+  app.post(
+    "/api/admin/checkins/:id/late",
+    { preHandler: app.requireCoach },
+    async (request) => {
+      z.object({})
+        .strict()
+        .parse(request.body ?? {});
+      const saved = await db.query(
+        "UPDATE checkins SET late_notice_at=now() WHERE id=$1 AND replied_at IS NULL RETURNING late_notice_at",
+        [request.params.id],
+      );
+      if (!saved.rows[0])
+        fail(409, "This check-in has already been answered or was removed.");
+      return { lateNoticeAt: saved.rows[0].late_notice_at };
     },
   );
   app.patch(
