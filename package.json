@@ -12,8 +12,8 @@
     "verify:security": "node scripts/verify-security.mjs"
   },
   "dependencies": {
-    "@fontsource/barlow-condensed": "^5.3.0",
-    "@fontsource/manrope": "^5.3.0",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/manrope": "^5.3.2",
     "@phosphor-icons/react": "^2.1.10",
     "motion": "^14.7.1",
     "ogl": "^1.0.11",
@@ -21,15 +21,15 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
-    "@playwright/test": "^1.64.1",
-    "@types/react": "^19.3.0",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.1.2",
-    "lighthouse": "^13.5.0",
-    "prettier": "^3.9.10",
-    "sharp": "^0.35.5",
+    "@vitejs/plugin-react": "^6.3.1",
+    "lighthouse": "^13.7.0",
+    "prettier": "^3.10.2",
+    "sharp": "^0.35.6",
     "typescript": "^7.0.2",
-    "vite": "^8.3.5"
+    "vite": "^8.4.1"
   }
 }
