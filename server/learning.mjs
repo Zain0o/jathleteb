@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { fail } from "./security.mjs";
+import { programmeContent, programmeSummary } from "./programmes.mjs";
 const date = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -26,11 +27,16 @@ export async function learningRoutes(app, { db }) {
   app.get("/api/courses", async (request) => {
     const rows = (
       await db.query(
-        "SELECT c.id,c.title,c.level,c.description,c.image,c.sample,c.coaching,(SELECT count(*)::int FROM lessons l WHERE l.course_id=c.id) AS lesson_count,EXISTS(SELECT 1 FROM enrolments e WHERE e.course_id=c.id AND e.user_id=$1 AND e.active AND (c.sample OR e.source='stripe')) AS enrolled FROM courses c WHERE published ORDER BY CASE level WHEN 'beginner' THEN 0 WHEN 'intermediate' THEN 1 ELSE 2 END",
+        "SELECT c.id,c.title,c.level,c.description,c.image,c.sample,c.coaching,c.programme_key,(SELECT count(*)::int FROM lessons l WHERE l.course_id=c.id) AS lesson_count,EXISTS(SELECT 1 FROM enrolments e WHERE e.course_id=c.id AND e.user_id=$1 AND e.active AND (c.sample OR e.source='stripe')) AS enrolled FROM courses c WHERE published ORDER BY CASE level WHEN 'beginner' THEN 0 WHEN 'intermediate' THEN 1 ELSE 2 END",
         [request.user?.id ?? null],
       )
     ).rows;
-    return { courses: rows };
+    return {
+      courses: rows.map(({ programme_key, ...course }) => ({
+        ...course,
+        programme: programmeSummary(programme_key),
+      })),
+    };
   });
   app.post(
     "/api/courses/:id/enrol",
@@ -60,11 +66,13 @@ export async function learningRoutes(app, { db }) {
       await courseAccess(request, request.params.id);
       const course = (
         await db.query(
-          "SELECT id,title,level,description,image,sample FROM courses WHERE id=$1",
+          "SELECT id,title,level,description,image,sample,programme_key FROM courses WHERE id=$1",
           [request.params.id],
         )
       ).rows[0];
       if (!course) fail(404, "Course not found.");
+      // Access was checked above; only then is the paid programme returned.
+      const { programme_key, ...details } = course;
       const lessons = (
         await db.query(
           "SELECT l.*,EXISTS(SELECT 1 FROM lesson_progress p WHERE p.lesson_id=l.id AND p.user_id=$2) AS completed FROM lessons l WHERE course_id=$1 ORDER BY position",
@@ -72,7 +80,8 @@ export async function learningRoutes(app, { db }) {
         )
       ).rows;
       return {
-        course,
+        course: details,
+        programme: programmeContent(programme_key),
         lessons,
         progressRevision: request.user.progress_revision,
       };

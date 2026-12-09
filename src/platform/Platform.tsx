@@ -11,6 +11,7 @@ import type {
   Course,
   Dashboard as Data,
   Lesson,
+  Programme,
   User,
   Workout,
   Skill,
@@ -23,6 +24,8 @@ import { TrainingIntake } from "./TrainingIntake";
 import { Dashboard } from "./Dashboard";
 import { Courses } from "./Courses";
 import { CoursePlayer } from "./CoursePlayer";
+import { ProgrammeView, programmeSelection } from "./ProgrammeView";
+import "./programme.css";
 import { Workouts, Progress, Checkins } from "./Tracking";
 import { Auth, Account } from "./Auth";
 import type { MfaSession } from "./CoachSecurity";
@@ -91,6 +94,7 @@ export function Platform() {
     [demoProgressRevision, setDemoProgressRevision] = useState(0);
   const [remoteCourseData, setCourseData] = useState<{
     course: Course;
+    programme?: Programme | null;
     lessons: Lesson[];
     progressRevision: number;
   } | null>(null);
@@ -303,9 +307,12 @@ export function Platform() {
     if (demo || !courseId || needsCoachSecurity) return;
     let cancelled = false;
     if (user)
-      void api<{ course: Course; lessons: Lesson[]; progressRevision: number }>(
-        `/courses/${courseId}`,
-      )
+      void api<{
+        course: Course;
+        programme: Programme | null;
+        lessons: Lesson[];
+        progressRevision: number;
+      }>(`/courses/${courseId}`)
         .then((c) => {
           if (!cancelled) setCourseData(c);
         })
@@ -668,14 +675,38 @@ export function Platform() {
           busy={busy}
         />
       ) : mode === "course" ? (
-        courseData ? (
+        courseData?.programme &&
+        new URLSearchParams(query).get("view") !== "lessons" &&
+        !new URLSearchParams(query).has("lesson") ? (
+          <ProgrammeView
+            course={courseData.course}
+            programme={courseData.programme}
+            lessons={courseData.lessons}
+            prefix={prefix}
+            selection={programmeSelection(
+              courseData.programme,
+              new URLSearchParams(query),
+            )}
+            onSelect={({ week, day, exercise }) => {
+              const params = new URLSearchParams({ week: String(week) });
+              if (day) params.set("day", day);
+              if (exercise) params.set("exercise", exercise);
+              history.replaceState(
+                {},
+                "",
+                `${prefix}/course/${courseId}?${params}`,
+              );
+              setQuery(location.search);
+            }}
+          />
+        ) : courseData ? (
           <CoursePlayer
             key={`${courseData.course.id}:${courseData.progressRevision}`}
             {...courseData}
             prefix={prefix}
             selected={new URLSearchParams(query).get("lesson") ?? ""}
             onSelect={(id) => {
-              const next = `${prefix}/course/${courseId}?lesson=${id}`;
+              const next = `${prefix}/course/${courseId}?${courseData.programme ? "view=lessons&" : ""}lesson=${id}`;
               history.replaceState({}, "", next);
               setQuery(location.search);
             }}

@@ -193,7 +193,11 @@ export function Admin() {
                       <strong>{c.title}</strong>
                       <small>
                         {c.level} · {c.published ? "Published" : "Draft"} ·{" "}
-                        {c.sample ? "Sample" : "Paid"}
+                        {c.programme_key
+                          ? "12-week programme"
+                          : c.sample
+                            ? "Sample"
+                            : "Paid"}
                       </small>
                     </span>
                     <span>Edit programme</span>
@@ -233,6 +237,7 @@ export function Admin() {
                         await editCourse({
                           ...body,
                           id: editing?.id ?? result.id!,
+                          programme_key: editing?.programme_key ?? null,
                         } as Course);
                       });
                     }}
@@ -308,8 +313,11 @@ export function Admin() {
                         name="sample"
                         type="checkbox"
                         defaultChecked={editing?.sample ?? true}
+                        disabled={Boolean(editing?.programme_key)}
                       />
-                      Sample programme (free enrolment)
+                      {editing?.programme_key
+                        ? "12-week programmes are always paid. Add a Stripe Price ID, then publish."
+                        : "Sample programme (free enrolment)"}
                     </label>
                     <label className="academy-checkbox">
                       <input

@@ -86,7 +86,9 @@ export function Courses({
               />
               <div>
                 <p className="academy-eyebrow">
-                  {c.level} · {c.lesson_count ?? c.total ?? 0} lessons
+                  {c.programme
+                    ? `${c.level} · 12 weeks · ${c.programme.days} days a week · ${c.programme.weighted ? "weighted included" : "bodyweight"}`
+                    : `${c.level} · ${c.lesson_count ?? c.total ?? 0} lessons`}
                 </p>
                 <h2>{c.title}</h2>
                 <p>{c.description}</p>
