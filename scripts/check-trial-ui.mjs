@@ -71,6 +71,15 @@ try {
       page.getByRole("heading", { name: "Pull-ups", level: 2 }),
     ).toBeVisible();
     await expect(page.getByText("Technique video coming soon")).toBeVisible();
+    // The open examples exist in week 1 only; week 2 is fully locked.
+    await page.getByLabel("Week", { exact: true }).selectOption("2");
+    await expect(page.getByRole("button", { name: /^Pull-ups/ })).toHaveCount(
+      0,
+    );
+    await expect(
+      page.getByRole("button", { name: /^Locked exercise/ }).first(),
+    ).toBeVisible();
+    await page.getByLabel("Week", { exact: true }).selectOption("1");
     // A locked exercise says to purchase, and shows only placeholders.
     await page
       .getByRole("button", { name: /^Locked exercise \d+, purchase to see$/ })
