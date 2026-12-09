@@ -146,13 +146,11 @@ export function Platform() {
           ? (courseData?.course.title ?? "Programme")
           : mode === "training"
             ? "Your training"
-            : mode === "trial"
-              ? "Free trial"
-              : mode === "admin"
-                ? "Coach studio"
-                : (workspacePages.find(
-                    (page) => page.path === (mode && `/${mode}`),
-                  )?.label ?? "Learning & coaching"));
+            : mode === "admin"
+              ? "Coach studio"
+              : (workspacePages.find(
+                  (page) => page.path === (mode && `/${mode}`),
+                )?.label ?? "Learning & coaching"));
   useEffect(() => {
     document.title = `${pageTitle}${demo ? " (sample)" : ""} | JATHLETEB`;
   }, [pageTitle, demo]);
