@@ -15,30 +15,73 @@ const denied = () =>
     403,
     "This benefit requires a confirmed, active online coaching payment.",
   );
+// Monthly subscriptions are kept for existing subscribers only; new clients
+// buy a one-off 4- or 12-week block (Josh, 4 December 2026).
 const plans = (config) => ({
   monthly: {
     price: config.coachingMonthlyPriceId,
     amount: 20000,
     mode: "subscription",
   },
+  "four-week": {
+    price: config.coachingFourWeekPriceId,
+    amount: 20000,
+    mode: "payment",
+    days: 28,
+  },
   "twelve-week": {
     price: config.coachingTwelveWeekPriceId,
     amount: 50000,
     mode: "payment",
+    days: 84,
   },
 });
+// A current client (paid current block or monthly subscription) can always
+// renew, even while coaching is full or paused.
+async function holdsPlace(db, userId) {
+  return Boolean(
+    (
+      await db.query(
+        `SELECT 1 FROM coaching_orders WHERE user_id=$1 AND status='paid' AND (plan='monthly'
+          OR (plan='four-week' AND confirmed_at > now()-interval '28 days')
+          OR (plan='twelve-week' AND confirmed_at > now()-interval '84 days')) LIMIT 1`,
+        [userId],
+      )
+    ).rows[0],
+  );
+}
+export const coachingCapacity = (config) =>
+  // 0 pauses new coaching sales; an invalid value falls back to 25.
+  Number.isInteger(config.coachingCapacity) && config.coachingCapacity >= 0
+    ? config.coachingCapacity
+    : 25;
+// Clients currently holding a coaching place: a current one-off block, a paid
+// monthly subscription, or a checkout started in the last 40 minutes (Checkout
+// sessions for coaching expire after 32). The caller's own orders never count,
+// so an active client can always renew.
+async function placesTaken(db, userId) {
+  return (
+    await db.query(
+      `SELECT count(DISTINCT user_id)::int AS n FROM coaching_orders WHERE user_id IS NOT NULL AND user_id IS DISTINCT FROM $1 AND (
+        (status='paid' AND (plan='monthly'
+          OR (plan='four-week' AND confirmed_at > now()-interval '28 days')
+          OR (plan='twelve-week' AND confirmed_at > now()-interval '84 days')))
+        OR (status='pending' AND created_at > now()-interval '40 minutes'))`,
+      [userId ?? null],
+    )
+  ).rows[0].n;
+}
 
 export function validateCoachingConfig(config) {
-  for (const id of [
+  const ids = [
     config.coachingMonthlyPriceId,
+    config.coachingFourWeekPriceId,
     config.coachingTwelveWeekPriceId,
-  ])
-    if (id && !/^price_[A-Za-z0-9]+$/.test(id))
+  ].filter(Boolean);
+  for (const id of ids)
+    if (!/^price_[A-Za-z0-9]+$/.test(id))
       throw new Error("Invalid server-side coaching Price configuration.");
-  if (
-    config.coachingMonthlyPriceId &&
-    config.coachingMonthlyPriceId === config.coachingTwelveWeekPriceId
-  )
+  if (new Set(ids).size !== ids.length)
     throw new Error("Coaching plans require distinct Stripe Prices.");
   if (!config.coachingWhatsappUrl) return;
   let url;
@@ -328,10 +371,11 @@ export async function verifyCurrentPayment(stripe, order, config) {
     session.amount_total !== order.amount
   )
     denied();
-  if (order.plan === "twelve-week") {
+  if (plan.days) {
     if (
       !order.confirmed_at ||
-      Date.now() >= new Date(order.confirmed_at).getTime() + 84 * 86400000 ||
+      Date.now() >=
+        new Date(order.confirmed_at).getTime() + plan.days * 86400000 ||
       reference(session.payment_intent) !== order.payment_intent
     )
       denied();
@@ -458,7 +502,7 @@ export async function coachingRoutes(app, { db, config, stripe }) {
       stripe &&
       config.stripeWebhookSecret &&
       config.coachingWhatsappUrl &&
-      config.coachingMonthlyPriceId &&
+      config.coachingFourWeekPriceId &&
       config.coachingTwelveWeekPriceId,
     );
     const orders = request.user
@@ -469,6 +513,29 @@ export async function coachingRoutes(app, { db, config, stripe }) {
           )
         ).rows
       : [];
+    const userId = request.user?.id ?? null;
+    const full = (await placesTaken(db, userId)) >= coachingCapacity(config);
+    // Offer renewal in the last week of a current one-off block.
+    const ending = userId
+      ? (
+          await db.query(
+            `SELECT plan,confirmed_at + CASE plan WHEN 'four-week' THEN interval '28 days' ELSE interval '84 days' END AS ends_at
+            FROM coaching_orders WHERE user_id=$1 AND status='paid' AND plan IN ('four-week','twelve-week')
+            ORDER BY confirmed_at DESC LIMIT 1`,
+            [userId],
+          )
+        ).rows[0]
+      : null;
+    const endsAt = ending && new Date(ending.ends_at).getTime();
+    const waitlisted = userId
+      ? Boolean(
+          (
+            await db.query("SELECT 1 FROM coaching_waitlist WHERE user_id=$1", [
+              userId,
+            ])
+          ).rows[0],
+        )
+      : false;
     return {
       checkout: configured
         ? liveMode(config)
@@ -476,8 +543,60 @@ export async function coachingRoutes(app, { db, config, stripe }) {
           : "test"
         : "not-connected",
       orders,
+      full,
+      waitlisted,
+      monthlySales: Boolean(config.coachingMonthlySales),
+      renewal:
+        endsAt && endsAt > Date.now() && endsAt - Date.now() <= 7 * 86400000
+          ? { plan: ending.plan, endsAt: new Date(endsAt).toISOString() }
+          : null,
     };
   });
+  // Coaching waiting list. Josh contacts people himself when a place opens.
+  app.post(
+    "/api/coaching/waitlist",
+    {
+      preHandler: app.requireUser,
+      config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
+    },
+    async (request) => {
+      z.object({})
+        .strict()
+        .parse(request.body ?? {});
+      if (!request.user.verified)
+        fail(403, "Verify your email before joining the waiting list.");
+      await db.query(
+        "INSERT INTO coaching_waitlist(user_id) VALUES($1) ON CONFLICT DO NOTHING",
+        [request.user.id],
+      );
+      return { waitlisted: true };
+    },
+  );
+  app.delete(
+    "/api/coaching/waitlist",
+    { preHandler: app.requireUser },
+    async (request) => {
+      await db.query("DELETE FROM coaching_waitlist WHERE user_id=$1", [
+        request.user.id,
+      ]);
+      return { waitlisted: false };
+    },
+  );
+  app.post(
+    "/api/admin/coaching/waitlist/:userId/contacted",
+    { preHandler: app.requireCoach },
+    async (request) => {
+      z.object({})
+        .strict()
+        .parse(request.body ?? {});
+      const updated = await db.query(
+        "UPDATE coaching_waitlist SET contacted_at=coalesce(contacted_at,now()) WHERE user_id=$1 RETURNING user_id",
+        [request.params.userId],
+      );
+      if (!updated.rows[0]) fail(404, "This person is no longer waiting.");
+      return { ok: true };
+    },
+  );
   app.post(
     "/api/coaching/portal",
     {
@@ -536,14 +655,32 @@ export async function coachingRoutes(app, { db, config, stripe }) {
           fail(403, "Verify your email before purchasing.");
         const { plan: key } = z
           .object({
-            plan: z.enum(["monthly", "twelve-week"]),
+            plan: z.enum(["monthly", "four-week", "twelve-week"]),
             consent: z.unknown(),
           })
           .strict()
           .parse(request.body);
         requireConsent(request.body, fail);
+        if (key === "monthly" && !config.coachingMonthlySales)
+          fail(
+            410,
+            "Monthly coaching is no longer offered to new clients. Choose 4 weeks or 12 weeks.",
+          );
         const plan = plans(config)[key];
         if (!plan.price) fail(503, "This coaching plan is not configured.");
+        // Josh coaches a limited number of clients at a time. Serialise the
+        // count with other checkouts so two buyers cannot take the last place.
+        await tx.query(
+          "SELECT id FROM coaching_capacity WHERE id=1 FOR UPDATE",
+        );
+        if (
+          !(await holdsPlace(tx, request.user.id)) &&
+          (await placesTaken(tx, request.user.id)) >= coachingCapacity(config)
+        )
+          fail(
+            409,
+            "Online coaching is full right now. Join the waiting list and Josh will contact you when a place opens.",
+          );
         const price = await stripe.prices.retrieve(plan.price);
         if (!matchingPrice(price, plan, config))
           fail(503, "This coaching plan is not configured correctly.");
@@ -619,7 +756,13 @@ export async function coachingRoutes(app, { db, config, stripe }) {
           metadata: { coachingOrderId: id },
           ...(plan.mode === "subscription"
             ? { subscription_data: { metadata: { coachingOrderId: id } } }
-            : { customer_creation: "always" }),
+            : {
+                customer_creation: "always",
+                // A started checkout holds a coaching place until it expires.
+                // Stripe requires at least 30 minutes from session creation,
+                // which happens after this transaction commits.
+                expires_at: Math.floor(Date.now() / 1000) + 32 * 60,
+              }),
           custom_text: { submit: { message: purchaseNotices.coaching } },
           success_url: `${config.origin}/learn/account?coaching=confirmation-pending&order=${id}`,
           cancel_url: `${config.origin}/#coaching`,

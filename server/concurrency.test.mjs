@@ -278,3 +278,103 @@ test("PostgreSQL concurrency preserves capacity and recovery-token lock ordering
     },
   );
 });
+
+test("PostgreSQL coaching checkouts cannot take the same last place", async (t) => {
+  const schema = `capacity_${randomUUID().replaceAll("-", "")}`;
+  const db = await openDatabase({ url, schema });
+  const observer = new pg.Client({ connectionString: url });
+  await observer.connect();
+  const directory = await mkdtemp(
+    path.join(os.tmpdir(), "jathleteb-capacity-"),
+  );
+  let sessions = 0;
+  const stripe = {
+    prices: {
+      retrieve: async (id) => ({
+        id,
+        active: true,
+        livemode: false,
+        currency: "gbp",
+        unit_amount: 20000,
+        type: "one_time",
+      }),
+    },
+    checkout: {
+      sessions: {
+        create: async () => ({
+          id: `cs_capacity_${++sessions}`,
+          status: "open",
+          url: "https://checkout.stripe.com/local-fixture",
+        }),
+        retrieve: async (id) => ({
+          id,
+          status: "open",
+          url: "https://checkout.stripe.com/local-fixture",
+        }),
+      },
+    },
+  };
+  const config = {
+    origin: "http://127.0.0.1:5173",
+    devMail: true,
+    stripeWebhookSecret: "whsec_local_fixture",
+    mediaDirectory: directory,
+    coachingFourWeekPriceId: "price_Four",
+    coachingTwelveWeekPriceId: "price_Twelve",
+    coachingWhatsappUrl: "https://chat.whatsapp.com/" + "C".repeat(22),
+    coachingCapacity: 1,
+  };
+  const app = await buildApp({ db, stripe, config, sendMail: async () => {} });
+  t.after(async () => {
+    await app.close();
+    await db.close();
+    await observer.query(`DROP SCHEMA ${schema} CASCADE`);
+    await observer.end();
+    await rm(directory, { recursive: true, force: true });
+  });
+  const buyers = [];
+  for (let i = 0; i < 4; i++) {
+    const id = randomUUID(),
+      token = randomUUID();
+    await db.query(
+      "INSERT INTO users(id,email,name,password_hash,verified) VALUES($1,$2,'Racer','unused',true)",
+      [id, `${id}@example.test`],
+    );
+    await db.query(
+      "INSERT INTO sessions(token_hash,user_id,csrf,expires_at) VALUES($1,$2,'fixture',now()+interval '1 day')",
+      [digest(token), id],
+    );
+    buyers.push(token);
+  }
+  const results = await Promise.all(
+    buyers.map((token, i) =>
+      app.inject({
+        method: "POST",
+        url: "/api/coaching/checkout",
+        remoteAddress: `127.0.4.${i + 1}`,
+        headers: {
+          origin: config.origin,
+          cookie: `jathleteb=${token}`,
+          "x-csrf-token": "fixture",
+        },
+        payload: { plan: "four-week", consent: true },
+      }),
+    ),
+  );
+  const codes = results.map((r) => r.statusCode).sort();
+  // Exactly one buyer holds the single place; the others are told it is full
+  // (or, if the lock wait expires, asked to retry). Nobody over-books it.
+  assert.equal(codes.filter((c) => c === 200).length, 1, JSON.stringify(codes));
+  assert.ok(
+    codes.every((c) => [200, 409, 503].includes(c)),
+    JSON.stringify(codes),
+  );
+  assert.equal(
+    (
+      await observer.query(
+        `SELECT count(*)::int AS n FROM ${schema}.coaching_orders WHERE status='pending'`,
+      )
+    ).rows[0].n,
+    1,
+  );
+});

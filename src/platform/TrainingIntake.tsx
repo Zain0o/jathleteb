@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import "./plan-reviews.css";
+import { lateBy } from "./late";
 type Intake = {
   id: string;
   placement: { level: string | null; reason: string };
   plan: string | null;
   sent_at: string | null;
   downloaded_at?: string | null;
+  late_notice_at?: string | null;
 };
 const offers = [
   [
@@ -277,9 +279,10 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                   </a>
                 </>
               ) : (
-                <p>
-                  Details received. Your personalised plan, if included in your
-                  purchase, will appear here after Josh sends it.
+                <p role={i.late_notice_at ? "status" : undefined}>
+                  {i.late_notice_at
+                    ? `Your plan is taking longer than expected. Expect it by ${lateBy(i.late_notice_at)}.`
+                    : "Details received. Your personalised plan, if included in your purchase, will appear here after Josh sends it."}
                 </p>
               )}
             </article>

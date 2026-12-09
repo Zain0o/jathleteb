@@ -209,7 +209,7 @@ export async function learningRoutes(app, { db }) {
           [id],
         ),
         db.query(
-          "SELECT id,to_char(week,'YYYY-MM-DD') AS week,message,feedback FROM checkins WHERE user_id=$1 ORDER BY checkins.week DESC LIMIT 100",
+          "SELECT id,to_char(week,'YYYY-MM-DD') AS week,message,feedback,CASE WHEN replied_at IS NULL THEN late_notice_at END AS late_notice_at FROM checkins WHERE user_id=$1 ORDER BY checkins.week DESC LIMIT 100",
           [id],
         ),
         db.query(

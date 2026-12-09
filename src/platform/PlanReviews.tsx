@@ -14,6 +14,7 @@ type Review = {
   approved_revision: number | null;
   sent_at: string | null;
   email_sent_at: string | null;
+  late_notice_at: string | null;
 };
 type Data = { items: Review[]; aiReady: boolean };
 export function PlanReviews() {
@@ -118,6 +119,33 @@ export function PlanReviews() {
                 <h3>{current.name}</h3>
                 <p>{current.email}</p>
                 <p>{current.placement.reason}</p>
+                {!current.sent_at &&
+                  ["coaching", "customised"].includes(
+                    String(current.answers.offer),
+                  ) && (
+                    <div className="academy-row">
+                      <button
+                        type="button"
+                        className="academy-secondary"
+                        disabled={busy}
+                        onClick={() =>
+                          void run(
+                            `/admin/training-intakes/${current.intake_id}/late`,
+                            {},
+                          )
+                        }
+                      >
+                        {current.late_notice_at
+                          ? "Send the late notice again"
+                          : "Tell the customer it’s taking longer"}
+                      </button>
+                      <p className="academy-help">
+                        {current.late_notice_at
+                          ? `Told ${new Date(current.late_notice_at).toLocaleString("en-GB")} to expect it within 48 hours.`
+                          : "Shows “taking longer than expected, expect it within 48 hours” in their account."}
+                      </p>
+                    </div>
+                  )}
                 <dl className="training-facts">
                   {Object.entries(current.answers).map(([key, value]) => (
                     <div key={key}>
@@ -317,9 +345,9 @@ function ReviewEditor({
                 </button>
               </div>
               {row.answers.offer === "customised" && (
-                <p className="academy-notice">
-                  £50 payment verification is not connected yet. You can prepare
-                  and approve this draft, but sending remains blocked.
+                <p className="academy-help">
+                  Sending needs a confirmed £50 customised plan payment from
+                  this customer that has not already delivered a plan.
                 </p>
               )}
             </>
