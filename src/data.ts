@@ -2,7 +2,7 @@ export type Level = "beginner" | "intermediate" | "advanced";
 export const levels: Level[] = ["beginner", "intermediate", "advanced"];
 export const coursePrice = 250;
 export const onlineCoaching = {
-  monthlyPrice: 200,
+  fourWeekPrice: 200,
   twelveWeekPrice: 500,
   enquiryUrl: "https://www.instagram.com/jathleteb/",
   whatsAppAccess:
@@ -180,7 +180,7 @@ export const faqs = [
   },
   {
     question: "How much is online coaching?",
-    answer: `Online coaching is £${onlineCoaching.monthlyPrice} per month or £${onlineCoaching.twelveWeekPrice} for 12 weeks. Message COACHING to Josh on Instagram to enquire. These are the coaching service prices; the sample courses in this platform preview are free to explore and do not take payments.`,
+    answer: `Online coaching is £${onlineCoaching.fourWeekPrice} for 4 weeks or £${onlineCoaching.twelveWeekPrice} for 12 weeks, with a limited number of places. Message COACHING to Josh on Instagram to enquire. These are the coaching service prices; the sample courses in this platform preview are free to explore and do not take payments.`,
   },
   {
     question: "Where do I buy my programme?",

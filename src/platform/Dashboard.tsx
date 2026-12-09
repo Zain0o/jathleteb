@@ -137,7 +137,7 @@ export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
             Write a check-in
           </a>
           <a href="/#coaching" className="coach-service-link">
-            Online coaching: £{onlineCoaching.monthlyPrice}/month or £
+            Online coaching: £{onlineCoaching.fourWeekPrice}/4 weeks or £
             {onlineCoaching.twelveWeekPrice}/12 weeks
           </a>
         </section>

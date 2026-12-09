@@ -37,6 +37,13 @@ type AdminData = {
   checkins: Checkin[];
   orders: Order[];
   media: Media[];
+  waitlist?: {
+    user_id: string;
+    name: string;
+    email: string;
+    created_at: string;
+    contacted_at: string | null;
+  }[];
   limits?: { mediaMaxMb: number };
 };
 const blankCourse = {
@@ -622,9 +629,31 @@ export function Admin() {
                           maxLength={5000}
                         />
                       </label>
-                      <button disabled={busy} className="academy-button">
-                        Save feedback
-                      </button>
+                      <div className="academy-row">
+                        <button disabled={busy} className="academy-button">
+                          Save feedback
+                        </button>
+                        {!c.replied_at && (
+                          <button
+                            type="button"
+                            className="academy-secondary"
+                            disabled={busy}
+                            onClick={() =>
+                              void run(async () => {
+                                await api(
+                                  `/admin/checkins/${c.id}/late`,
+                                  "POST",
+                                  {},
+                                );
+                              })
+                            }
+                          >
+                            {c.late_notice_at
+                              ? "Late notice sent · send again"
+                              : "Tell them it’s taking longer"}
+                          </button>
+                        )}
+                      </div>
                     </form>
                   </article>
                 ))
@@ -635,6 +664,59 @@ export function Admin() {
           )}
           {tab === "Purchases" && (
             <>
+              <h2>COACHING WAITING LIST</h2>
+              <p>
+                People who asked for a coaching place while coaching was full.
+                Contact them yourself when a place opens, then mark them as
+                contacted.
+              </p>
+              {data.waitlist?.length ? (
+                <div className="academy-table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Joined</th>
+                        <th>Contacted</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.waitlist.map((w) => (
+                        <tr key={w.user_id}>
+                          <td>{w.name}</td>
+                          <td>{w.email}</td>
+                          <td>{displayDate(w.created_at)}</td>
+                          <td>
+                            {w.contacted_at ? (
+                              displayDate(w.contacted_at)
+                            ) : (
+                              <button
+                                type="button"
+                                className="academy-secondary"
+                                disabled={busy}
+                                onClick={() =>
+                                  void run(async () => {
+                                    await api(
+                                      `/admin/coaching/waitlist/${w.user_id}/contacted`,
+                                      "POST",
+                                      {},
+                                    );
+                                  })
+                                }
+                              >
+                                Mark contacted
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p>Nobody is waiting.</p>
+              )}
               <h2>PURCHASES</h2>
               <p>
                 Payments are confirmed by Stripe webhooks. Refunds and disputes

@@ -24,7 +24,13 @@ const versions = {
       "You asked for coaching to start straight away. If you cancel within 14 days you pay for the coaching already provided. After that there are no refunds for a change of mind. Your statutory rights are not affected.",
   },
 };
-export const CONSENT_VERSION = "2026-12-09";
+// Josh's coaching refund terms (4 December 2026) for the 4- and 12-week blocks.
+versions["2026-12-10"] = {
+  ...versions["2026-12-09"],
+  coaching:
+    "You asked for coaching to start straight away. If you cancel within 14 days of purchase you are refunded the price minus a £100 non-refundable setup fee (£100 back on the 4-week block, £400 back on the 12-week block). After 14 days there are no refunds, but Josh will work with you to fix any problems. Your statutory rights are not affected.",
+};
+export const CONSENT_VERSION = "2026-12-10";
 export const productKinds = ["course", "programme", "routine", "customised"];
 export const purchaseNotices = versions[CONSENT_VERSION];
 export const noticeFor = (version, kind) =>
