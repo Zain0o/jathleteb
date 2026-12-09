@@ -377,6 +377,12 @@ test("weekly PDFs, 12-week programmes and £50 plans sell with their own terms a
     ).rows[0].order_id,
     custom.id,
   );
+  // A customised plan is delivered once; it does not get follow-on versions.
+  assert.equal(
+    (await coach.call(`${unpaid.root}/revise`, "POST", { revision: 2 }))
+      .statusCode,
+    409,
+  );
   // The same payment cannot deliver a second plan.
   const second = await approvedDraft(buyer);
   assert.equal(
