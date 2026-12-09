@@ -92,6 +92,8 @@ export type Checkin = {
   feedback: string;
   name?: string;
   user_id?: string;
+  late_notice_at?: string | null;
+  replied_at?: string | null;
 };
 export type Order = {
   id: string;

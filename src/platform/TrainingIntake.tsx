@@ -9,6 +9,7 @@ type Placement = {
   weighted?: string;
   flag?: string;
 };
+import { lateBy } from "./late";
 type Intake = {
   id: string;
   placement: Placement;
@@ -16,6 +17,7 @@ type Intake = {
   sent_at: string | null;
   downloaded_at?: string | null;
   answers: { offer?: string };
+  late_notice_at?: string | null;
 };
 // Josh's plan-builder answer 7: the £50 plan is one week, repeated.
 // TODO(Josh): for how many weeks to repeat it before checking back.
@@ -375,9 +377,10 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                   </a>
                 </>
               ) : (
-                <p>
-                  Details received. Your personalised plan, if included in your
-                  purchase, will appear here after Josh sends it.
+                <p role={i.late_notice_at ? "status" : undefined}>
+                  {i.late_notice_at
+                    ? `Your plan is taking longer than expected. Expect it by ${lateBy(i.late_notice_at)}.`
+                    : "Details received. Your personalised plan, if included in your purchase, will appear here after Josh sends it."}
                 </p>
               )}
             </article>

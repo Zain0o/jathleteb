@@ -7,7 +7,7 @@ import { purchaseConsent } from "./consent";
 
 type CoachingOrder = {
   id: string;
-  plan: "monthly" | "twelve-week";
+  plan: "monthly" | "four-week" | "twelve-week";
   amount: number;
   currency: string;
   status: string;
@@ -17,7 +17,20 @@ type CoachingOrder = {
 type CoachingState = {
   checkout: "not-connected" | "test" | "live";
   orders: CoachingOrder[];
+  full?: boolean;
+  waitlisted?: boolean;
+  monthlySales?: boolean;
+  renewal?: { plan: "four-week" | "twelve-week"; endsAt: string } | null;
 };
+type Plan = "monthly" | "four-week" | "twelve-week";
+const planNames: Record<Plan, string> = {
+  monthly: "Monthly coaching",
+  "four-week": "4-week coaching",
+  "twelve-week": "12-week coaching",
+};
+// Plan-builder answer 8: Josh updates a coaching plan every 4 weeks.
+// TODO(Josh): his 4 Dec text says "whenever needed"; confirm the cadence.
+const planUpdates = "plan updated every 4 weeks";
 export function CoachingPlans({
   user,
   demo,
@@ -55,7 +68,23 @@ export function CoachingPlans({
       alive = false;
     };
   }, [demo, user?.id, refresh, refreshKey]);
-  async function openPayment(plan: "monthly" | "twelve-week" | "portal") {
+  async function setWaitlist(join: boolean) {
+    setBusy("waitlist");
+    setError("");
+    try {
+      await api(
+        "/coaching/waitlist",
+        join ? "POST" : "DELETE",
+        join ? {} : undefined,
+      );
+      setRefresh((n) => n + 1);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+  async function openPayment(plan: Plan | "portal") {
     setBusy(plan);
     setError("");
     try {
@@ -77,9 +106,15 @@ export function CoachingPlans({
     } catch (e) {
       setError((e as Error).message);
       setBusy(null);
+      // Coaching has just filled up: reload to show the waiting list. Other
+      // failures keep their message on screen.
+      if ((e as Error).message.includes("waiting list"))
+        setRefresh((n) => n + 1);
     }
   }
   const connected = state && state.checkout !== "not-connected";
+  // A full programme can still be renewed by a current client.
+  const full = Boolean(state?.full) && !state?.renewal;
   return (
     <section
       className="academy-form coaching-purchase"
@@ -126,7 +161,45 @@ export function CoachingPlans({
               {error}
             </p>
           )}
-          {user?.verified && connected && (
+          {state?.renewal && (
+            <p className="academy-notice" role="status">
+              Your {planNames[state.renewal.plan].toLowerCase()} ends on{" "}
+              {displayDate(state.renewal.endsAt)}. Renew now to keep your
+              check-ins and support going.
+            </p>
+          )}
+          {full && (
+            <div className="academy-notice coaching-full" role="status">
+              <p>
+                <strong>Coaching is full right now.</strong> There’s a short
+                wait for the next place. Join the waiting list and Josh will
+                contact you when one opens.
+              </p>
+              <p>
+                In the meantime, a{" "}
+                <a href="/learn/courses">customised 7-day plan</a> or a{" "}
+                <a href="/learn/courses">12-week programme</a> gets you training
+                straight away.
+              </p>
+              {user?.verified && (
+                <button
+                  type="button"
+                  className={
+                    state?.waitlisted ? "academy-secondary" : "academy-button"
+                  }
+                  disabled={busy !== null}
+                  onClick={() => void setWaitlist(!state?.waitlisted)}
+                >
+                  {busy === "waitlist"
+                    ? "Saving…"
+                    : state?.waitlisted
+                      ? "You’re on the waiting list · Leave it"
+                      : "Join the waiting list"}
+                </button>
+              )}
+            </div>
+          )}
+          {user?.verified && connected && !full && (
             <label
               className="academy-checkbox purchase-consent"
               id="coaching-consent"
@@ -148,19 +221,29 @@ export function CoachingPlans({
           <div className="coaching-plan-grid">
             {(
               [
+                ...(state?.monthlySales
+                  ? [
+                      {
+                        id: "monthly",
+                        title: "Monthly coaching",
+                        price: "£200",
+                        term: "per month · renews monthly until cancelled",
+                      },
+                    ]
+                  : []),
                 {
-                  id: "monthly",
-                  title: "Monthly coaching",
+                  id: "four-week",
+                  title: "4-week coaching",
                   price: "£200",
-                  term: "per month · renews monthly until cancelled",
+                  term: `one payment · 4 weeks of coaching · ${planUpdates}`,
                 },
                 {
                   id: "twelve-week",
                   title: "12-week coaching",
                   price: "£500",
-                  term: "one payment · 84 days of coaching access",
+                  term: `one payment · 12 weeks of coaching · ${planUpdates}`,
                 },
-              ] as const
+              ] as { id: Plan; title: string; price: string; term: string }[]
             ).map((plan) => (
               <article key={plan.id}>
                 <h3>{plan.title}</h3>
@@ -177,10 +260,11 @@ export function CoachingPlans({
                     type="button"
                     className="academy-button"
                     aria-describedby={
-                      consented ? undefined : "coaching-consent"
+                      consented || full ? undefined : "coaching-consent"
                     }
                     disabled={
                       !connected ||
+                      full ||
                       !user.verified ||
                       !consented ||
                       busy !== null
@@ -189,11 +273,15 @@ export function CoachingPlans({
                   >
                     {busy === plan.id
                       ? "Opening secure checkout…"
-                      : !connected
-                        ? "Checkout not available yet"
-                        : state?.checkout === "test"
-                          ? "Try test checkout"
-                          : "Continue to secure checkout"}
+                      : full
+                        ? "Coaching is full"
+                        : state?.renewal
+                          ? "Renew with secure checkout"
+                          : !connected
+                            ? "Checkout not available yet"
+                            : state?.checkout === "test"
+                              ? "Try test checkout"
+                              : "Continue to secure checkout"}
                   </button>
                 )}
               </article>
@@ -234,11 +322,7 @@ export function CoachingPlans({
               {state?.orders.length ? (
                 state.orders.map((o) => (
                   <article key={o.id}>
-                    <h4>
-                      {o.plan === "monthly"
-                        ? "Monthly coaching"
-                        : "12-week coaching"}
-                    </h4>
+                    <h4>{planNames[o.plan]}</h4>
                     <p>
                       {new Intl.NumberFormat("en-GB", {
                         style: "currency",

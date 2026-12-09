@@ -13,6 +13,8 @@ Implemented from Josh's questionnaire and follow-up confirmation on 4 December 2
 - Sending publishes an immutable plan in that customer's account. A separate email button sends a sign-in link, not private plan content. Notification retries use a stable provider idempotency key, stop after 23 hours and never claim delivery in local dev-mail mode. No automatic email is triggered by approval.
 - Requests and drafts cascade on account deletion. Coach routes use existing role, MFA, CSRF and audit controls. Customers never receive unpublished draft bodies or source snapshots.
 
+Coaching blocks, the 25-client cap, the waiting list, late notices and check-in questions are described in [coaching blocks](COACHING_BLOCKS.md).
+
 ## Optional AI connection — disabled by default
 
 Server-only `GROQ_API_KEY`, `AI_FREE_TIER_VERIFIED=1` and `AI_DATA_SETTINGS_VERIFIED=1` are all required. The flags attest operator verification; they cannot establish billing state themselves. Before enabling, verify the actual account remains on Groq Free without a paid upgrade, its retention controls and the applicable privacy/international-transfer arrangements. Keep the feature disabled if any of those checks are incomplete.
@@ -30,8 +32,6 @@ No live provider key or free account has been verified by this implementation. M
 
 ## Still required for the complete product
 
-- Replace the existing £200 monthly subscription offer with Josh's intended £200/four-week offer through an explicit new Stripe Price and migration plan. Existing subscribers must not be silently changed. Current checkout still clearly says monthly; this release does not relabel it as four weeks.
-- Implement the 25-active-client limit with transactional checkout reservations, a waiting list, renewal timing and term-aware availability.
 - Upload the three level guides and nutrition guide as course PDFs, add Stripe Prices and publish the ten imported 12-week programmes, and supply technique videos. Build the specific locked week/day demo with only one week-one occurrence each of pull-ups, dips and squats unlocked. Do not expose paid content through CSS blurring.
 - Confirm unsupported day counts (Josh gave splits for 1–2, 3 and 4 days), initial turnaround (he chose 48 hours), support/access duration, the squat minimum for weighted work (the screenshot was cut off), a minimum-age check (13, parental consent for under-18s unclear; no age question exists yet) and how injury answers are handled as health data. No 24-hour delivery promise is made.
 - Add a customer-facing package/FAQ assistant grounded in approved content, plus an ongoing revision workflow for already-delivered coaching plans. Current sent versions remain immutable; this slice does not yet create follow-on versions.

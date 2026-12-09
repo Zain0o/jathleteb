@@ -17,8 +17,8 @@ export function OnlineCoaching() {
       </div>
       <div className="coaching-prices" aria-label="Online coaching prices">
         <div className="price">
-          £{onlineCoaching.monthlyPrice}
-          <span>per month</span>
+          £{onlineCoaching.fourWeekPrice}
+          <span>for 4 weeks</span>
         </div>
         <div className="price">
           £{onlineCoaching.twelveWeekPrice}

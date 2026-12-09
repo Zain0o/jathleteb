@@ -33,7 +33,13 @@ export const unsettledRefundTerms = {
   customised:
     "Josh has not yet confirmed whether the £50 plan's no-refund rule starts when the plan PDF is downloaded or when the plan arrives in the customer's account.",
 };
-export const CONSENT_VERSION = "2026-12-09";
+// Josh's coaching refund terms (4 December 2026) for the 4- and 12-week blocks.
+versions["2026-12-10"] = {
+  ...versions["2026-12-09"],
+  coaching:
+    "You asked for coaching to start straight away. You can cancel within 14 days of purchase for a refund, minus a £100 setup fee for building your personalised plan. The setup fee is non-refundable however soon you cancel: you get £100 back on the 4-week block (£200) or £400 back on the 12-week block (£500). After 14 days there are no refunds, but Josh will always work with you to fix any problems. Josh handles all refund requests himself. Your statutory rights are not affected.",
+};
+export const CONSENT_VERSION = "2026-12-10";
 export const productKinds = ["course", "programme", "routine", "customised"];
 export const purchaseNotices = versions[CONSENT_VERSION];
 export const noticeFor = (version, kind) =>

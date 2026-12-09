@@ -120,7 +120,10 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
     mediaDirectory: directory,
     stripeWebhookSecret: "whsec_local_fixture",
     coachingMonthlyPriceId: "price_CoachingMonthly",
+    coachingFourWeekPriceId: "price_CoachingFour",
     coachingTwelveWeekPriceId: "price_CoachingBlock",
+    // These tests cover existing monthly subscriptions, kept for legacy clients.
+    coachingMonthlySales: true,
     coachingWhatsappUrl: destination,
   };
   const prices = {
@@ -141,6 +144,14 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
       unit_amount: 50000,
       type: "one_time",
     },
+  };
+  prices.price_CoachingFour = {
+    id: "price_CoachingFour",
+    active: true,
+    livemode: false,
+    currency: "gbp",
+    unit_amount: 20000,
+    type: "one_time",
   };
   stripe.prices.retrieve = async (id) => copy(prices[id]);
   stripe.checkout.sessions.create = async (params) => {
@@ -388,7 +399,7 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
     assert.ok(notice.text.includes(plan === "monthly" ? "£200.00" : "£500.00"));
     assert.ok(
       notice.text.includes(
-        "If you cancel within 14 days you pay for the coaching already provided",
+        "minus a £100 setup fee for building your personalised plan",
       ),
     );
     return { who, order, object };
