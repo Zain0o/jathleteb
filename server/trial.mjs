@@ -40,10 +40,13 @@ export function trialProgramme(key) {
     trial: true,
     subtitle: p.subtitle,
     overview: {
-      phases: p.overview.phases,
+      phases: withWeekOneColumn(p.overview.phases, p, true),
       days: p.overview.days.map((d) => ({
         day: d.day,
-        cells: d.cells.map((c) => (/^rest$/i.test(c) ? c : LOCKED)),
+        cells: withWeekOneColumn(
+          d.cells.map((c) => (/^rest$/i.test(c) ? c : LOCKED)),
+          p,
+        ),
       })),
     },
     guidance: [
@@ -52,32 +55,62 @@ export function trialProgramme(key) {
         items: ["Included with the 12-week programme."],
       },
     ],
-    phases: p.phases.map((phase, ph) => ({
-      label: phase.label,
-      from: phase.from,
-      to: phase.to,
+    phases: p.phases.flatMap((phase, ph) => splitWeekOne(p, phase, ph, open)),
+  };
+}
+
+// One phase of the trial. Only week 1 can hold open rows: `open` is
+// omitted for every other phase.
+function lockedPhase(phase, from, to, label, open) {
+  return {
+    label,
+    from,
+    to,
+    notes: [],
+    days: phase.days.map((day, d) => ({
+      day: day.day,
+      focus: LOCKED,
       notes: [],
-      days: phase.days.map((day, d) => ({
-        day: day.day,
-        focus: LOCKED,
+      sections: day.sections.map((section, s) => ({
+        columns: section.columns,
         notes: [],
-        sections: day.sections.map((section, s) => ({
-          columns: section.columns,
-          notes: [],
-          rows: section.rows.map((row, r) =>
-            ph === 0 && open.has(`${d}-${s}-${r}`)
-              ? { ...row, locked: false }
-              : {
-                  name: LOCKED,
-                  prescription: LOCKED,
-                  ...(row.rest ? { rest: LOCKED } : {}),
-                  locked: true,
-                },
-          ),
-        })),
+        rows: section.rows.map((row, r) =>
+          open?.has(`${d}-${s}-${r}`)
+            ? { ...row, locked: false }
+            : {
+                name: LOCKED,
+                prescription: LOCKED,
+                ...(row.rest ? { rest: LOCKED } : {}),
+                locked: true,
+              },
+        ),
       })),
     })),
   };
+}
+
+// The source repeats "Weeks 1–5" as one phase, so opening its rows would open
+// them in weeks 2–5 too. Josh wants them open once, in week 1: split it into
+// Week 1 (open examples) and the remaining weeks (fully locked).
+const repeatsWeekOne = (programme) => programme.phases[0].to > 1;
+function splitWeekOne(programme, phase, index, open) {
+  if (index !== 0)
+    return [lockedPhase(phase, phase.from, phase.to, phase.label)];
+  if (!repeatsWeekOne(programme))
+    return [lockedPhase(phase, phase.from, phase.to, phase.label, open)];
+  return [
+    lockedPhase(phase, 1, 1, "Week 1", open),
+    lockedPhase(phase, 2, phase.to, laterWeeks(phase.to)),
+  ];
+}
+// Overview columns follow the phases, so the split adds one column.
+const laterWeeks = (to) => (to === 2 ? "Week 2" : `Weeks 2–${to}`);
+function withWeekOneColumn(values, programme, labels = false) {
+  if (!repeatsWeekOne(programme)) return values;
+  const [first, ...rest] = values;
+  return labels
+    ? ["Week 1", laterWeeks(programme.phases[0].to), ...rest]
+    : [first, first, ...rest];
 }
 
 export async function trialRoutes(app) {
