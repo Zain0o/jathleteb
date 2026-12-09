@@ -204,4 +204,30 @@ test("customers message Josh, see his reply, and cannot read others' messages", 
       .statusCode,
     400,
   );
+  // Only an explicit, authenticated assistant handoff reaches the same inbox.
+  const handoff = {
+    source: "assistant",
+    requestId: randomUUID(),
+    topic: "refund",
+    message: "Can Josh review my refund request?",
+  };
+  const submit = (actor, body = handoff) =>
+    actor.call("/api/support", "POST", body);
+  assert.equal((await submit(unverified)).statusCode, 403);
+  const first = await submit(customer);
+  assert.equal(first.statusCode, 200, first.body);
+  assert.deepEqual((await submit(customer)).json(), first.json());
+  assert.equal((await submit(other)).statusCode, 409);
+  assert.equal(
+    (await submit(customer, { ...handoff, message: "A different request" }))
+      .statusCode,
+    409,
+  );
+  assert.deepEqual((await other.call("/api/support")).json().requests, []);
+  const tickets = (await coach.call("/api/admin"))
+    .json()
+    .support.filter((item) => item.id === first.json().id);
+  assert.equal(tickets.length, 1);
+  assert.equal(tickets[0].source, "assistant");
+  assert.equal(tickets[0].message, handoff.message);
 });
