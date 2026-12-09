@@ -367,11 +367,6 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
               {i.placement.suggestion && <p>{i.placement.suggestion}</p>}
               {i.plan ? (
                 <>
-                  {i.answers.offer === "customised" && (
-                    <p>
-                      <strong>{oneWeekPlanNote}</strong>
-                    </p>
-                  )}
                   {i.version && i.version > 1 && (
                     <p className="academy-eyebrow">
                       Updated plan · version {i.version}
@@ -393,6 +388,11 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                       {i.message}
                       <footer>Josh</footer>
                     </blockquote>
+                  )}
+                  {i.answers.offer === "customised" && (
+                    <p>
+                      <strong>{oneWeekPlanNote}</strong>
+                    </p>
                   )}
                   <p className="preserve-lines">{i.plan}</p>
                   <a
