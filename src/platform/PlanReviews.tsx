@@ -9,6 +9,7 @@ type Review = {
   email: string;
   answers: Record<string, string | number | boolean>;
   placement: { level: string | null; reason: string; flag?: string };
+  split?: { days: number; label: string; options: string[][] | null } | null;
   source_text: string;
   body: string;
   message: string;
@@ -131,6 +132,13 @@ export function PlanReviews() {
                   </p>
                 )}
                 <p>{current.placement.reason}</p>
+                {current.split && (
+                  <p className="academy-help">
+                    Split for {current.split.days} training{" "}
+                    {current.split.days === 1 ? "day" : "days"}:{" "}
+                    <strong>{current.split.label}</strong>
+                  </p>
+                )}
                 {!current.sent_at &&
                   !current.delivered_version &&
                   ["coaching", "customised"].includes(
