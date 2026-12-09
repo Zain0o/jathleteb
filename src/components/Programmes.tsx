@@ -175,6 +175,9 @@ export function Programmes() {
         </h2>
         <div className="programme-intro">
           <p>Choose your level to compare the course and PDF plan.</p>
+          <a className="text-link" href="/learn/assistant">
+            Ask about a programme
+          </a>
           <LevelFinder
             onChoose={(next) => {
               setLevel(next);

@@ -16,6 +16,8 @@ import { paymentRoutes } from "./payments.mjs";
 import { fail } from "./security.mjs";
 import { coachingRoutes, validateCoachingConfig } from "./coaching.mjs";
 import { planReviewRoutes } from "./plan-reviews.mjs";
+import { trialRoutes } from "./trial.mjs";
+import { supportRoutes } from "./support.mjs";
 import { accountRoutes } from "./account.mjs";
 
 export async function buildApp({
@@ -220,6 +222,8 @@ export async function buildApp({
   await coachingRoutes(app, { db, config, stripe });
   await accountRoutes(app, { db, config, stripe });
   await planReviewRoutes(app, { db, config, stripe, sendNotice });
+  await trialRoutes(app);
+  await supportRoutes(app, { db });
   if (config.serveWebsite) {
     // A second sendFile() inside the static plugin's not-found handler nests
     // response thenables and accumulates close listeners. Send built HTML

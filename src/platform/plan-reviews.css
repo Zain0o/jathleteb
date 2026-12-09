@@ -172,7 +172,8 @@
 .plan-message {
   margin: 0 0 16px;
   padding: 14px 16px;
-  border-left: 3px solid var(--lime);
+  border: 1px solid #c2ed6033;
+  border-radius: 8px;
   background: #c2ed600d;
 }
 .plan-message footer {

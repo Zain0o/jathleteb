@@ -5,6 +5,7 @@ import type { Course } from "./types";
 import { ProgrammeFilters } from "./ui/ProgrammeFilters";
 import { CourseCover } from "./CourseCover";
 import { purchaseConsent } from "./consent";
+import { Recommendation } from "./Recommendation";
 
 const disclosures = {
   course:
@@ -62,9 +63,12 @@ export function Courses({
       {!demo && (
         <p className="academy-notice">
           Not sure where to start?{" "}
-          <a href="/learn/training">Share your training details with Josh</a>.
+          <a href="/learn/assistant">Ask Josh’s assistant</a>,{" "}
+          <a href="/learn/training">Share your training details with Josh</a> or{" "}
+          <a href={`${prefix}/trial`}>try a 12-week programme free</a>.
         </p>
       )}
+      <Recommendation />
       <ProgrammeFilters value={level} onChange={setLevel} counts={counts} />
       <p className="workspace-result-count" role="status">
         {visible.length} {visible.length === 1 ? "programme" : "programmes"}

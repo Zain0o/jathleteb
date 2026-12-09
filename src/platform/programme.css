@@ -237,3 +237,63 @@
 .programme-session > h2:focus:not(:focus-visible) {
   outline: none;
 }
+.programme-locked,
+.programme-locked-row strong,
+.programme-locked-row span {
+  filter: blur(3px);
+  user-select: none;
+}
+.programme-locked-row {
+  opacity: 0.75;
+}
+.programme-trial-banner {
+  margin: 18px 0 0;
+}
+.programme-example {
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 8px;
+}
+.programme-example blockquote {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #1b2018;
+}
+.programme-example blockquote.from-josh {
+  background: #c2ed6014;
+  border: 1px solid #c2ed6033;
+}
+.programme-example blockquote.from-josh::before {
+  content: "Josh";
+  display: block;
+  margin-bottom: 4px;
+  color: var(--lime);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.programme-example textarea {
+  width: 100%;
+  min-height: 72px;
+}
+.trial-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 22px;
+  margin-bottom: 8px;
+}
+.trial-picker label {
+  min-width: 150px;
+}
+.recommendation {
+  display: grid;
+  gap: 8px;
+  margin: 28px 0 16px;
+}
+.support-form h4 {
+  margin: 0;
+}

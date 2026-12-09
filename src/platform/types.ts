@@ -35,6 +35,7 @@ export type ProgrammeRow = {
   name: string;
   prescription: string;
   rest?: string;
+  locked?: boolean;
 };
 export type ProgrammeSection = {
   columns: string[];
@@ -55,6 +56,7 @@ export type ProgrammePhase = {
   days: ProgrammeDay[];
 };
 export type Programme = ProgrammeSummary & {
+  trial?: boolean;
   subtitle: string;
   overview: { phases: string[]; days: { day: string; cells: string[] }[] };
   guidance: { heading: string; items: string[] }[];

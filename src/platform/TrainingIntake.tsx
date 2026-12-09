@@ -10,6 +10,7 @@ type Placement = {
   flag?: string;
 };
 import { lateBy } from "./late";
+import { Recommendation } from "./Recommendation";
 type Intake = {
   id: string;
   placement: Placement;
@@ -148,6 +149,7 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                 Any personalised plan stays private until Josh reviews and sends
                 it.
               </p>
+              <Recommendation />
               <a href="/learn/courses" className="academy-secondary">
                 Explore programmes
               </a>
@@ -365,11 +367,6 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
               {i.placement.suggestion && <p>{i.placement.suggestion}</p>}
               {i.plan ? (
                 <>
-                  {i.answers.offer === "customised" && (
-                    <p>
-                      <strong>{oneWeekPlanNote}</strong>
-                    </p>
-                  )}
                   {i.version && i.version > 1 && (
                     <p className="academy-eyebrow">
                       Updated plan · version {i.version}
@@ -391,6 +388,11 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                       {i.message}
                       <footer>Josh</footer>
                     </blockquote>
+                  )}
+                  {i.answers.offer === "customised" && (
+                    <p>
+                      <strong>{oneWeekPlanNote}</strong>
+                    </p>
                   )}
                   <p className="preserve-lines">{i.plan}</p>
                   <a
