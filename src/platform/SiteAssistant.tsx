@@ -178,7 +178,7 @@ export function SiteAssistant({
                 </p>
               ) : delivery === "sent" ? (
                 <p role="status">
-                  Sent to Josh.{" "}
+                  Sent. You'll hear back within 48 hours.{" "}
                   <a href="/learn/account#support-question">
                     Read his reply in your account
                   </a>
@@ -188,7 +188,7 @@ export function SiteAssistant({
                 <>
                   <p>
                     {exchange.match.handoff
-                      ? "Josh can review this question personally."
+                      ? "Send it below and you'll hear back within 48 hours."
                       : "Need advice about your own situation?"}{" "}
                     Only the question shown above will be shared.
                   </p>
