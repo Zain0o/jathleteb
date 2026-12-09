@@ -47,7 +47,13 @@ const config = {
   stripeKey: process.env.STRIPE_SECRET_KEY,
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
   coachingMonthlyPriceId: process.env.COACHING_MONTHLY_PRICE_ID,
+  coachingFourWeekPriceId: process.env.COACHING_FOUR_WEEK_PRICE_ID,
   coachingTwelveWeekPriceId: process.env.COACHING_TWELVE_WEEK_PRICE_ID,
+  // Legacy: new monthly subscriptions stay off unless explicitly re-enabled.
+  coachingMonthlySales: process.env.COACHING_MONTHLY_SALES === "1",
+  coachingCapacity: process.env.COACHING_CAPACITY
+    ? Number(process.env.COACHING_CAPACITY)
+    : 25,
   coachingWhatsappUrl: process.env.COACHING_WHATSAPP_URL,
   supabaseUrl: process.env.SUPABASE_URL,
   supabaseServiceKey: process.env.SUPABASE_SERVICE_ROLE_KEY,
