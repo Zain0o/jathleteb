@@ -7,16 +7,21 @@ import path from "node:path";
 import { openTestDatabase } from "./test-support/database.mjs";
 import { buildApp } from "./app.mjs";
 import { digest } from "./security.mjs";
-import { placementFor } from "./training-policy.mjs";
+import {
+  placementFor,
+  intakeSchema,
+  weightedMinimums,
+} from "./training-policy.mjs";
 const answers = {
-  goal: "Build endurance",
+  goal: "endurance",
   experience: "One year of training",
-  equipment: "Pull-up and dip bars",
   days: 3,
   pullups: 12,
   dips: 20,
   pushups: 25,
   muscleups: 2,
+  weighted: false,
+  injury: false,
   needsDiscussion: false,
   aiConsent: false,
   offer: "coaching",
@@ -76,8 +81,144 @@ test("placement respects thresholds, lower ties and Josh's muscle-up ranges", ()
     }).level,
     "intermediate",
   );
-  assert.equal(placementFor({ ...answers, pullups: 0 }).level, null);
   assert.equal(placementFor({ ...answers, needsDiscussion: true }).level, null);
+});
+test("a customer who cannot do one rep starts in Beginner with Josh's easier options", () => {
+  for (const zero of ["pullups", "dips", "pushups"]) {
+    // Even when every other answer is Advanced, a zero fundamental is Beginner.
+    const placement = placementFor({
+      ...answers,
+      pullups: 25,
+      dips: 40,
+      pushups: 60,
+      muscleups: 8,
+      [zero]: 0,
+      offer: "programme",
+    });
+    assert.equal(placement.level, "beginner", zero);
+    assert.equal(placement.assistance.length, 1, zero);
+    assert.match(
+      placement.suggestion,
+      /£50 personalised plan or online coaching/,
+    );
+    assert.doesNotMatch(placement.reason, /Josh needs to check/);
+  }
+  const all = placementFor({
+    ...answers,
+    pullups: 0,
+    dips: 0,
+    pushups: 0,
+    muscleups: 0,
+    offer: "pdf",
+  });
+  assert.equal(all.level, "beginner");
+  // Only progressions from the Beginner guide's "too hard" table are offered.
+  const advice = all.assistance.join(" ");
+  assert.match(advice, /resistance band, or slow lowers/);
+  assert.match(advice, /bench dips/);
+  assert.match(advice, /hands on a bench/);
+  assert.equal(all.assistance.length, 3);
+  // Customers already buying a personalised plan are not upsold.
+  assert.equal(
+    placementFor({ ...answers, pullups: 0, offer: "coaching" }).suggestion,
+    undefined,
+  );
+  assert.equal(
+    placementFor({ ...answers, pullups: 0, offer: "customised" }).suggestion,
+    undefined,
+  );
+  // Non-zero customers get no assistance block.
+  assert.equal(placementFor(answers).assistance, undefined);
+});
+test("an injury or pain answer flags the request for Josh to review first", () => {
+  assert.equal(placementFor(answers).flag, undefined);
+  const flagged = placementFor({ ...answers, injury: true });
+  assert.equal(flagged.flag, "injury");
+  assert.equal(flagged.level, "intermediate");
+  assert.match(flagged.reason, /Josh will look at your answers himself/);
+  // The flag also survives a discussion request.
+  const both = placementFor({
+    ...answers,
+    injury: true,
+    needsDiscussion: true,
+  });
+  assert.equal(both.level, null);
+  assert.equal(both.flag, "injury");
+});
+test("weighted requests follow Josh's minimums and the bodyweight-only Beginner level", () => {
+  assert.deepEqual(weightedMinimums, { pullups: 10, dips: 15, squats: 20 });
+  const ready = placementFor({
+    ...answers,
+    pullups: 10,
+    dips: 15,
+    weighted: true,
+  });
+  assert.equal(ready.weighted, "available");
+  assert.match(ready.reason, /10 clean pull-ups, 15 dips and 20 squats/);
+  // Intermediate by the other rep counts, but below the weighted minimum.
+  const short = placementFor({
+    ...answers,
+    pullups: 9,
+    dips: 20,
+    pushups: 25,
+    muscleups: 3,
+    weighted: true,
+  });
+  assert.equal(short.level, "intermediate");
+  assert.equal(short.weighted, "bodyweight-first");
+  assert.equal(
+    placementFor({ ...answers, dips: 14, pullups: 20, weighted: true })
+      .weighted,
+    "bodyweight-first",
+  );
+  const beginner = placementFor({
+    ...answers,
+    pullups: 5,
+    dips: 5,
+    pushups: 5,
+    muscleups: 0,
+    weighted: true,
+  });
+  assert.equal(beginner.level, "beginner");
+  assert.equal(beginner.weighted, "bodyweight-first");
+  assert.equal(placementFor(answers).weighted, undefined);
+});
+test("the intake schema drops equipment, asks for a goal only on personalised plans and validates new answers", () => {
+  const parse = (extra) => intakeSchema.safeParse({ ...answers, ...extra });
+  // Old clients and saved requests that still carry equipment keep working.
+  const legacy = parse({ equipment: "Pull-up and dip bars" });
+  assert.equal(legacy.success, true);
+  assert.equal("equipment" in legacy.data, false);
+  // The goal is a fixed choice, required for the £50 plan and coaching only.
+  for (const goal of ["endurance", "strength", "build-muscle"])
+    assert.equal(parse({ goal }).data.goal, goal);
+  assert.equal(parse({ goal: "Build endurance" }).success, false);
+  for (const offer of ["customised", "coaching"]) {
+    assert.equal(parse({ offer, goal: undefined }).success, false, offer);
+    assert.equal(parse({ offer }).data.goal, "endurance", offer);
+  }
+  for (const offer of ["programme", "pdf"]) {
+    assert.equal(parse({ offer, goal: undefined }).success, true, offer);
+    assert.equal("goal" in parse({ offer }).data, false, offer);
+  }
+  // The two new questions are required, and an injury note needs an injury.
+  for (const key of ["weighted", "injury"]) {
+    const { [key]: _omitted, ...rest } = answers;
+    assert.equal(intakeSchema.safeParse(rest).success, false, key);
+  }
+  assert.equal(
+    parse({ injury: true, injuryNote: " Sore elbow " }).data.injuryNote,
+    "Sore elbow",
+  );
+  assert.equal(
+    "injuryNote" in parse({ injury: false, injuryNote: "x" }).data,
+    false,
+  );
+  assert.equal(
+    parse({ injury: true, injuryNote: "x".repeat(501) }).success,
+    false,
+  );
+  assert.equal(parse({ unknown: 1 }).success, false);
 });
 test("private drafts require exact approval and confirmed payment; delivered versions are immutable", async (t) => {
   const db = await openTestDatabase();
@@ -434,6 +575,95 @@ test("private drafts require exact approval and confirmed payment; delivered ver
     409,
   );
   assert.equal(modelCalls, 2);
+  // An injury answer flags the request, sorts it first and never reaches the AI.
+  const hurt = await other.call("/api/training-intakes", "POST", {
+    ...answers,
+    aiConsent: true,
+    injury: true,
+    injuryNote: "Sore left elbow",
+  });
+  assert.equal(hurt.statusCode, 200, hurt.body);
+  assert.equal(hurt.json().placement.flag, "injury");
+  const hurtDraft = (
+    await coach.call("/api/admin/plan-reviews", "POST", {
+      intakeId: hurt.json().id,
+      level: "intermediate",
+    })
+  ).json().id;
+  const refused = await coach.call(
+    `/api/admin/plan-reviews/${hurtDraft}/generate`,
+    "POST",
+    { revision: 1, feedback: "" },
+  );
+  assert.equal(refused.statusCode, 409);
+  assert.match(refused.body, /injury/);
+  assert.equal(modelCalls, 2, "injury answers are never sent to the provider");
+  // A request saved before this change still loads, and its equipment answer is harmless.
+  const legacyId = randomUUID();
+  await db.query(
+    "INSERT INTO training_intakes(id,user_id,answers,placement,created_at) VALUES($1,$2,$3,$4,now()+interval '1 hour')",
+    [
+      legacyId,
+      customer.id,
+      {
+        goal: "Build endurance and improve my pull-ups",
+        experience: "Two years",
+        equipment: "Bars and bands",
+        days: 4,
+        pullups: 12,
+        dips: 20,
+        pushups: 25,
+        muscleups: 2,
+        needsDiscussion: false,
+        aiConsent: false,
+        offer: "coaching",
+      },
+      { level: "intermediate", reason: "Older placement." },
+    ],
+  );
+  const queue = (await coach.call("/api/admin/plan-reviews")).json().items;
+  assert.equal(
+    queue[0].intake_id,
+    hurt.json().id,
+    "flagged requests come first",
+  );
+  const old = queue.find((item) => item.intake_id === legacyId);
+  assert.equal(old.answers.equipment, "Bars and bands");
+  assert.equal(
+    (await customer.call("/api/training-intakes"))
+      .json()
+      .intakes.some((item) => item.id === legacyId),
+    true,
+  );
+  assert.equal(
+    (
+      await coach.call("/api/admin/plan-reviews", "POST", {
+        intakeId: legacyId,
+        level: "intermediate",
+      })
+    ).statusCode,
+    200,
+  );
+  // The intake endpoint rejects a goal outside Josh's list for personalised plans.
+  assert.equal(
+    (
+      await customer.call("/api/training-intakes", "POST", {
+        ...answers,
+        goal: "Lose weight fast",
+      })
+    ).statusCode,
+    400,
+  );
+  assert.equal(
+    (
+      await customer.call("/api/training-intakes", "POST", {
+        ...answers,
+        offer: "customised",
+        goal: undefined,
+      })
+    ).statusCode,
+    400,
+  );
   await db.query("DELETE FROM users WHERE id=$1", [other.id]);
   await db.query("DELETE FROM users WHERE id=$1", [customer.id]);
   assert.equal(

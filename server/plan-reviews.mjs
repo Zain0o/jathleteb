@@ -80,7 +80,8 @@ export async function planReviewRoutes(
         await db.query(`SELECT i.id AS intake_id,i.answers,i.placement,i.created_at,u.name,u.email,
       p.id,p.source_level,p.source_text,p.body,p.revision,p.approved_revision,p.sent_at,p.email_sent_at
       FROM training_intakes i JOIN users u ON u.id=i.user_id
-      LEFT JOIN plan_reviews p ON p.intake_id=i.id ORDER BY i.created_at DESC LIMIT 200`)
+      LEFT JOIN plan_reviews p ON p.intake_id=i.id
+      ORDER BY COALESCE(i.placement->>'flag'='injury',false) DESC, i.created_at DESC LIMIT 200`)
       ).rows,
     }),
   );
@@ -162,6 +163,12 @@ export async function planReviewRoutes(
         fail(409, "The customer has chosen a manual review.");
       if (row.answers.needsDiscussion)
         fail(409, "Discuss suitability with the customer before drafting.");
+      // Injury answers are Josh's to review first and never go to the AI service.
+      if (row.answers.injury)
+        fail(
+          409,
+          "This customer reported an injury or something stopping them training. Review it yourself first; AI drafting is not used.",
+        );
       // Fixed host/model, no tools, no paid fallback and no automatic retries.
       // The operator must verify the actual provider account is on Free.
       const response = await fetch(

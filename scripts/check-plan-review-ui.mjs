@@ -40,14 +40,16 @@ try {
       name: "Test customer",
       email: "fixture@example.test",
       answers: {
-        goal: "Build endurance",
+        goal: "endurance",
         experience: "One year",
-        equipment: "Bars",
         days: 3,
         pullups: 12,
         dips: 20,
         pushups: 25,
         muscleups: 2,
+        weighted: false,
+        injury: true,
+        injuryNote: "Sore elbow",
         needsDiscussion: false,
         aiConsent: false,
         offer: "coaching",
@@ -55,6 +57,7 @@ try {
       placement: {
         level: "intermediate",
         reason: "Most rep ranges decide your level.",
+        flag: "injury",
       },
       source_text: "Monday dips: 5 × 15–20\nWeekly source programme",
       body: "Draft for Josh to review.",
@@ -119,16 +122,33 @@ try {
       });
     });
     await page.goto(origin + "/learn/training");
-    await page
-      .getByLabel("What would you like to achieve?")
-      .fill("Build endurance");
+    // Equipment is no longer asked, and a goal only appears for personalised plans.
+    assert.equal(await page.getByLabel(/equipment/i).count(), 0);
     await page
       .getByLabel("What training have you done so far?")
       .fill("One year");
-    await page.getByLabel("What equipment can you use?").fill("Bars");
     for (const label of ["Pull-ups", "Dips", "Push-ups", "Muscle-ups"])
       await page.getByLabel(label, { exact: true }).fill("12");
+    const weighted = page.getByRole("group", {
+      name: "Do you want weighted calisthenics?",
+    });
+    await weighted.getByRole("radio", { name: "No" }).check();
+    const injury = page.getByRole("group", {
+      name: "Any current injuries or anything stopping you training?",
+    });
+    await expect(page.getByLabel(/Briefly, what is it/)).toHaveCount(0);
+    await injury.getByRole("radio", { name: "Yes" }).check();
+    await page.getByLabel(/Briefly, what is it/).fill("Sore elbow");
+    await page.getByRole("radio", { name: /Routine PDF/ }).check();
+    await expect(
+      page.getByRole("group", { name: "What is your main goal?" }),
+    ).toHaveCount(0);
     await page.getByRole("radio", { name: /Online coaching/ }).check();
+    const goal = page.getByRole("group", { name: "What is your main goal?" });
+    await expect(goal.getByRole("radio")).toHaveCount(3);
+    for (const name of ["Endurance", "Strength", "Build muscle / look"])
+      await expect(goal.getByRole("radio", { name })).toBeVisible();
+    await goal.getByRole("radio", { name: "Endurance" }).check();
     assert.equal(
       await page.getByRole("checkbox", { name: /Optional/ }).isChecked(),
       false,
@@ -140,12 +160,21 @@ try {
       page.getByRole("heading", { name: "THANK YOU. JOSH HAS YOUR DETAILS." }),
     ).toBeVisible();
     assert.equal(submitted.aiConsent, false);
+    assert.equal(submitted.goal, "endurance");
+    assert.equal(submitted.weighted, false);
+    assert.equal(submitted.injury, true);
+    assert.equal(submitted.injuryNote, "Sore elbow");
+    assert.equal("equipment" in submitted, false);
     coach = true;
     await page.goto(origin + "/learn/admin");
     await page
       .getByRole("button", { name: "Plan reviews", exact: true })
       .click();
     await page.getByLabel("Customer request").selectOption(row.intake_id);
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Review this first" }),
+    ).toBeVisible();
+    await expect(page.getByText("Injury details")).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Prepare AI draft for review" }),
     ).toBeDisabled();

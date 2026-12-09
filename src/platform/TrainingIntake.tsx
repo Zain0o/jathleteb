@@ -1,9 +1,17 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import "./plan-reviews.css";
+type Placement = {
+  level: string | null;
+  reason: string;
+  assistance?: string[];
+  suggestion?: string;
+  weighted?: string;
+  flag?: string;
+};
 type Intake = {
   id: string;
-  placement: { level: string | null; reason: string };
+  placement: Placement;
   plan: string | null;
   sent_at: string | null;
 };
@@ -29,11 +37,21 @@ const offers = [
     "A personalised plan, weekly check-ins and direct support. Ask Josh about availability and the current payment options.",
   ],
 ] as const;
+const goals = [
+  ["endurance", "Endurance"],
+  ["strength", "Strength"],
+  ["build-muscle", "Build muscle / look"],
+] as const;
+const personalised = (offer: string) =>
+  offer === "customised" || offer === "coaching";
+const yes = (f: FormData, name: string) => f.get(name) === "yes";
 export function TrainingIntake({ demo = false }: { demo?: boolean }) {
   const [items, setItems] = useState<Intake[]>([]);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [saved, setSaved] = useState(false);
+    [saved, setSaved] = useState(false),
+    [offer, setOffer] = useState(""),
+    [injury, setInjury] = useState(false);
   useEffect(() => {
     if (demo) return;
     let active = true;
@@ -71,11 +89,17 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
             setBusy(true);
             setError("");
             const f = new FormData(e.currentTarget);
+            const chosen = String(f.get("offer"));
             const answers = {
-              goal: f.get("goal"),
+              // Only the personalised plans ask for a goal.
+              ...(personalised(chosen) ? { goal: f.get("goal") } : {}),
               experience: f.get("experience"),
-              equipment: f.get("equipment"),
-              offer: f.get("offer"),
+              offer: chosen,
+              weighted: yes(f, "weighted"),
+              injury: yes(f, "injury"),
+              ...(yes(f, "injury") && String(f.get("injuryNote") ?? "").trim()
+                ? { injuryNote: f.get("injuryNote") }
+                : {}),
               days: Number(f.get("days")),
               pullups: Number(f.get("pullups")),
               dips: Number(f.get("dips")),
@@ -87,7 +111,7 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
             try {
               const result = await api<{
                 id: string;
-                placement: Intake["placement"];
+                placement: Placement;
               }>("/training-intakes", "POST", answers);
               setItems((old) => [
                 { ...result, plan: null, sent_at: null },
@@ -118,17 +142,6 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
               <fieldset disabled={busy || demo}>
                 <legend>01 / Your training</legend>
                 <label>
-                  What would you like to achieve?
-                  <textarea
-                    name="goal"
-                    required
-                    minLength={3}
-                    maxLength={800}
-                    rows={2}
-                    placeholder="For example, build endurance and improve my pull-ups"
-                  />
-                </label>
-                <label>
                   What training have you done so far?
                   <textarea
                     name="experience"
@@ -138,16 +151,10 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                     rows={2}
                   />
                 </label>
-                <label>
-                  What equipment can you use?
-                  <input
-                    name="equipment"
-                    required
-                    minLength={2}
-                    maxLength={500}
-                    placeholder="Pull-up bar, dip bars, bands…"
-                  />
-                </label>
+                <p className="academy-help">
+                  Josh&rsquo;s programmes need a pull-up bar, dip bars, a low
+                  bar for Australian pulls and resistance bands.
+                </p>
                 <label>
                   Days you can train each week
                   <select name="days" defaultValue="3">
@@ -158,6 +165,53 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                     ))}
                   </select>
                 </label>
+                <fieldset className="training-choice">
+                  <legend>Do you want weighted calisthenics?</legend>
+                  <label className="academy-checkbox">
+                    <input type="radio" name="weighted" value="yes" required />
+                    <span>Yes</span>
+                  </label>
+                  <label className="academy-checkbox">
+                    <input type="radio" name="weighted" value="no" required />
+                    <span>No</span>
+                  </label>
+                </fieldset>
+                <fieldset className="training-choice">
+                  <legend>
+                    Any current injuries or anything stopping you training?
+                  </legend>
+                  <label className="academy-checkbox">
+                    <input
+                      type="radio"
+                      name="injury"
+                      value="yes"
+                      required
+                      onChange={() => setInjury(true)}
+                    />
+                    <span>Yes</span>
+                  </label>
+                  <label className="academy-checkbox">
+                    <input
+                      type="radio"
+                      name="injury"
+                      value="no"
+                      required
+                      onChange={() => setInjury(false)}
+                    />
+                    <span>No</span>
+                  </label>
+                </fieldset>
+                {injury && (
+                  <label>
+                    Briefly, what is it? (optional)
+                    <textarea
+                      name="injuryNote"
+                      maxLength={500}
+                      rows={2}
+                      placeholder="Keep it short. No medical history needed."
+                    />
+                  </label>
+                )}
               </fieldset>
               <fieldset disabled={busy || demo}>
                 <legend>02 / Your current reps</legend>
@@ -189,9 +243,8 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                 <label className="academy-checkbox">
                   <input name="needsDiscussion" type="checkbox" />
                   <span>
-                    I need to discuss suitability, pain, injury or an unclear
-                    answer with Josh. Please do not include medical details
-                    here.
+                    I need to discuss suitability or an unclear answer with
+                    Josh.
                   </span>
                 </label>
               </fieldset>
@@ -199,20 +252,43 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                 <legend>03 / The support you want</legend>
                 {offers.map(([value, label, detail]) => (
                   <label className="training-offer" key={value}>
-                    <input type="radio" name="offer" value={value} required />
+                    <input
+                      type="radio"
+                      name="offer"
+                      value={value}
+                      required
+                      onChange={() => setOffer(value)}
+                    />
                     <span>
                       <strong>{label}</strong>
                       <small>{detail}</small>
                     </span>
                   </label>
                 ))}
+                {personalised(offer) && (
+                  <fieldset className="training-choice">
+                    <legend>What is your main goal?</legend>
+                    {goals.map(([value, label]) => (
+                      <label className="academy-checkbox" key={value}>
+                        <input
+                          type="radio"
+                          name="goal"
+                          value={value}
+                          required
+                        />
+                        <span>{label}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
                 <label className="academy-checkbox">
                   <input name="aiConsent" type="checkbox" />
                   <span>
                     Optional: Josh may use an AI service (Groq) to prepare a
                     draft from my training answers. Josh reviews it before I
-                    receive it. Leave this unchecked for manual review. Do not
-                    enter medical or other sensitive personal details.
+                    receive it. Injury answers are never sent to the AI service.
+                    Leave this unchecked for manual review. Do not enter other
+                    sensitive personal details.
                   </span>
                 </label>
               </fieldset>
@@ -264,6 +340,14 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                     : "Josh will confirm your starting point"}
               </h3>
               <p>{i.placement.reason}</p>
+              {i.placement.assistance && (
+                <ul>
+                  {i.placement.assistance.map((tip) => (
+                    <li key={tip}>{tip}</li>
+                  ))}
+                </ul>
+              )}
+              {i.placement.suggestion && <p>{i.placement.suggestion}</p>}
               {i.plan ? (
                 <p className="preserve-lines">{i.plan}</p>
               ) : (
