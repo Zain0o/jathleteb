@@ -6,7 +6,7 @@
   "scripts": {
     "dev:api": "node --env-file-if-exists=.env server/index.mjs",
     "coach:create": "node --env-file-if-exists=.env server/create-coach.mjs",
-    "test:platform": "node --test server/platform.test.mjs server/coaching.test.mjs server/account.test.mjs server/release.test.mjs server/storage.test.mjs server/static.test.mjs server/confirmations.test.mjs server/mfa.test.mjs server/plan-reviews.test.mjs server/programmes.test.mjs server/products.test.mjs server/coaching-blocks.test.mjs",
+    "test:platform": "node --test server/platform.test.mjs server/coaching.test.mjs server/account.test.mjs server/release.test.mjs server/storage.test.mjs server/static.test.mjs server/confirmations.test.mjs server/mfa.test.mjs server/plan-reviews.test.mjs server/programmes.test.mjs server/products.test.mjs server/coaching-blocks.test.mjs server/trial-support.test.mjs server/site-assistant.test.mjs",
     "test:postgres": "node --test server/concurrency.test.mjs",
     "test:session-ui": "node scripts/check-session-race.mjs",
     "test:sweep-ui": "node scripts/check-sweep-ui.mjs",
@@ -25,7 +25,8 @@
     "verify:content": "node scripts/verify-content.mjs",
     "verify:security": "node scripts/verify-security.mjs",
     "test:plan-review-ui": "node scripts/check-plan-review-ui.mjs",
-    "test:programme-ui": "node scripts/check-programme-ui.mjs"
+    "test:programme-ui": "node scripts/check-programme-ui.mjs",
+    "test:trial-ui": "node scripts/check-trial-ui.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.13",
