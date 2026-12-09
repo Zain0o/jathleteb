@@ -105,6 +105,7 @@ export type Order = {
   product?: string;
   first_opened_at?: string | null;
   plan_downloaded_at?: string | null;
+  plan_sent_at?: string | null;
 };
 export type Dashboard = {
   courses: Course[];

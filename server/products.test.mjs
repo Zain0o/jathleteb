@@ -417,6 +417,18 @@ test("weekly PDFs, 12-week programmes and £50 plans sell with their own terms a
       .json()
       .orders.find((o) => o.id === custom.id).plan_downloaded_at,
   );
+  // Both candidate refund events for the £50 plan are kept as evidence, since
+  // Josh has not said which one ends the refund right.
+  const order = (await coach.call("/api/admin"))
+    .json()
+    .orders.find((o) => o.id === custom.id);
+  assert.ok(order.plan_sent_at);
+  assert.ok(new Date(order.plan_sent_at) <= new Date(order.plan_downloaded_at));
+  // The £50 plan is one training week to repeat (plan-builder answer 7).
+  assert.match(
+    pdf.rawPayload.toString("latin1"),
+    /One training week: repeat it each week\./,
+  );
   // Once used, another plan can be bought; a refunded order delivers nothing.
   const customisedCard = async () =>
     (await buyer.call("/api/courses"))
@@ -453,4 +465,25 @@ test("weekly PDFs, 12-week programmes and £50 plans sell with their own terms a
     ).statusCode,
     400,
   );
+  // Publishing stays blocked while Josh's refund triggers are open questions.
+  for (const [id, product] of [
+    ["customised-plan", "customised"],
+    ["beginner-3-day-bodyweight", "programme"],
+  ]) {
+    const row = (await db.query("SELECT * FROM courses WHERE id=$1", [id]))
+      .rows[0];
+    assert.equal(row.product, product);
+    const res = await coach.call(`/api/admin/courses/${id}`, "PUT", {
+      title: row.title,
+      level: row.level,
+      description: row.description,
+      image: row.image,
+      sample: false,
+      coaching: false,
+      published: true,
+      price_id: "price_Custom",
+    });
+    assert.equal(res.statusCode, 409);
+    assert.match(res.json().error, /Josh has not yet confirmed/);
+  }
 });

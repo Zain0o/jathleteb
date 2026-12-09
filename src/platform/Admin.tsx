@@ -638,9 +638,10 @@ export function Admin() {
               <h2>PURCHASES</h2>
               <p>
                 Payments are confirmed by Stripe webhooks. Refunds and disputes
-                are managed in Stripe and reflected here. Refund terms end when
-                a 12-week programme is first opened or a PDF is first
-                downloaded; that time is shown below.
+                are managed in Stripe and reflected here. The times below are
+                evidence for Josh's refund decisions: first programme open,
+                first PDF download and, for a £50 plan, when it reached the
+                account and when its PDF was downloaded.
               </p>
               <div className="academy-table-wrap">
                 <table>
@@ -670,21 +671,14 @@ export function Admin() {
                         <td>{o.status}</td>
                         <td>{displayDate(o.created_at)}</td>
                         <td>
-                          {(
-                            o.product === "customised"
-                              ? o.plan_downloaded_at
-                              : o.first_opened_at
-                          )
-                            ? displayDate(
-                                (o.product === "customised"
-                                  ? o.plan_downloaded_at
-                                  : o.first_opened_at)!,
-                              )
-                            : o.product === "programme" ||
-                                o.product === "routine" ||
-                                o.product === "customised"
-                              ? "Not yet"
-                              : "—"}
+                          {o.product === "customised"
+                            ? `In account: ${o.plan_sent_at ? displayDate(o.plan_sent_at) : "Not yet"} · PDF: ${o.plan_downloaded_at ? displayDate(o.plan_downloaded_at) : "Not yet"}`
+                            : o.first_opened_at
+                              ? displayDate(o.first_opened_at)
+                              : o.product === "programme" ||
+                                  o.product === "routine"
+                                ? "Not yet"
+                                : "—"}
                         </td>
                       </tr>
                     ))}

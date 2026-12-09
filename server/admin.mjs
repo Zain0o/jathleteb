@@ -1,3 +1,4 @@
+import { unsettledRefundTerms } from "./consent.mjs";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { fail } from "./security.mjs";
@@ -41,7 +42,7 @@ export async function adminRoutes(app, { db, config }) {
         "SELECT c.id,c.user_id,to_char(c.week,'YYYY-MM-DD') AS week,c.message,c.feedback,c.replied_at,c.created_at,u.name,u.email FROM checkins c JOIN users u ON u.id=c.user_id ORDER BY c.created_at DESC LIMIT 200",
       ),
       db.query(
-        `SELECT o.*,u.name,c.title,c.product,e.first_opened_at,(SELECT p.downloaded_at FROM plan_reviews p WHERE p.order_id=o.id) AS plan_downloaded_at
+        `SELECT o.*,u.name,c.title,c.product,e.first_opened_at,(SELECT p.downloaded_at FROM plan_reviews p WHERE p.order_id=o.id) AS plan_downloaded_at,(SELECT p.sent_at FROM plan_reviews p WHERE p.order_id=o.id) AS plan_sent_at
         FROM orders o JOIN users u ON u.id=o.user_id JOIN courses c ON c.id=o.course_id
         LEFT JOIN enrolments e ON e.user_id=o.user_id AND e.course_id=o.course_id AND e.session_id=o.session_id
         ORDER BY o.created_at DESC LIMIT 200`,
@@ -105,6 +106,11 @@ export async function adminRoutes(app, { db, config }) {
           fail(
             400,
             "12-week programmes, weekly PDFs and customised plans are paid products and cannot be free samples.",
+          );
+        if (b.published && unsettledRefundTerms[previous.product])
+          fail(
+            409,
+            `${unsettledRefundTerms[previous.product]} This product stays unpublished until he decides.`,
           );
         await tx.query(
           "UPDATE courses SET title=$1,level=$2,description=$3,image=$4,sample=$5,coaching=$6,published=$7,price_id=$8 WHERE id=$9",
