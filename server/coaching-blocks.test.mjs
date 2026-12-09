@@ -407,14 +407,15 @@ test("Josh can tell a customer their plan or reply is running late", async (t) =
     coach = await make("coach");
   const intakeId = (
     await customer.call("/api/training-intakes", "POST", {
-      goal: "Build endurance",
+      goal: "endurance",
       experience: "One year",
-      equipment: "Bars",
       days: 3,
       pullups: 12,
       dips: 20,
       pushups: 25,
       muscleups: 2,
+      weighted: false,
+      injury: false,
       needsDiscussion: false,
       aiConsent: false,
       offer: "coaching",
