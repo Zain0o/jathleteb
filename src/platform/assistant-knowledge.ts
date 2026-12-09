@@ -29,7 +29,7 @@ const handoffs: Handoff[] = [
     pattern:
       /\b(wrong (level|programme|program|package)|placed wrong|move (me )?(up|down)|too easy for me|change (my )?level)\b/,
     reply:
-      "Tell Josh which programme you received and why it feels like the wrong fit. He can review your placement and swap you to the correct level free of charge.",
+      "Tell Josh which package you bought and why it feels like the wrong fit. If you were placed at the wrong level in the £250 12-week programme, Josh offers a free level swap. He reviews other package changes individually.",
   },
   {
     topic: "plan-change",

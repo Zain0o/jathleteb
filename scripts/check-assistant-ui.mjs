@@ -53,6 +53,19 @@ try {
               }
             : null,
         };
+      if (url.pathname === "/api/auth/login") {
+        verified = true;
+        data = {
+          csrf: "fixture",
+          user: {
+            id: "fixture",
+            role: "student",
+            verified: true,
+            name: "Student",
+            email: "test@example.invalid",
+          },
+        };
+      }
       if (url.pathname === "/api/courses") data = { courses: [] };
       if (
         url.pathname === "/api/support" &&
@@ -73,13 +86,23 @@ try {
       .click();
     await expect(page.getByText(/Josh builds a 7-day split/)).toBeVisible();
     assert.equal(posted.length, 0);
-    verified = true;
-    await page.reload();
+
     await page
       .getByLabel("What would you like to know?")
       .fill("Can I change my plan?");
     await page.getByRole("button", { name: "Find an answer" }).click();
     await expect(page.getByText(/Josh decides changes/)).toBeVisible();
+    await page
+      .getByRole("button", { name: "Sign in to send this question" })
+      .click();
+    await page.getByLabel("Email").fill("test@example.invalid");
+    await page.getByLabel("Password", { exact: true }).fill("fixture-password");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(origin + "/learn/assistant");
+    await expect(
+      page.getByRole("heading", { name: "Can I change my plan?" }),
+    ).toBeVisible();
+
     assert.equal(posted.length, 0);
     await page
       .getByRole("button", { name: "Send this question to Josh" })

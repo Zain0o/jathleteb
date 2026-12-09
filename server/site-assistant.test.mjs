@@ -37,3 +37,17 @@ test("decisions take precedence over product keywords and unknown questions go t
     assert.equal(result.guide, undefined);
   }
 });
+
+test("free wrong-level swaps are qualified by purchase, including in replies about PDFs", () => {
+  for (const question of [
+    "I bought the wrong package, the £25 PDF",
+    "Wrong level for my £50 customised plan",
+  ]) {
+    const { answer, topic } = answerQuestion(question);
+    assert.equal(topic, "wrong-level");
+    assert.match(
+      answer.reply,
+      /wrong level in the £250 12-week programme, Josh offers a free level swap/,
+    );
+  }
+});

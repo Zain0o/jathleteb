@@ -85,6 +85,13 @@ export function Platform() {
     [message, setMessage] = useState(""),
     [devLink, setDevLink] = useState<string | undefined>(),
     [busy, setBusy] = useState(false);
+  // Carry only an explicitly selected guest question through this tab’s
+  // sign-in flow. Keep the text out of URLs, browser storage and server logs.
+  const [handoffQuestion, setHandoffQuestion] = useState<string | null>(null);
+  useEffect(() => {
+    if (path !== "/learn/login" && path !== "/learn/register")
+      setHandoffQuestion(null);
+  }, [path]);
   const [coachRecoveryCodes, setCoachRecoveryCodes] = useState<string[]>([]);
   const needsCoachSecurity = Boolean(user?.mfa?.required && !user.mfa.verified);
   const demo = path.startsWith("/learn/demo"),
@@ -535,9 +542,10 @@ export function Platform() {
                 setCsrf(result.csrf ?? null);
                 setReady(true);
               }
-              if (action === "login") navigate("/learn");
+              if (action === "login")
+                navigate(handoffQuestion ? "/learn/assistant" : "/learn");
               else if (action === "register") {
-                navigate("/learn");
+                navigate(handoffQuestion ? "/learn/assistant" : "/learn");
                 setDevLink(result.devLink);
                 setMessage(result.message ?? "Account created.");
               } else {
@@ -634,6 +642,11 @@ export function Platform() {
       {mode === "assistant" ? (
         <SiteAssistant
           key={demo ? "demo" : authRevision.current}
+          resumeQuestion={demo ? null : handoffQuestion}
+          onSignIn={(question) => {
+            setHandoffQuestion(question);
+            navigate("/learn/login");
+          }}
           user={user}
           demo={demo}
         />

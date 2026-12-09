@@ -10,26 +10,36 @@ type Exchange = {
   match: ReturnType<typeof answerQuestion>;
 };
 
+function makeExchange(question: string): Exchange {
+  return {
+    question,
+    requestId: crypto.randomUUID(),
+    match: answerQuestion(question),
+  };
+}
+
 export function SiteAssistant({
   user,
   demo,
+  resumeQuestion,
+  onSignIn,
 }: {
   user: User | null;
   demo: boolean;
+  resumeQuestion: string | null;
+  onSignIn: (question: string) => void;
 }) {
   const [input, setInput] = useState("");
-  const [exchange, setExchange] = useState<Exchange | null>(null);
+  const [exchange, setExchange] = useState<Exchange | null>(() =>
+    resumeQuestion ? makeExchange(resumeQuestion) : null,
+  );
   const [delivery, setDelivery] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
   const prefix = demo ? "/learn/demo" : "/learn";
   function ask(raw: string) {
     const question = raw.trim();
     if (!question || delivery === "sending") return;
-    setExchange({
-      question,
-      requestId: crypto.randomUUID(),
-      match: answerQuestion(question),
-    });
+    setExchange(makeExchange(question));
     setInput("");
     setDelivery("idle");
     setError("");
@@ -154,9 +164,13 @@ export function SiteAssistant({
                   message him.
                 </p>
               ) : !user ? (
-                <p>
-                  <a href="/learn/login">Sign in</a> to send Josh a question.
-                </p>
+                <button
+                  type="button"
+                  className="academy-secondary"
+                  onClick={() => onSignIn(exchange.question)}
+                >
+                  Sign in to send this question
+                </button>
               ) : !user.verified ? (
                 <p>
                   <a href="/learn/account">Verify your email</a> to message
