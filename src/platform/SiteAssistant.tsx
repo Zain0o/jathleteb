@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "./api";
 import { answerQuestion, startingQuestions } from "./assistant-knowledge";
 import type { User } from "./types";
@@ -35,6 +35,25 @@ export function SiteAssistant({
   );
   const [delivery, setDelivery] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
+  // Paid guide text comes from the server, which checks entitlement.
+  const [guideReply, setGuideReply] = useState<string | null>(null);
+  const guideTopic = exchange?.match.guideTopic;
+  const requestId = exchange?.requestId;
+  useEffect(() => {
+    setGuideReply(null);
+    if (!guideTopic || demo) return;
+    let active = true;
+    void api<{ entitled: boolean; reply?: string }>(
+      `/assistant/guide/${guideTopic}`,
+    )
+      .then((r) => {
+        if (active && r.entitled && r.reply) setGuideReply(r.reply);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [guideTopic, requestId, demo]);
   const prefix = demo ? "/learn/demo" : "/learn";
   function ask(raw: string) {
     const question = raw.trim();
@@ -66,7 +85,7 @@ export function SiteAssistant({
     <>
       <div className="academy-heading">
         <h1>
-          JOSH’S ASSISTANT<span>.</span>
+          ASK JATHLETEB<span>.</span>
         </h1>
         <p>
           Team JathleteB · Find a programme, read your routine or ask about an
@@ -116,7 +135,7 @@ export function SiteAssistant({
         {exchange && (
           <div className="assistant-answer" aria-live="polite">
             <h2>{exchange.question}</h2>
-            <p>{exchange.match.answer.reply}</p>
+            <p>{guideReply ?? exchange.match.answer.reply}</p>
             {exchange.match.guide === "recommendation" && (
               <div
                 className="assistant-starters"
@@ -160,8 +179,8 @@ export function SiteAssistant({
               {demo ? (
                 <p>
                   Sample workspace.{" "}
-                  <a href="/learn/assistant">Open Josh’s assistant</a> to
-                  message him.
+                  <a href="/learn/assistant">Open Ask JathleteB</a> to message
+                  him.
                 </p>
               ) : !user ? (
                 <button

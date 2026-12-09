@@ -80,6 +80,26 @@ try {
       });
     });
     await page.goto(origin + "/learn/assistant");
+    // Neutral name, no "Josh's assistant".
+    await expect(
+      page.getByRole("heading", { name: /ASK JATHLETEB/ }),
+    ).toBeVisible();
+    assert.doesNotMatch(await page.title(), /Josh.s assistant/i);
+    // Guide questions: unpaid visitors see the neutral line, never guide text.
+    await page.getByLabel("What would you like to know?").fill("pull-up form");
+    await page.getByRole("button", { name: "Find an answer" }).click();
+    await expect(
+      page.getByText(/covered in the programme guides/),
+    ).toBeVisible();
+    assert.doesNotMatch(await page.content(), /overhand grip/);
+    // Zero reps: Beginner with assisted or negative reps, no handoff wording.
+    await page
+      .getByLabel("What would you like to know?")
+      .fill("I can't do a pull-up yet");
+    await page.getByRole("button", { name: "Find an answer" }).click();
+    await expect(
+      page.getByText(/start in Beginner, using assisted or negative reps/),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Which package suits me?" }).click();
     await page
       .getByRole("button", { name: "I want a personalised PDF" })

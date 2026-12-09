@@ -148,7 +148,7 @@ export function Platform() {
       : undefined) ??
     (Object.hasOwn(authTitles, mode) ? authTitles[mode] : undefined) ??
     (mode === "assistant"
-      ? "Josh’s assistant"
+      ? "Ask JathleteB"
       : mode === "trial"
         ? "Free trial"
         : !demo && ready && !user

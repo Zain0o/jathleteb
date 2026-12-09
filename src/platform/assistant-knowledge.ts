@@ -96,7 +96,7 @@ const entries: Entry[] = [
       "tailored",
     ],
     reply:
-      "The customised 7-day plan is £50. Josh builds a 7-day split around your answers: your reps, days, equipment and goals, and adjusts sets, reps, rest, exercise order and assistance where needed. Josh reviews every plan before it's delivered as a PDF in your account.",
+      "The customised 7-day plan is £50. Josh builds a 7-day split around your answers: your reps, days and goals, and adjusts sets, reps, rest, exercise order and assistance where needed. Josh reviews every plan before it's delivered as a PDF in your account.",
     link: { label: "See the customised plan", href: "/learn/courses" },
   },
   {
@@ -114,7 +114,7 @@ const entries: Entry[] = [
       "500",
     ],
     reply:
-      "Online coaching is £200 for 4 weeks or £500 for 12 weeks. You get a personalised plan, weekly check-ins, plan updates whenever needed, nutrition guidance and Josh's direct contact after payment. Josh coaches a limited number of people at a time; if it's full there's a short wait, and you can join the waiting list, choose the £50 customised routine or start with the £250 programme.",
+      "Online coaching is £200 for 4 weeks or £500 for 12 weeks. You get a personalised plan, weekly check-ins, plan updated every 4 weeks, nutrition guidance and Josh's direct contact after payment. Josh coaches a limited number of people at a time; if it's full there's a short wait, and you can join the waiting list, choose the £50 customised routine or start with the £250 programme.",
     link: {
       label: "See coaching",
       href: "/learn/courses#coaching-plans-title",
@@ -167,73 +167,6 @@ const entries: Entry[] = [
       "Each 12-week programme comes in a 3-day or 5-day version. Intermediate and Advanced also have weighted versions; Beginner is bodyweight only. The only weighted exercises are dips, pull-ups and squats.",
   },
   {
-    id: "equipment",
-    keywords: ["equipment", "kit", "bar", "bands", "gym", "home"],
-    reply:
-      "You need a pull-up bar, dip bars, a low bar for Australian pulls and resistance bands. For weighted sessions you also need a dip belt and plates, or another secure way to add weight.",
-  },
-  {
-    id: "reading",
-    keywords: [
-      "sets",
-      "reps",
-      "read",
-      "mean",
-      "circuit",
-      "ladder",
-      "emom",
-      "total reps",
-      "75",
-      "80",
-      "max",
-      "into",
-    ],
-    reply:
-      '"3 sets × 10 reps" means do 10 reps, rest, and repeat until you\'ve done 3 sets. In circuits, do each exercise in order; that\'s one round. In "into" sets, go straight from the first exercise to the second. Ladders go left to right. EMOM means do the reps at the start of each minute and rest for the rest of it. Total reps: split them however you like and time yourself. 75–80% of max means multiply your latest max test by 0.75–0.8 and do that many without stopping.',
-  },
-  {
-    id: "rest",
-    keywords: ["rest", "rest time", "between sets", "break"],
-    reply:
-      "For most straight sets, Josh’s beginner guide suggests 60–120 seconds. The intermediate and advanced guides suggest 60–90 seconds. 75–80% max sets and weighted sets of 5: 3–5 minutes. Legs and abs: 45–60 seconds. Ladders: 30–60 seconds between steps. Circuits: 1–2 minutes after each round. Between exercises: 2–3 minutes. These are guidelines; take more or less as long as your form stays good.",
-  },
-  {
-    id: "warmup",
-    keywords: ["warm up", "warmup", "warm-up", "cool down", "stretch"],
-    reply:
-      "Warm up for at least 10 minutes before every session: light cardio, joint circles, scapula pulls and band pull-aparts, then easy practice sets of the day's main moves. Cool down for about 5 minutes and gently stretch.",
-  },
-  {
-    id: "technique",
-    keywords: [
-      "pull up form",
-      "dip form",
-      "squat form",
-      "push up form",
-      "exercise technique",
-      "how to do a pull up",
-      "how do i do a pull up",
-      "how do i do a dip",
-      "how do i do a squat",
-    ],
-    reply:
-      "From Josh’s beginner guide: for a pull-up, use an overhand grip, start with straight arms, bring your chin over the bar and lower with control. For dips, start with straight arms, lower to a comfortable depth and press back up. In a push-up, keep a straight line from head to heels. For a squat, keep your whole foot down and your knees in line with your toes.",
-  },
-  {
-    id: "progress",
-    keywords: [
-      "progress",
-      "too hard",
-      "band",
-      "assistance",
-      "stronger",
-      "progression",
-      "overload",
-    ],
-    reply:
-      "The numbers are targets to build towards. If you can't hit them with good form, do as many clean reps as you can, then use a resistance band to finish the rest, and move to a lighter band as you get stronger. Aim to be stronger in week 5 than week 1, and in week 11 than week 7.",
-  },
-  {
     id: "trial",
     keywords: ["trial", "free", "try", "preview", "demo", "sample"],
     reply:
@@ -245,19 +178,6 @@ const entries: Entry[] = [
     keywords: ["plan delivery", "turnaround"],
     reply:
       "Josh reviews every personalised plan himself before sending it. If it's taking longer than expected, you'll see a message in your account telling you to expect it within 48 hours.",
-  },
-  {
-    id: "encouragement",
-    keywords: [
-      "motivation",
-      "give up",
-      "struggling",
-      "hard week",
-      "missed",
-      "encouragement",
-    ],
-    reply:
-      "Missing a week happens. Repeat your last week with fewer reps and build back up. Build slowly, change one or two things at a time, and keep your form clean. Consistency beats a perfect week.",
   },
 ];
 
@@ -283,20 +203,12 @@ const titles: Record<string, string> = {
   recommendation: "Choosing a package",
   levels: "How the level quiz works",
   "days-weighted": "Training days and weighted versions",
-  equipment: "Equipment for the programme",
-  reading: "How to read sets and reps",
-  rest: "Rest between sets",
-  warmup: "Warm-ups and cool-downs",
-  technique: "Exercise technique",
-  progress: "Building up your reps",
   trial: "The free trial",
   turnaround: "When to expect a plan",
-  encouragement: "Returning after a missed week",
 };
 export const startingQuestions = [
   ["recommendation", "Which package suits me?"],
   ["trial", "Can I try it free?"],
-  ["reading", "How do I read sets and reps?"],
   ["coaching", "What’s included in online coaching?"],
 ] as const;
 const examples: Record<string, string[]> = {
@@ -331,13 +243,82 @@ const examples: Record<string, string[]> = {
     "how much is online coaching",
     "is coaching full",
   ],
-  rest: ["how long should i rest between sets"],
-  equipment: ["what equipment do i need"],
   turnaround: ["when will i get my plan"],
   levels: ["how is my level decided"],
 };
+// Guide topics. The guide text itself is served by the server
+// (server/assistant-guide-content.mjs) and only to paid customers, so it is
+// never in this bundle. These are just the words people use to ask.
+export const guideTopics: { id: string; title: string; keywords: string[] }[] =
+  [
+    {
+      id: "rest",
+      title: "Rest between sets",
+      keywords: ["rest", "rest time", "between sets", "break"],
+    },
+    {
+      id: "reading",
+      title: "How to read sets and reps",
+      keywords: [
+        "sets",
+        "reps",
+        "read",
+        "circuit",
+        "ladder",
+        "emom",
+        "total reps",
+        "into",
+        "75",
+        "80",
+      ],
+    },
+    {
+      id: "equipment",
+      title: "Equipment for the programme",
+      keywords: ["equipment", "kit", "bar", "bands", "gym"],
+    },
+    {
+      id: "warmup",
+      title: "Warm-ups and cool-downs",
+      keywords: ["warm up", "warmup", "warm-up", "cool down", "stretch"],
+    },
+    {
+      id: "technique",
+      title: "Exercise technique",
+      keywords: ["form", "technique", "how to do", "how do i do"],
+    },
+    {
+      id: "progress",
+      title: "Building up your reps",
+      keywords: ["progress", "band", "assistance", "stronger", "progression"],
+    },
+    {
+      id: "missed-week",
+      title: "Returning after a missed week",
+      keywords: [
+        "missed",
+        "missed a week",
+        "ill",
+        "repeat a week",
+        "repeat week",
+      ],
+    },
+  ];
+// Shown to everyone while the server answer loads, and to anyone unpaid.
+export const guideLockedReply =
+  "That's covered in the programme guides that come with the 12-week programme. You can send this question below if you'd like it answered.";
+
+// Josh (5 Dec): someone who can't do a single rep starts in Beginner with
+// assisted or negative reps, and is pointed to the £50 plan or coaching.
+export const zeroRepPattern =
+  /\b(can'?t|cannot|can not|unable to) (do|get|manage) (a |an |one |any |my first |a single )?(pull ?ups?|muscle ?ups?|dips?|push ?ups?)\b|\b(zero|0|no) (pull ?ups?|muscle ?ups?|dips?|push ?ups?)\b|\bnever done a (pull ?up|muscle ?up)\b/;
+export const zeroRepReply =
+  "You can start in Beginner, using assisted or negative reps to build up. If you'd like a plan built around where you are right now, the £50 personalised plan or online coaching is designed for that.";
+
 export type Match = {
   guide?: string;
+  /** A paid guide topic; the reply comes from the server. */
+  guideTopic?: string;
   answer: Answer;
   topic: Topic;
   handoff: boolean;
@@ -348,6 +329,13 @@ export function answerQuestion(question: string): Match {
   if (identityPattern.test(text))
     return {
       answer: { reply: identityReply },
+      topic: "question",
+      handoff: false,
+    };
+  const injuryRule = handoffs[0];
+  if (zeroRepPattern.test(text) && !injuryRule.pattern.test(text))
+    return {
+      answer: { reply: zeroRepReply },
       topic: "question",
       handoff: false,
     };
@@ -384,5 +372,15 @@ export function answerQuestion(question: string): Match {
     matches.length === 1
       ? { title: titles[matches[0].id], answer: matches[0] }
       : undefined;
+  const guide = guideTopics.find((topic) =>
+    topic.keywords.some((key) => words.includes(" " + normalise(key) + " ")),
+  );
+  if (guide)
+    return {
+      guideTopic: guide.id,
+      answer: { reply: guideLockedReply },
+      topic: "question",
+      handoff: false,
+    };
   return { answer: fallback, topic: "question", handoff: true, related };
 }
