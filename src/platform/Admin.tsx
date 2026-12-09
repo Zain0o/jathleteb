@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { PlanReviews } from "./PlanReviews";
+import { Questions } from "./Questions";
 import { api } from "./api";
 import type { Checkin, Course, Lesson, Order } from "./types";
 import { displayDate } from "./types";
@@ -139,6 +140,7 @@ export function Admin() {
         {[
           "Courses",
           "Plan reviews",
+          "Questions",
           "Students",
           "Check-ins",
           "Purchases",
@@ -169,6 +171,7 @@ export function Admin() {
       ) : (
         <>
           {tab === "Plan reviews" && <PlanReviews />}
+          {tab === "Questions" && <Questions />}
           {tab === "Courses" && (
             <>
               <div className="academy-row">

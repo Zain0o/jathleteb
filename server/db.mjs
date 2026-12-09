@@ -18,6 +18,7 @@ import { migrateProducts } from "./migrations/0013-products.mjs";
 import { migrateCoachingBlocks } from "./migrations/0014-coaching-blocks.mjs";
 import { migratePlanVersions } from "./migrations/0015-plan-versions.mjs";
 import { migrateProgrammeSwaps } from "./migrations/0016-programme-swaps.mjs";
+import { migrateAssistantHandoffs } from "./migrations/0017-assistant-handoffs.mjs";
 
 export async function openDatabase({
   url,
@@ -258,6 +259,18 @@ export async function openDatabase({
       await migrateProgrammeSwaps(tx);
       await tx.query(
         "INSERT INTO schema_migrations(version) VALUES('0016-programme-swaps')",
+      );
+    }
+    if (
+      !(
+        await tx.query(
+          "SELECT 1 FROM schema_migrations WHERE version='0017-assistant-handoffs'",
+        )
+      ).rows[0]
+    ) {
+      await migrateAssistantHandoffs(tx);
+      await tx.query(
+        "INSERT INTO schema_migrations(version) VALUES('0017-assistant-handoffs')",
       );
     }
   });

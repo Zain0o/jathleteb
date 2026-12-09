@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { goFurtherCopy as serverCopy } from "../server/assistant.mjs";
 import { goFurtherCopy, wrongLevelCopy } from "../src/platform/recommend.ts";
 
 test("recommendation copy: programme is complete, coaching goes further, wrong level is a free swap via Josh", () => {
@@ -10,4 +11,8 @@ test("recommendation copy: programme is complete, coaching goes further, wrong l
   assert.match(wrongLevelCopy, /wrong level/);
   assert.match(wrongLevelCopy, /message Josh/);
   assert.match(wrongLevelCopy, /free of charge/);
+});
+
+test("the assistant uses the same go-further copy as the site", () => {
+  assert.equal(serverCopy, goFurtherCopy);
 });

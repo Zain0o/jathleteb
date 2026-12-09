@@ -6,6 +6,7 @@ import { BrandMark } from "../components/BrandMark";
 import { workspacePages } from "./ui/navigation";
 import { NavigationSearch } from "./ui/NavigationSearch";
 import { MobileNavigation } from "./ui/MobileNavigation";
+import { Assistant } from "./Assistant";
 import { PolicyLinks } from "../legal/PolicyLinks";
 import "./workspace.css";
 export function Shell({
@@ -136,6 +137,7 @@ export function Shell({
             </p>
           )}
           {children}
+          {!demo && <Assistant />}
         </main>
         <footer className="academy-footer">
           <a
