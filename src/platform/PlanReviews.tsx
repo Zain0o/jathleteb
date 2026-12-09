@@ -19,6 +19,7 @@ type Review = {
   email_sent_at: string | null;
   late_notice_at: string | null;
   delivered_version: number | null;
+  next_update_due?: string | null;
   delivered_body: string | null;
   delivered_at: string | null;
 };
@@ -423,14 +424,29 @@ function ReviewEditor({
               <p role="status">
                 This version is in the customer’s account and cannot be edited.
               </p>
-              {row.answers.offer === "coaching" && (
-                <button
-                  className="academy-secondary"
-                  disabled={busy}
-                  onClick={() => act("revise")}
-                >
-                  Start an updated version
-                </button>
+              {row.answers.offer === "coaching" && row.next_update_due && (
+                <>
+                  <p
+                    role={isOverdue(row.next_update_due) ? "alert" : "status"}
+                    className={
+                      isOverdue(row.next_update_due) ? "academy-error" : ""
+                    }
+                  >
+                    Coaching plans are updated every 4 weeks.{" "}
+                    {isOverdue(row.next_update_due)
+                      ? `This update was due on ${dueDate(row.next_update_due)}.`
+                      : `Next update due ${dueDate(row.next_update_due)}.`}
+                  </p>
+                  <button
+                    className="academy-secondary"
+                    disabled={busy}
+                    onClick={() => act("revise")}
+                  >
+                    {isOverdue(row.next_update_due)
+                      ? "Start the updated version"
+                      : "Start an updated version early"}
+                  </button>
+                </>
               )}
               <button
                 className="academy-button"
@@ -448,6 +464,14 @@ function ReviewEditor({
     </>
   );
 }
+
+const dueDate = (iso: string) =>
+  new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(iso));
+const isOverdue = (iso: string) => new Date(iso).getTime() < Date.now();
 
 // Neutral starting point until Josh supplies his own wording (TODO(Josh)).
 function standardMessage(row: Review) {

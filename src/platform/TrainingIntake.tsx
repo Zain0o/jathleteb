@@ -20,6 +20,7 @@ type Intake = {
   late_notice_at?: string | null;
   message?: string | null;
   version?: number | null;
+  next_update_due?: string | null;
 };
 // Josh's plan-builder answer 7: the £50 plan is one week, repeated.
 // TODO(Josh): for how many weeks to repeat it before checking back.
@@ -372,6 +373,17 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                   {i.version && i.version > 1 && (
                     <p className="academy-eyebrow">
                       Updated plan · version {i.version}
+                    </p>
+                  )}
+                  {i.next_update_due && (
+                    <p className="academy-help">
+                      Josh updates your coaching plan every 4 weeks. Your next
+                      update is due by{" "}
+                      {new Intl.DateTimeFormat("en-GB", {
+                        day: "numeric",
+                        month: "long",
+                      }).format(new Date(i.next_update_due))}
+                      .
                     </p>
                   )}
                   {i.message && (
