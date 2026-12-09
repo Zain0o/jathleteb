@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { ProtectedVideo } from "./ProtectedVideo";
 import type { Course, Lesson, Programme, ProgrammeDay } from "./types";
 
 type Selection = { week: number; day: string; exercise: string | null };
@@ -35,6 +36,7 @@ export function ProgrammeView({
   onSelect,
   prefix,
   extra,
+  videos,
 }: {
   course: Course;
   programme: Programme;
@@ -44,6 +46,8 @@ export function ProgrammeView({
   prefix: string;
   /** Extra panels for the sidebar (trial check-in example, wrong-level help). */
   extra?: ReactNode;
+  /** Exercise name -> private media id, for exercises Josh has filmed. */
+  videos?: Record<string, string>;
 }) {
   const trial = Boolean(programme.trial);
   const phase = phaseFor(programme, selection.week);
@@ -160,8 +164,14 @@ export function ProgrammeView({
                       See the 12-week programmes
                     </a>
                   </div>
+                ) : videos?.[current.row.name] ? (
+                  <ProtectedVideo
+                    key={videos[current.row.name]}
+                    mediaId={videos[current.row.name]}
+                    title={`${current.row.name} technique`}
+                  />
                 ) : (
-                  /* TODO(Josh): attach each exercise's technique video once supplied. */
+                  /* TODO(Josh): exercises without a video yet (see docs/EXERCISE_VIDEOS.md). */
                   <div>
                     <h2>Technique video coming soon</h2>
                     <p>Josh is recording a video for this exercise.</p>
@@ -236,6 +246,11 @@ export function ProgrammeView({
                     <span key={c}>{c}</span>
                   ))}
                 </div>
+                {s === 0 && section.rows.some((row) => videos?.[row.name]) && (
+                  <p className="academy-help">
+                    Tap an exercise to watch its video.
+                  </p>
+                )}
                 <ol>
                   {section.rows.map((row, r) => (
                     <li key={r}>
@@ -259,6 +274,9 @@ export function ProgrammeView({
                         }
                       >
                         <strong>{row.name}</strong>
+                        {videos?.[row.name] && (
+                          <span className="programme-has-video">Video</span>
+                        )}
                         <span className="preserve-lines">
                           {row.prescription}
                         </span>
