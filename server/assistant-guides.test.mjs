@@ -109,4 +109,31 @@ test("paid guide answers are served only to customers with an active paid enrolm
     (await visitor.call("/api/assistant/guide/nope")).statusCode,
     400,
   );
+
+  // Coaching: an active paid 4- or 12-week block also gets the guide answers.
+  const coachUrl = "/api/assistant/guide/technique";
+  let n = 0;
+  async function coachingOrder(userId, plan, status, daysAgo) {
+    await db.query(
+      `INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status,confirmed_at)
+       VALUES($1,$2,$3,'price_c',20000,'gbp',$4, CASE WHEN $5::int IS NULL THEN NULL ELSE now() - ($5::int * interval '1 day') END)`,
+      [`co_${++n}`, userId, plan, status, daysAgo],
+    );
+  }
+  const cases = [
+    ["four-week", "paid", 5, true],
+    ["twelve-week", "paid", 40, true],
+    ["four-week", "paid", 29, false], // expired
+    ["twelve-week", "paid", 85, false], // expired
+    ["four-week", "refunded", 2, false],
+    ["twelve-week", "disputed", 2, false],
+    ["monthly", "paid", 2, false], // legacy monthly isn't a block
+  ];
+  for (const [plan, status, daysAgo, allowed] of cases) {
+    const who = await actor("student");
+    await coachingOrder(who.id, plan, status, daysAgo);
+    const r = await who.call(coachUrl);
+    assert.equal(r.json().entitled, allowed, `${plan} ${status} ${daysAgo}d`);
+    if (!allowed) assert.ok(!r.body.includes("overhand grip"));
+  }
 });
