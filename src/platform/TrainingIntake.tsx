@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import "./plan-reviews.css";
 import { lateBy } from "./late";
+import { Recommendation } from "./Recommendation";
 type Intake = {
   id: string;
   placement: { level: string | null; reason: string };
@@ -114,6 +115,7 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                 Any personalised plan stays private until Josh reviews and sends
                 it.
               </p>
+              <Recommendation />
               <a href="/learn/courses" className="academy-secondary">
                 Explore programmes
               </a>

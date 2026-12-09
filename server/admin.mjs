@@ -30,7 +30,7 @@ const lessonSchema = z.object({
 });
 export async function adminRoutes(app, { db, config }) {
   app.get("/api/admin", { preHandler: app.requireCoach }, async () => {
-    const [courses, students, checkins, orders, media, waitlist] =
+    const [courses, students, checkins, orders, media, waitlist, support] =
       await Promise.all([
         db.query(
           "SELECT c.*,(SELECT count(*)::int FROM enrolments e WHERE e.course_id=c.id AND e.active) AS students FROM courses c ORDER BY CASE level WHEN 'beginner' THEN 0 WHEN 'intermediate' THEN 1 ELSE 2 END,created_at DESC",
@@ -53,6 +53,9 @@ export async function adminRoutes(app, { db, config }) {
         db.query(
           "SELECT w.user_id,w.created_at,w.contacted_at,u.name,u.email FROM coaching_waitlist w JOIN users u ON u.id=w.user_id ORDER BY w.created_at LIMIT 200",
         ),
+        db.query(
+          "SELECT s.id,s.topic,s.message,s.source,s.reply,s.replied_at,s.created_at,u.name,u.email FROM support_requests s JOIN users u ON u.id=s.user_id ORDER BY s.replied_at IS NOT NULL, s.created_at DESC LIMIT 200",
+        ),
       ]);
     return {
       courses: courses.rows,
@@ -61,6 +64,7 @@ export async function adminRoutes(app, { db, config }) {
       orders: orders.rows,
       media: media.rows,
       waitlist: waitlist.rows,
+      support: support.rows,
       limits: { mediaMaxMb: config.mediaMaxMb },
     };
   });

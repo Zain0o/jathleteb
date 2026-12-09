@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { Course, Lesson, Programme, ProgrammeDay } from "./types";
 
 type Selection = { week: number; day: string; exercise: string | null };
@@ -34,6 +34,7 @@ export function ProgrammeView({
   selection,
   onSelect,
   prefix,
+  extra,
 }: {
   course: Course;
   programme: Programme;
@@ -41,7 +42,10 @@ export function ProgrammeView({
   selection: Selection;
   onSelect: (next: Selection) => void;
   prefix: string;
+  /** Extra panels for the sidebar (trial check-in example, wrong-level help). */
+  extra?: ReactNode;
 }) {
+  const trial = Boolean(programme.trial);
   const phase = phaseFor(programme, selection.week);
   const day: ProgrammeDay =
     phase.days.find((d) => d.day === selection.day) ?? phase.days[0];
@@ -66,6 +70,12 @@ export function ProgrammeView({
       <a className="academy-back" href={`${prefix}/courses`}>
         ← All programmes
       </a>
+      {trial && (
+        <p className="academy-notice programme-trial-banner">
+          Free trial · Most of this programme is locked. Pull-ups, dips and
+          squats in week 1 are open so you can see how it works.
+        </p>
+      )}
       <div className="academy-heading">
         <h1>
           {course.title.split(" · ")[0]}
@@ -119,7 +129,13 @@ export function ProgrammeView({
             }
           >
             <strong>{d.day}</strong>
-            <span>{d.focus}</span>
+            <span
+              className={
+                trial && d.focus === "XXX" ? "programme-locked" : undefined
+              }
+            >
+              {d.focus}
+            </span>
           </button>
         ))}
       </nav>
@@ -133,13 +149,31 @@ export function ProgrammeView({
               aria-labelledby="programme-exercise-title"
             >
               <div className="lesson-media">
-                {/* TODO(Josh): attach each exercise's technique video once supplied. */}
-                <div>
-                  <h2>Technique video coming soon</h2>
-                  <p>Josh is recording a video for this exercise.</p>
-                </div>
+                {current.row.locked ? (
+                  <div>
+                    <h2>Purchase to see</h2>
+                    <p>
+                      This exercise, its sets, reps and video are part of the
+                      12-week programme.
+                    </p>
+                    <a className="academy-button" href={`${prefix}/courses`}>
+                      See the 12-week programmes
+                    </a>
+                  </div>
+                ) : (
+                  /* TODO(Josh): attach each exercise's technique video once supplied. */
+                  <div>
+                    <h2>Technique video coming soon</h2>
+                    <p>Josh is recording a video for this exercise.</p>
+                  </div>
+                )}
               </div>
-              <h2 id="programme-exercise-title">{current.row.name}</h2>
+              <h2
+                id="programme-exercise-title"
+                className={current.row.locked ? "programme-locked" : undefined}
+              >
+                {current.row.name}
+              </h2>
               <dl>
                 <div>
                   <dt>{current.section.columns[0]}</dt>
@@ -207,6 +241,14 @@ export function ProgrammeView({
                     <li key={r}>
                       <button
                         type="button"
+                        className={
+                          row.locked ? "programme-locked-row" : undefined
+                        }
+                        aria-label={
+                          row.locked
+                            ? "Locked exercise, purchase to see"
+                            : undefined
+                        }
                         aria-current={
                           selection.exercise === `${s}-${r}`
                             ? "true"
@@ -242,7 +284,15 @@ export function ProgrammeView({
               {programme.overview.days.map((d) => (
                 <tr key={d.day}>
                   <th scope="row">{d.day}</th>
-                  <td>{d.cells[phaseColumn]}</td>
+                  <td
+                    className={
+                      trial && d.cells[phaseColumn] === "XXX"
+                        ? "programme-locked"
+                        : undefined
+                    }
+                  >
+                    {d.cells[phaseColumn]}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -257,30 +307,33 @@ export function ProgrammeView({
               </ul>
             </details>
           ))}
-          <section>
-            <h3>GUIDES AND DOWNLOADS</h3>
-            {downloads.length ? (
-              downloads.map((l) => (
-                <a
-                  key={l.id}
-                  className="academy-secondary"
-                  href={`/api/media/${l.resource_id}`}
-                  download
-                >
-                  {l.title} ↓
+          {extra}
+          {!trial && (
+            <section>
+              <h3>GUIDES AND DOWNLOADS</h3>
+              {downloads.length ? (
+                downloads.map((l) => (
+                  <a
+                    key={l.id}
+                    className="academy-secondary"
+                    href={`/api/media/${l.resource_id}`}
+                    download
+                  >
+                    {l.title} ↓
+                  </a>
+                ))
+              ) : (
+                <p>
+                  Josh’s programme guide and nutrition guide will appear here.
+                </p>
+              )}
+              {lessons.some((l) => l.video_id || !l.resource_id) && (
+                <a className="academy-secondary" href={`?view=lessons`}>
+                  Open lessons
                 </a>
-              ))
-            ) : (
-              <p>
-                Josh’s programme guide and nutrition guide will appear here.
-              </p>
-            )}
-            {lessons.some((l) => l.video_id || !l.resource_id) && (
-              <a className="academy-secondary" href={`?view=lessons`}>
-                Open lessons
-              </a>
-            )}
-          </section>
+              )}
+            </section>
+          )}
         </aside>
       </div>
     </>
