@@ -258,11 +258,15 @@ export function Admin() {
                         name="level"
                         defaultValue={editing?.level ?? blankCourse.level}
                       >
-                        {["beginner", "intermediate", "advanced"].map((l) => (
-                          <option key={l} value={l}>
-                            {l[0].toUpperCase() + l.slice(1)}
-                          </option>
-                        ))}
+                        {["beginner", "intermediate", "advanced", "any"].map(
+                          (l) => (
+                            <option key={l} value={l}>
+                              {l === "any"
+                                ? "Any level"
+                                : l[0].toUpperCase() + l.slice(1)}
+                            </option>
+                          ),
+                        )}
                       </select>
                     </label>
                     <label>
@@ -634,7 +638,9 @@ export function Admin() {
               <h2>PURCHASES</h2>
               <p>
                 Payments are confirmed by Stripe webhooks. Refunds and disputes
-                are managed in Stripe and reflected here.
+                are managed in Stripe and reflected here. Refund terms end when
+                a 12-week programme is first opened or a PDF is first
+                downloaded; that time is shown below.
               </p>
               <div className="academy-table-wrap">
                 <table>
@@ -645,6 +651,7 @@ export function Admin() {
                       <th>Amount</th>
                       <th>Status</th>
                       <th>Date</th>
+                      <th>Opened or downloaded</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -662,6 +669,23 @@ export function Admin() {
                         </td>
                         <td>{o.status}</td>
                         <td>{displayDate(o.created_at)}</td>
+                        <td>
+                          {(
+                            o.product === "customised"
+                              ? o.plan_downloaded_at
+                              : o.first_opened_at
+                          )
+                            ? displayDate(
+                                (o.product === "customised"
+                                  ? o.plan_downloaded_at
+                                  : o.first_opened_at)!,
+                              )
+                            : o.product === "programme" ||
+                                o.product === "routine" ||
+                                o.product === "customised"
+                              ? "Not yet"
+                              : "—"}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

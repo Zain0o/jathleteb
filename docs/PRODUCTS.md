@@ -1,0 +1,31 @@
+# Products and refund terms
+
+Josh's one-off products all use the existing course checkout (Stripe Checkout, signed webhooks, refund/dispute revocation, confirmation emails). Each course row has a `product` type.
+
+| Product                   | Course rows                              | Price (Stripe Price set in Coach Studio) | Delivery                                  | Refund terms end                   |
+| ------------------------- | ---------------------------------------- | ---------------------------------------- | ----------------------------------------- | ---------------------------------- |
+| `programme` (12 weeks)    | ten variants, see `PROGRAMMES.md`        | £250                                     | week → day → exercise view, guide PDFs    | first time the programme is opened |
+| `routine` (weekly PDF)    | `routine-beginner/intermediate/advanced` | £25                                      | Josh's PDF uploaded as a lesson resource  | first download of the PDF          |
+| `customised` (7-day plan) | `customised-plan`                        | £50                                      | Josh's reviewed plan, downloaded as a PDF | first download of the plan PDF     |
+| `course` (original)       | samples and any coach-made course        | as set                                   | lessons                                   | access provided (earlier wording)  |
+
+All new rows are created **unpublished and unpriced** by migration `0013-products`. Only `course` rows can be free samples (database constraint and Coach Studio check).
+
+## Terms and evidence
+
+- `server/consent.mjs` version `2026-12-09` holds Josh's per-product wording from 4 December 2026 (no refunds once opened/downloaded; free level swap for a wrongly placed 12-week customer; customised work done before delivery is payable). The customer ticks the matching first-person statement (`src/platform/consent.ts`), the same terms appear on the Stripe page, and the order records `consent_version` and `consent_kind`. Earlier orders keep their original wording.
+- The first open of a 12-week programme and the first download of a weekly PDF are stored on the enrolment (`first_opened_at`); the first download of a customised plan PDF is stored on the plan (`downloaded_at`). Coach Studio → Purchases shows the time. Coach previews are not recorded.
+- Josh handles refunds himself in Stripe; refunds and disputes still revoke access automatically.
+- **Legal check:** the wording follows Josh's answers and keeps statutory rights. Have it sanity-checked against UK consumer rules before live sales, particularly the customised-plan wording (a service made to order).
+
+## £50 customised plan
+
+1. The customer buys the plan, then sends training details at `/learn/training` (the payment confirmation links there).
+2. Josh drafts, edits and approves in Coach Studio → Plan reviews.
+3. **Send** links the plan to one confirmed, unrefunded £50 order that has not delivered another plan. Without one, sending is refused and the draft stays private.
+4. The customer reads the plan in their account and downloads it as a PDF (`/api/training-intakes/:id/plan.pdf`, owner only, generated server-side).
+5. Once a plan has been delivered, another customised plan can be bought.
+
+## Before selling
+
+Create test-mode Prices (£250, £25, £50), add them to the matching rows, upload the routine PDFs and guides, and publish. Exercise purchase, refund and dispute end to end on the hosted sandbox before switching to live keys.

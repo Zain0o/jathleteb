@@ -186,6 +186,19 @@ export async function mediaRoutes(app, { db, config }) {
         if (!lease)
           fail(403, "This playback session has ended. Open the lesson again.");
       }
+      // Record a paid customer's first PDF download for the products whose
+      // refund terms end at download. HEAD requests only probe the file.
+      if (
+        request.method === "GET" &&
+        request.user.role !== "coach" &&
+        media.mime === "application/pdf"
+      )
+        await db.query(
+          `UPDATE enrolments e SET first_opened_at=now() FROM lessons l JOIN courses c ON c.id=l.course_id
+          WHERE l.resource_id=$1 AND e.course_id=c.id AND e.user_id=$2 AND e.active AND e.source='stripe'
+          AND c.product IN ('routine','programme') AND e.first_opened_at IS NULL`,
+          [media.id, request.user.id],
+        );
       reply
         .header("Content-Type", media.mime)
         .header("Cache-Control", "private, no-store")

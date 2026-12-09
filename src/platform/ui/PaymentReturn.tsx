@@ -87,16 +87,31 @@ export function PaymentReturn({
       {paid ? (
         kind === "course" ? (
           <>
-            <p>
-              Payment confirmed. {order?.title ?? "Your programme"} is unlocked.
-            </p>
-            {order && (
-              <a
-                className="academy-button"
-                href={`/learn/course/${order.course_id}`}
-              >
-                Open programme
-              </a>
+            {order?.product === "customised" ? (
+              <>
+                <p>
+                  Payment confirmed. Send Josh your training details and he will
+                  prepare your plan.
+                </p>
+                <a className="academy-button" href="/learn/training">
+                  Send your training details
+                </a>
+              </>
+            ) : (
+              <>
+                <p>
+                  Payment confirmed. {order?.title ?? "Your programme"} is
+                  unlocked.
+                </p>
+                {order && (
+                  <a
+                    className="academy-button"
+                    href={`/learn/course/${order.course_id}`}
+                  >
+                    Open programme
+                  </a>
+                )}
+              </>
             )}
           </>
         ) : (

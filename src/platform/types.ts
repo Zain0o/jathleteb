@@ -21,6 +21,7 @@ export type Course = {
   published?: boolean;
   price_id?: string | null;
   programme_key?: string | null;
+  product?: "course" | "programme" | "routine" | "customised";
   outline?: { id: string; title: string; completed?: boolean }[];
   programme?: ProgrammeSummary | null;
 };
@@ -101,6 +102,9 @@ export type Order = {
   created_at: string;
   name?: string;
   title?: string;
+  product?: string;
+  first_opened_at?: string | null;
+  plan_downloaded_at?: string | null;
 };
 export type Dashboard = {
   courses: Course[];
