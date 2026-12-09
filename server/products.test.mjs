@@ -296,14 +296,15 @@ test("weekly PDFs, 12-week programmes and £50 plans sell with their own terms a
 
   // £50 customised plan: one paid order delivers exactly one plan.
   const intake = {
-    goal: "First muscle-up",
+    goal: "strength",
     experience: "Two years",
-    equipment: "Bars and bands",
     days: 4,
     pullups: 12,
     dips: 20,
     pushups: 30,
     muscleups: 1,
+    weighted: false,
+    injury: false,
     needsDiscussion: false,
     aiConsent: false,
     offer: "customised",

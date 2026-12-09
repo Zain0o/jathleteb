@@ -135,7 +135,7 @@ export async function planReviewRoutes(
       FROM training_intakes i JOIN users u ON u.id=i.user_id
       LEFT JOIN plan_reviews p ON p.intake_id=i.id
       LEFT JOIN LATERAL (SELECT * FROM plan_deliveries pd WHERE pd.review_id=p.id ORDER BY pd.version DESC LIMIT 1) d ON true
-      ORDER BY i.created_at DESC LIMIT 200`)
+      ORDER BY COALESCE(i.placement->>'flag'='injury',false) DESC, i.created_at DESC LIMIT 200`)
       ).rows,
     }),
   );
@@ -282,6 +282,12 @@ export async function planReviewRoutes(
         fail(409, "The customer has chosen a manual review.");
       if (row.answers.needsDiscussion)
         fail(409, "Discuss suitability with the customer before drafting.");
+      // Injury answers are Josh's to review first and never go to the AI service.
+      if (row.answers.injury)
+        fail(
+          409,
+          "This customer reported an injury or something stopping them training. Review it yourself first; AI drafting is not used.",
+        );
       // Fixed host/model, no tools, no paid fallback and no automatic retries.
       // The operator must verify the actual provider account is on Free.
       const response = await fetch(

@@ -8,7 +8,7 @@ type Review = {
   name: string;
   email: string;
   answers: Record<string, string | number | boolean>;
-  placement: { level: string | null; reason: string };
+  placement: { level: string | null; reason: string; flag?: string };
   source_text: string;
   body: string;
   message: string;
@@ -106,6 +106,7 @@ export function PlanReviews() {
               <option value="">Choose a request</option>
               {data.items.map((i) => (
                 <option key={i.intake_id} value={i.intake_id}>
+                  {i.placement.flag === "injury" ? "Review first · " : ""}
                   {i.name} · {i.answers.offer} ·{" "}
                   {i.sent_at
                     ? "Sent"
@@ -123,6 +124,12 @@ export function PlanReviews() {
               <div className="academy-form">
                 <h3>{current.name}</h3>
                 <p>{current.email}</p>
+                {current.placement.flag === "injury" && (
+                  <p role="alert" className="academy-error">
+                    Injury or pain reported. Review this first. AI drafting is
+                    switched off for this request.
+                  </p>
+                )}
                 <p>{current.placement.reason}</p>
                 {!current.sent_at &&
                   !current.delivered_version &&
@@ -160,7 +167,10 @@ export function PlanReviews() {
                           {
                             goal: "Goal",
                             experience: "Experience",
-                            equipment: "Equipment",
+                            equipment: "Equipment (older request)",
+                            weighted: "Wants weighted calisthenics",
+                            injury: "Injury or something stopping training",
+                            injuryNote: "Injury details",
                             days: "Training days",
                             pullups: "Pull-ups",
                             dips: "Dips",
@@ -355,7 +365,8 @@ function ReviewEditor({
                   dirty ||
                   !aiReady ||
                   !row.answers.aiConsent ||
-                  Boolean(row.answers.needsDiscussion)
+                  Boolean(row.answers.needsDiscussion) ||
+                  Boolean(row.answers.injury)
                 }
                 onClick={() =>
                   void run(`${root}/generate`, {

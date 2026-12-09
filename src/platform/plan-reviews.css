@@ -18,6 +18,17 @@
 .training-layout fieldset > label {
   margin-bottom: 18px;
 }
+.training-layout .training-choice {
+  margin: 0 0 18px;
+}
+.training-layout .training-choice legend {
+  color: inherit;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.training-layout .training-choice > label {
+  margin-bottom: 10px;
+}
 .training-reps {
   display: grid;
   grid-template-columns: 1fr 1fr;
