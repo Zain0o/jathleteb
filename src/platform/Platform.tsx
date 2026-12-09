@@ -97,6 +97,7 @@ export function Platform() {
   const [remoteCourseData, setCourseData] = useState<{
     course: Course;
     programme?: Programme | null;
+    exerciseVideos?: Record<string, string>;
     lessons: Lesson[];
     progressRevision: number;
   } | null>(null);
@@ -315,6 +316,7 @@ export function Platform() {
       void api<{
         course: Course;
         programme: Programme | null;
+        exerciseVideos?: Record<string, string>;
         lessons: Lesson[];
         progressRevision: number;
       }>(`/courses/${courseId}`)
@@ -696,6 +698,7 @@ export function Platform() {
           <ProgrammeView
             course={courseData.course}
             programme={courseData.programme}
+            videos={courseData.exerciseVideos}
             lessons={courseData.lessons}
             prefix={prefix}
             selection={programmeSelection(

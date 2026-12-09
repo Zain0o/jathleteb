@@ -297,3 +297,9 @@
 .support-form h4 {
   margin: 0;
 }
+.programme-has-video {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lime);
+}

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { fail } from "./security.mjs";
 import { programmeContent, programmeSummary } from "./programmes.mjs";
+import { videosForProgramme } from "./exercise-videos.mjs";
 const date = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -90,9 +91,12 @@ export async function learningRoutes(app, { db }) {
           [course.id, request.user.id],
         )
       ).rows;
+      const programme = programmeContent(programme_key);
       return {
         course: details,
-        programme: programmeContent(programme_key),
+        programme,
+        // Exercise name -> private media id; playback still needs a lease.
+        exerciseVideos: await videosForProgramme(db, programme),
         lessons,
         progressRevision: request.user.progress_revision,
       };
