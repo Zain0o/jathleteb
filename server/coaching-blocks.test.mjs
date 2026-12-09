@@ -233,7 +233,7 @@ test("coaching places are capped, renewals keep a place, and full coaching offer
   const newcomer = await actor();
   assert.equal((await buy(newcomer, "monthly")).statusCode, 410);
   assert.equal((await status(newcomer)).monthlySales, false);
-  // Four-week checkout uses the new terms and holds a place for 30 minutes.
+  // Four-week checkout uses the new terms and holds a place until its 32-minute session expires.
   const first = await buy(newcomer);
   assert.equal(first.statusCode, 200, first.body);
   const params = created.at(-1);
@@ -315,7 +315,7 @@ test("coaching places are capped, renewals keep a place, and full coaching offer
   );
   assert.ok((await coach.call("/api/admin")).json().waitlist[0].contacted_at);
 
-  // An abandoned checkout releases its place after 35 minutes; an expired block frees one too.
+  // An abandoned checkout releases its place after 40 minutes; an expired block frees one too.
   await db.query(
     "UPDATE coaching_orders SET created_at=now()-interval '41 minutes' WHERE status='pending'",
   );
@@ -336,6 +336,13 @@ test("coaching places are capped, renewals keep a place, and full coaching offer
     [waiting.id],
   );
   assert.equal((await status(newcomer)).full, false);
+  // Capacity 0 pauses new clients, but a current client can still renew.
+  config.coachingCapacity = 0;
+  const current = await actor();
+  await paidBlock(current, 25);
+  const late = await actor();
+  assert.equal((await buy(late)).statusCode, 409);
+  assert.equal((await buy(current)).statusCode, 200);
 });
 
 test("Josh can tell a customer their plan or reply is running late", async (t) => {

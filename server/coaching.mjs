@@ -36,6 +36,20 @@ const plans = (config) => ({
     days: 84,
   },
 });
+// A current client (paid current block or monthly subscription) can always
+// renew, even while coaching is full or paused.
+async function holdsPlace(db, userId) {
+  return Boolean(
+    (
+      await db.query(
+        `SELECT 1 FROM coaching_orders WHERE user_id=$1 AND status='paid' AND (plan='monthly'
+          OR (plan='four-week' AND confirmed_at > now()-interval '28 days')
+          OR (plan='twelve-week' AND confirmed_at > now()-interval '84 days')) LIMIT 1`,
+        [userId],
+      )
+    ).rows[0],
+  );
+}
 export const coachingCapacity = (config) =>
   // 0 pauses new coaching sales; an invalid value falls back to 25.
   Number.isInteger(config.coachingCapacity) && config.coachingCapacity >= 0
@@ -660,6 +674,7 @@ export async function coachingRoutes(app, { db, config, stripe }) {
           "SELECT id FROM coaching_capacity WHERE id=1 FOR UPDATE",
         );
         if (
+          !(await holdsPlace(tx, request.user.id)) &&
           (await placesTaken(tx, request.user.id)) >= coachingCapacity(config)
         )
           fail(

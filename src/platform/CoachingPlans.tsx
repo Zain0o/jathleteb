@@ -103,8 +103,10 @@ export function CoachingPlans({
     } catch (e) {
       setError((e as Error).message);
       setBusy(null);
-      // Coaching may have just filled up: show the waiting list straight away.
-      setRefresh((n) => n + 1);
+      // Coaching has just filled up: reload to show the waiting list. Other
+      // failures keep their message on screen.
+      if ((e as Error).message.includes("waiting list"))
+        setRefresh((n) => n + 1);
     }
   }
   const connected = state && state.checkout !== "not-connected";

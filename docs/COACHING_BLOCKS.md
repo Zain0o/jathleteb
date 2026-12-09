@@ -18,7 +18,7 @@ Nothing changes for them: their subscriptions, entitlement checks, billing porta
 
 ## 25-client cap and waiting list
 
-- `COACHING_CAPACITY` (default 25) caps clients holding a place: a current 4- or 12-week block, a paid monthly subscription, or a coaching checkout started in the last 40 minutes. Coaching Checkout sessions expire after 32 minutes (Stripe's minimum is 30 from creation), so an abandoned checkout releases its place. `COACHING_CAPACITY=0` pauses new coaching sales.
+- `COACHING_CAPACITY` (default 25) caps clients holding a place: a current 4- or 12-week block, a paid monthly subscription, or a coaching checkout started in the last 40 minutes. Coaching Checkout sessions expire after 32 minutes (Stripe's minimum is 30 from creation), so an abandoned checkout releases its place. `COACHING_CAPACITY=0` pauses sales to new clients; current clients can still renew.
 - Every coaching checkout locks one row (`coaching_capacity`) before counting, so two buyers cannot take the last place (covered by a real PostgreSQL race test). A client's own orders never count against them, so current clients can always renew.
 - When full, the coaching panel says there is a short wait, offers the waiting list, and points to the £50 customised plan and the 12-week programmes. Verified customers can join or leave the list. Coach Studio → Purchases lists everyone waiting; Josh contacts them himself and marks them contacted.
 - In the last 7 days of a block, the client sees when it ends and a renewal prompt. Renewal uses the same plans and prices. A renewed block starts when its payment is confirmed, so renewing early overlaps the remaining days of the current block.
