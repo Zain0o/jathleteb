@@ -1,0 +1,34 @@
+.assistant-panel {
+  max-width: 52rem;
+}
+.assistant-panel form {
+  display: grid;
+  gap: 0.8rem;
+}
+.assistant-panel .academy-button {
+  justify-self: start;
+}
+.assistant-starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.assistant-starters button {
+  text-align: left;
+}
+.assistant-answer {
+  border-top: 1px solid var(--line);
+  padding-top: 1.4rem;
+  overflow-wrap: anywhere;
+}
+.assistant-answer h2 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+.assistant-answer p {
+  margin: 0.8rem 0;
+  line-height: 1.65;
+}
+.assistant-handoff {
+  margin-top: 1.4rem;
+}

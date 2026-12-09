@@ -32,11 +32,15 @@ Provider references checked 4 December 2026:
 
 No live provider key or free account has been verified by this implementation. Model quality, real free-tier quotas and live delivery remain deployment acceptance checks.
 
+## Customer questions
+
+The public programme page and catalogue link to `/learn/assistant`. Visitors can compare the four packages, choose the support they want and look up programme or exercise guidance. Answers come from Josh’s questionnaire and final guides. Lookup runs in the browser and uses no provider account, model tokens or chat storage. Personal or unresolved questions offer a handoff. A verified customer presses **Send this question to Josh** to create a ticket in Coach Studio → Messages. Josh’s reply appears under **Message Josh** in the customer’s account. The sample workspace cannot send tickets.
+
 ## Still required for the complete product
 
-- Confirm unsupported day counts (Josh gave splits for 1–2, 3 and 4 days), initial turnaround (he chose 48 hours), support/access duration, the squat minimum for weighted work (the screenshot was cut off), a minimum-age check (13, parental consent for under-18s unclear; no age question exists yet) and how injury answers are handled as health data. No 24-hour delivery promise is made.
 - Upload the three level guides and nutrition guide as course PDFs, add Stripe Prices and publish the ten imported 12-week programmes, and supply technique videos.
-- Add a customer-facing package/FAQ assistant grounded in approved content. The standard customer message is neutral until Josh supplies his voice (`TODO(Josh)` in `PlanReviews.tsx`); AI drafting does not write the message yet.
+- Confirm unsupported day counts (Josh gave splits for 1–2, 3 and 4 days), initial turnaround (he chose 48 hours), support/access duration, the squat minimum for weighted work (the screenshot was cut off), a minimum-age check (13, parental consent for under-18s unclear; no age question exists yet) and how injury answers are handled as health data. No 24-hour delivery promise is made.
+- The assistant and standard customer message use neutral wording until Josh supplies his voice (`TODO(Josh)` in `PlanReviews.tsx`); AI drafting does not write the message yet. Finish the ongoing revision workflow for already-delivered coaching plans. Current sent versions remain immutable; this slice does not yet create follow-on versions.
 - Finalise customer-facing messages and notification automation, and review proposed refund wording before publication. The questionnaire's blanket refund/setup-fee clauses are not adopted here.
 
 The course-branch release remains a preview. Production promotion and activating providers are separate from implementing this workflow.
