@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { api } from "./api";
 import "./plan-reviews.css";
 import { diffRows } from "./line-diff";
@@ -125,6 +125,7 @@ export function PlanReviews() {
                 <p>{current.email}</p>
                 <p>{current.placement.reason}</p>
                 {!current.sent_at &&
+                  !current.delivered_version &&
                   ["coaching", "customised"].includes(
                     String(current.answers.offer),
                   ) && (
@@ -448,7 +449,9 @@ function PlanComparison({
   after: string;
   afterLabel: string;
 }) {
-  const rows = diffRows(before, after);
+  // Typing stays responsive: the comparison follows the text a moment later.
+  const deferred = useDeferredValue(after);
+  const rows = useMemo(() => diffRows(before, deferred), [before, deferred]);
   const changes = rows.filter((r) => r.changed).length;
   return (
     <details className="academy-form plan-compare" open>

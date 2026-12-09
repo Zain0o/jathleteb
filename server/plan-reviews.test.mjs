@@ -318,6 +318,17 @@ test("private drafts require exact approval and confirmed payment; delivered ver
     (await coach.call(root + "/revise", "POST", { revision: 3 })).statusCode,
     200,
   );
+  // A late notice makes no sense once a version has been delivered.
+  assert.equal(
+    (
+      await coach.call(
+        `/api/admin/training-intakes/${intakeId}/late`,
+        "POST",
+        {},
+      )
+    ).statusCode,
+    409,
+  );
   // While Josh edits version 2 the customer keeps version 1, with no late notice.
   let current = await mine();
   assert.equal(current.version, 1);

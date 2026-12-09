@@ -151,6 +151,7 @@ export async function planReviewRoutes(
       const updated = await db.query(
         `UPDATE training_intakes i SET late_notice_at=now() WHERE i.id=$1
         AND NOT EXISTS(SELECT 1 FROM plan_reviews p WHERE p.intake_id=i.id AND p.sent_at IS NOT NULL)
+        AND NOT EXISTS(SELECT 1 FROM plan_reviews p JOIN plan_deliveries d ON d.review_id=p.id WHERE p.intake_id=i.id)
         RETURNING late_notice_at`,
         [z.string().uuid().parse(request.params.id)],
       );
