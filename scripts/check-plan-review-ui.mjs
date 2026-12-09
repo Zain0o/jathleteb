@@ -61,7 +61,12 @@ try {
       },
       source_text: "Monday dips: 5 × 15–20\nWeekly source programme",
       body: "Draft for Josh to review.",
+      message: "",
       revision: 1,
+      late_notice_at: null,
+      delivered_version: null,
+      delivered_body: null,
+      delivered_at: null,
       approved_revision: null,
       sent_at: null,
       email_sent_at: null,
@@ -109,6 +114,7 @@ try {
         response = { aiReady: false, items: [row] };
       if (url.pathname === "/api/admin/plan-reviews/draft-fixture") {
         row.body = route.request().postDataJSON().body;
+        row.message = route.request().postDataJSON().message ?? row.message;
         row.revision++;
         row.approved_revision = null;
       }
@@ -181,9 +187,31 @@ try {
     await expect(
       page.getByRole("button", { name: "Send approved plan to account" }),
     ).toBeDisabled();
+    // Side-by-side comparison against the original programme.
+    await expect(
+      page.getByText(/Compare side by side · \d+ changed line/),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("columnheader", { name: "Original programme" }),
+    ).toBeVisible();
     await page
       .getByLabel("Proposed plan and changes")
       .fill("Updated draft for review.");
+    await page
+      .getByRole("button", { name: "Use the standard message" })
+      .click();
+    await expect(page.getByLabel("Message to the customer")).toHaveValue(
+      /^Hi Test, here’s your plan\./,
+    );
+    await expect(
+      page.locator(".plan-compare-table .added", {
+        hasText: "Updated draft for review.",
+      }),
+    ).toBeVisible();
+    if (process.env.SCREENSHOT_DIR)
+      await page.locator(".plan-compare").screenshot({
+        path: `${process.env.SCREENSHOT_DIR}/compare-${width}.png`,
+      });
     await expect(
       page.getByRole("button", { name: "Approve this version" }),
     ).toBeDisabled();

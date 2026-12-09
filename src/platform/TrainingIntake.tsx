@@ -18,6 +18,8 @@ type Intake = {
   downloaded_at?: string | null;
   answers: { offer?: string };
   late_notice_at?: string | null;
+  message?: string | null;
+  version?: number | null;
 };
 // Josh's plan-builder answer 7: the £50 plan is one week, repeated.
 // TODO(Josh): for how many weeks to repeat it before checking back.
@@ -366,6 +368,17 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                     <p>
                       <strong>{oneWeekPlanNote}</strong>
                     </p>
+                  )}
+                  {i.version && i.version > 1 && (
+                    <p className="academy-eyebrow">
+                      Updated plan · version {i.version}
+                    </p>
+                  )}
+                  {i.message && (
+                    <blockquote className="plan-message preserve-lines">
+                      {i.message}
+                      <footer>Josh</footer>
+                    </blockquote>
                   )}
                   <p className="preserve-lines">{i.plan}</p>
                   <a
