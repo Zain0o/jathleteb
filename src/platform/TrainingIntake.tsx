@@ -10,7 +10,7 @@ type Placement = {
   flag?: string;
 };
 import { lateBy } from "./late";
-import { goFurtherCopy } from "./recommend";
+import { Recommendation } from "./Recommendation";
 type Intake = {
   id: string;
   placement: Placement;
@@ -149,6 +149,7 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                 Any personalised plan stays private until Josh reviews and sends
                 it.
               </p>
+              <Recommendation />
               <a href="/learn/courses" className="academy-secondary">
                 Explore programmes
               </a>
@@ -364,9 +365,6 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                 </ul>
               )}
               {i.placement.suggestion && <p>{i.placement.suggestion}</p>}
-              {["programme", "pdf"].includes(String(i.answers.offer)) && (
-                <p>{goFurtherCopy}</p>
-              )}
               {i.plan ? (
                 <>
                   {i.answers.offer === "customised" && (

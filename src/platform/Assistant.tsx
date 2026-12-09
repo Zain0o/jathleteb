@@ -1,7 +1,10 @@
 import { useRef, useState } from "react";
 import { api } from "./api";
 import "./assistant.css";
-type Reply = { kind: "answer" | "handoff" | "sign-in"; reply: string };
+type Reply = {
+  kind: "answer" | "handoff" | "sign-in" | "verify";
+  reply: string;
+};
 type Line = { from: "you" | "assistant"; text: string };
 // Josh's rules: normal replies carry no AI branding, plan changes, refunds and
 // coaching decisions go to him, and the assistant never pretends to be him.

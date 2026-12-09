@@ -8,7 +8,29 @@ import Stripe from "stripe";
 import { openTestDatabase } from "./test-support/database.mjs";
 import { buildApp } from "./app.mjs";
 import { digest } from "./security.mjs";
-import { classify } from "./assistant.mjs";
+import { readFileSync } from "node:fs";
+import { classify, recommendation } from "./assistant.mjs";
+
+test("the assistant's recommendation is Josh's rule as worded on the site", () => {
+  const site = readFileSync(
+    new URL("../src/platform/Recommendation.tsx", import.meta.url),
+    "utf8",
+  )
+    .replace(/’/g, "'")
+    .replace(/\s+/g, " ");
+  for (const part of [
+    "is a complete plan.",
+    "If you want to get started or follow a clear plan, it's all you need.",
+    "For quicker, more personalised progress, online coaching is the best option:",
+    "It goes further; it doesn't replace the programme.",
+  ])
+    assert.ok(site.includes(part), part);
+  assert.ok(
+    recommendation.includes(
+      "It goes further; it doesn't replace the programme.",
+    ),
+  );
+});
 
 test("assistant routing: Josh's decisions are never answered, only handed on", () => {
   const handedOn = {
@@ -16,10 +38,10 @@ test("assistant routing: Josh's decisions are never answered, only handed on", (
     "Can I cancel my coaching?": "refund",
     "my shoulder hurts when I do dips": "injury",
     "I have an injury": "injury",
-    "I think I'm on the wrong level": "plan-change",
+    "I think I'm on the wrong level": "wrong-level",
     "can you change my plan": "plan-change",
-    "am I ready for beginner?": "coaching-decision",
-    "Can I join the waiting list": "coaching-decision",
+    "am I ready for beginner?": "coaching",
+    "Can I join the waiting list": "coaching",
     "what is the meaning of life": "unclear",
   };
   for (const [message, topic] of Object.entries(handedOn))
@@ -109,7 +131,7 @@ test("assistant route: approved answers, neutral handoff to Josh's queue, honest
   const price = await ask(visitor, "how much is the 12-week programme?");
   assert.equal(price.kind, "answer");
   assert.match(price.reply, /£250/);
-  assert.match(price.reply, /online coaching/); // recommendation rule
+  assert.match(price.reply, /online coaching is the best option/); // recommendation rule
   assert.doesNotMatch(price.reply, /£\d+ (a|per) month/);
   const coaching = await ask(visitor, "how much is coaching?");
   assert.match(coaching.reply, /£200 for 4 weeks or £500 for 12 weeks/);
@@ -130,8 +152,7 @@ test("assistant route: approved answers, neutral handoff to Josh's queue, honest
   assert.equal(anon.kind, "sign-in");
   assert.match(anon.reply, /sign in/);
   assert.equal(
-    (await db.query("SELECT count(*)::int n FROM assistant_handoffs")).rows[0]
-      .n,
+    (await db.query("SELECT count(*)::int n FROM support_requests")).rows[0].n,
     0,
   );
 
@@ -159,30 +180,51 @@ test("assistant route: approved answers, neutral handoff to Josh's queue, honest
   const injury = await ask(customer, "I injured my wrist");
   assert.match(injury.reply, /don't train through pain/);
 
-  // Coach queue: customers can't read it; Josh sees everything and resolves.
-  assert.equal((await customer.call("/api/admin/handoffs")).statusCode, 403);
-  assert.equal((await visitor.call("/api/admin/handoffs")).statusCode, 401);
-  const queue = (await coach.call("/api/admin/handoffs")).json().items;
-  assert.equal(queue.length, 6);
-  assert.ok(queue.every((i) => i.email && i.due_at && !i.resolved_at));
-  const first = queue[0];
+  // Same inbox as Account > Message Josh: Josh sees them in Coach Studio and
+  // his reply shows in the customer's account. Nothing is answered for him.
   assert.equal(
-    (await customer.call(`/api/admin/handoffs/${first.id}/resolve`, "POST"))
-      .statusCode,
-    403,
+    (await db.query("SELECT count(*)::int n FROM support_requests")).rows[0].n,
+    6,
   );
+  const inbox = (await coach.call("/api/admin")).json().support;
+  assert.equal(inbox.length, 6);
+  assert.ok(
+    inbox.every((i) => i.source === "assistant" && !i.reply && i.email),
+  );
+  assert.deepEqual(
+    inbox.map((i) => i.topic).sort(),
+    [
+      "plan-change",
+      "question",
+      "question",
+      "question",
+      "refund",
+      "question",
+    ].sort(),
+  );
+  const refund = inbox.find((i) => i.topic === "refund");
+  assert.match(refund.message, /I'd like a refund please$/);
+  assert.equal((await customer.call("/api/admin")).statusCode, 403);
   assert.equal(
-    (await coach.call(`/api/admin/handoffs/${first.id}/resolve`, "POST"))
-      .statusCode,
+    (
+      await coach.call(`/api/admin/support/${refund.id}`, "PUT", {
+        reply: "Hi, I've sorted this for you.",
+      })
+    ).statusCode,
     200,
   );
+  const mine = (await customer.call("/api/support")).json().requests;
   assert.equal(
-    (await coach.call(`/api/admin/handoffs/${first.id}/resolve`, "POST"))
-      .statusCode,
-    404,
+    mine.find((m) => m.id === refund.id).reply,
+    "Hi, I've sorted this for you.",
   );
-  const after = (await coach.call("/api/admin/handoffs")).json().items;
-  assert.equal(after.at(-1).id, first.id); // resolved sorts last
+  assert.equal((await other.call("/api/support")).json().requests.length, 0);
+
+  // Unverified accounts are asked to verify first; nothing is stored.
+  await db.query("UPDATE users SET verified=false WHERE id=$1", [other.id]);
+  const unverified = await ask(other, "I want a refund");
+  assert.equal(unverified.kind, "verify");
+  await db.query("UPDATE users SET verified=true WHERE id=$1", [other.id]);
 
   // Another customer's queue is empty of their words; limits and validation.
   assert.equal(

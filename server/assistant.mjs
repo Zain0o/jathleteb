@@ -1,7 +1,7 @@
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { fail } from "./security.mjs";
 import { programmeContent } from "./programmes.mjs";
+import { createSupportRequest } from "./support.mjs";
 
 // Customer-facing assistant (Josh, 4 Dec 2026). It is deliberately rule-based:
 // every reply is approved copy below or text from the customer's own programme,
@@ -13,9 +13,10 @@ import { programmeContent } from "./programmes.mjs";
 // still blank, so wording is neutral and short.
 export const HANDOFF_HOURS = 48; // TODO(Josh): confirm 48h also applies to questions.
 export const CONTACT_EMAIL = "jathleteb@gmail.com";
-// Keep identical to src/platform/recommend.ts (checked in scripts/recommend.test.mjs).
-export const goFurtherCopy =
-  "This programme is complete: everything you need to train is here. If you want to go further, online coaching builds your plan around you, with form feedback and weekly check-ins from Josh.";
+// Josh's recommendation rule, worded as on the site (src/platform/Recommendation.tsx,
+// checked in assistant.test.mjs).
+export const recommendation =
+  "The 12-week programme is a complete plan. If you want to get started or follow a clear plan, it's all you need. For quicker, more personalised progress, online coaching is the best option: Josh builds and updates your plan around you, with weekly check-ins. It goes further; it doesn't replace the programme.";
 
 const handoffLine = `I've passed this on and you'll hear back within ${HANDOFF_HOURS} hours.`;
 // TODO(Josh): exercise guide text (his 3 guides) is not loaded yet, so
@@ -71,13 +72,19 @@ const rules = [
     reply: handoffLine,
   },
   {
+    topic: "wrong-level",
+    test: /\bwrong (level|programme|program)\b|\bmove me (up|down)\b|\b(placed|put) (me )?(at|in|on) the wrong\b/,
+    handoff: true,
+    reply: handoffLine,
+  },
+  {
     topic: "plan-change",
     test: /\bwrong (level|programme|program|plan)\b|\bmove me (up|down)\b|\btoo (easy|hard)\b|\b(change|swap|switch|move|adjust|edit|update|redo|different|wrong level|too (easy|hard)|not right)\b.*\b(plan|programme|program|level|routine|workout|exercises?)\b|\b(plan|programme|program|level)\b.*\b(change|swap|switch|wrong|too (easy|hard))\b/,
     handoff: true,
     reply: handoffLine,
   },
   {
-    topic: "coaching-decision",
+    topic: "coaching",
     test: /\b(am i ready|ready for|can you coach|will you coach|accept me|renew\w*|extend|sign me up|waiting list|waitlist|a spot|a place|my coach\w*)\b|\b(suitable|right) for (me|beginner)\b|\bnot ready\b/,
     handoff: true,
     reply: handoffLine,
@@ -145,6 +152,19 @@ async function ownedGuidance(db, userId) {
   return lines ? lines.slice(0, 1800) : null;
 }
 
+// Topics Josh's inbox knows (support.mjs); everything else is a plain question.
+const supportTopic = {
+  refund: "refund",
+  "plan-change": "plan-change",
+  "wrong-level": "wrong-level",
+  coaching: "coaching",
+};
+const label = {
+  injury: "Injury or pain (asked the site assistant)",
+  exercise: "Exercise how-to (asked the site assistant)",
+  unclear: "Asked the site assistant",
+};
+
 export async function assistantRoutes(app, { db }) {
   const ask = z
     .object({ message: z.string().trim().min(2).max(1000) })
@@ -172,7 +192,7 @@ export async function assistantRoutes(app, { db }) {
         else if (rule.topic === "encouragement") reply = encouragement;
         else reply = rule.reply;
         if (rule.topic === "package")
-          reply += rule.key === "coaching" ? "" : ` ${goFurtherCopy}`;
+          reply += rule.key === "coaching" ? "" : ` ${recommendation}`;
         return { kind: "answer", topic: rule.topic, reply };
       }
       if (!user)
@@ -181,8 +201,15 @@ export async function assistantRoutes(app, { db }) {
           topic: rule.topic,
           reply: `Please sign in so I can pass this on, or email Josh at ${CONTACT_EMAIL}.`,
         };
+      if (!user.verified)
+        return {
+          kind: "verify",
+          topic: rule.topic,
+          reply: `Please verify your email so I can pass this on, or email Josh at ${CONTACT_EMAIL}.`,
+        };
+      // Same inbox as Account > Message Josh (Coach Studio > Messages).
       const open = await db.query(
-        "SELECT count(*)::int AS n FROM assistant_handoffs WHERE user_id=$1 AND resolved_at IS NULL",
+        "SELECT count(*)::int AS n FROM support_requests WHERE user_id=$1 AND source='assistant' AND reply IS NULL",
         [user.id],
       );
       if (open.rows[0].n >= 10)
@@ -190,10 +217,14 @@ export async function assistantRoutes(app, { db }) {
           429,
           `You already have several open questions. ${handoffLine.replace("I've passed this on and you'll", "You'll")}`,
         );
-      const id = randomUUID();
-      await db.query(
-        "INSERT INTO assistant_handoffs(id,user_id,topic,message) VALUES($1,$2,$3,$4)",
-        [id, user.id, rule.topic, message],
+      const id = await createSupportRequest(
+        db,
+        user.id,
+        {
+          topic: supportTopic[rule.topic] ?? "question",
+          message: `${label[rule.topic] ?? "Asked the site assistant"}: ${message}`,
+        },
+        "assistant",
       );
       return {
         kind: "handoff",
@@ -201,29 +232,6 @@ export async function assistantRoutes(app, { db }) {
         reply: rule.reply,
         handoffId: id,
       };
-    },
-  );
-
-  app.get("/api/admin/handoffs", { preHandler: app.requireCoach }, async () => {
-    const { rows } = await db.query(
-      `SELECT h.id,h.topic,h.message,h.created_at,h.created_at + interval '${HANDOFF_HOURS} hours' AS due_at,h.resolved_at,u.name,u.email
-       FROM assistant_handoffs h JOIN users u ON u.id=h.user_id
-       ORDER BY (h.resolved_at IS NOT NULL), h.created_at LIMIT 200`,
-    );
-    return { items: rows };
-  });
-  app.post(
-    "/api/admin/handoffs/:id/resolve",
-    { preHandler: app.requireCoach },
-    async (request) => {
-      const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
-      const { rowCount } = await db.query(
-        "UPDATE assistant_handoffs SET resolved_at=now(),resolved_by=$2 WHERE id=$1 AND resolved_at IS NULL",
-        [id, request.user.id],
-      );
-      if (!rowCount)
-        fail(404, "That question was not found or is already resolved.");
-      return { ok: true };
     },
   );
 }
