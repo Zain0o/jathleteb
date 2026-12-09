@@ -36,7 +36,10 @@ node scripts/import-programmes.mjs "<folder with the final PDFs>"
 
 The importer refuses to write output unless every word of each 12-week PDF (except page furniture) appears in the structured result. It also refreshes the three £25 weekly routines in `server/programme-sources/` that the coach plan review uses as drafting sources. Review the diff, run `npm run test:platform` and `npm run test:programme-ui`, and ship it as a normal change.
 
+## Decisions from Josh
+
+- Muscle-ups: Beginner 0, Intermediate 1–5, Advanced 6+ (plan-builder answers 1 and 2, 5 December). Placement follows this and no longer refers a 0 muscle-up customer to Josh.
+
 ## Open questions for Josh
 
-- The final level guides list muscle-ups as Beginner 0 and Intermediate 1–5, while the 4 December answers said Intermediate 0–5. Placement still sends a customer to Josh when the 0 muscle-up reading would change their level.
 - Technique videos, exercise swaps and warm-ups are still to come.

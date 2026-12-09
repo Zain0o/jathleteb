@@ -21,7 +21,7 @@ const answers = {
   aiConsent: false,
   offer: "coaching",
 };
-test("placement respects thresholds, lower ties and unresolved zero ranges", () => {
+test("placement respects thresholds, lower ties and Josh's muscle-up ranges", () => {
   assert.equal(placementFor(answers).level, "intermediate");
   assert.equal(
     placementFor({
@@ -37,13 +37,44 @@ test("placement respects thresholds, lower ties and unresolved zero ranges", () 
     placementFor({ ...answers, pullups: 9, dips: 14 }).level,
     "beginner",
   );
+  // 0 muscle-ups is Beginner (Josh, 5 Dec): it breaks a Beginner/Intermediate
+  // tie towards Beginner, and 1–5 counts as Intermediate.
   assert.equal(
     placementFor({ ...answers, pullups: 9, dips: 14, muscleups: 0 }).level,
     "beginner",
   );
   assert.equal(
     placementFor({ ...answers, pullups: 9, muscleups: 0 }).level,
-    null,
+    "beginner",
+  );
+  assert.equal(
+    placementFor({ ...answers, pullups: 9, muscleups: 1 }).level,
+    "intermediate",
+  );
+  assert.equal(
+    placementFor({ ...answers, pullups: 9, muscleups: 5 }).level,
+    "intermediate",
+  );
+  // The boundary values of every other fundamental still follow the table.
+  assert.equal(
+    placementFor({
+      ...answers,
+      pullups: 10,
+      dips: 15,
+      pushups: 20,
+      muscleups: 0,
+    }).level,
+    "intermediate",
+  );
+  assert.equal(
+    placementFor({
+      ...answers,
+      pullups: 20,
+      dips: 30,
+      pushups: 50,
+      muscleups: 5,
+    }).level,
+    "intermediate",
   );
   assert.equal(placementFor({ ...answers, pullups: 0 }).level, null);
   assert.equal(placementFor({ ...answers, needsDiscussion: true }).level, null);

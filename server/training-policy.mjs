@@ -36,18 +36,11 @@ export function placementFor(a) {
     for (const v of [...votes, last]) counts[v]++;
     return counts.indexOf(Math.max(...counts));
   };
-  // Zero muscle-ups appears in both ranges supplied by Josh. Only place
-  // automatically when either interpretation produces the same answer.
-  if (a.muscleups === 0 && winner(0) !== winner(1))
-    return {
-      level: null,
-      reason:
-        "Your answers span levels. Josh will confirm the right starting point.",
-    };
+  // Josh confirmed (5 Dec, plan-builder answers 1 and 2): 0 muscle-ups is
+  // Beginner, 1–5 is Intermediate, 6+ is Advanced.
+  const muscleupVote = a.muscleups === 0 ? 0 : a.muscleups <= 5 ? 1 : 2;
   return {
-    level: ["beginner", "intermediate", "advanced"][
-      winner(a.muscleups <= 5 ? (a.muscleups === 0 ? 0 : 1) : 2)
-    ],
+    level: ["beginner", "intermediate", "advanced"][winner(muscleupVote)],
     reason:
       "Most rep ranges decide your level; a tie goes to the lower level. Josh can review your placement.",
   };

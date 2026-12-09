@@ -5,7 +5,7 @@ Implemented from Josh's questionnaire and follow-up confirmation on 4 December 2
 ## Available now
 
 - Signed-in, email-verified customers submit goals, experience, equipment, available days, four rep counts, package interest and optional AI permission at `/learn/training`. Programmes link to this page. Submission is not a purchase or reservation.
-- Placement uses Josh's rep thresholds, most votes and the lower level on a tie. Zero fundamentals and suitability concerns require review. Zero muscle-ups appears in both supplied ranges: automatic placement happens only if both interpretations give the same result.
+- Placement uses Josh's rep thresholds, most votes and the lower level on a tie. Zero fundamentals and suitability concerns require review. Muscle-ups follow Josh's confirmed table (5 December): 0 is Beginner, 1–5 Intermediate, 6+ Advanced, so zero muscle-ups no longer needs review.
 - Coach Studio → Plan reviews shows requests and private drafts. Only customised and coaching requests can have drafts; fixed PDF and 12-week programme requests cannot.
 - Josh selects a source level after reviewing the answers. Source snapshots come from Josh's final £25 weekly PDFs (6 December 2026); the intermediate Monday dips (5 × 15–20) are now correct in the PDF itself, so no override is applied. The ten 12-week programmes are delivered separately as paid course content (see [12-week programmes](PROGRAMMES.md)).
 - Manual edits and AI revisions increment the version and clear approval. Stale writes and approvals fail. Sending requires approval of that exact version and a server/provider-verified current online coaching purchase belonging to the customer.
