@@ -9,6 +9,8 @@ type Intake = {
   sent_at: string | null;
   downloaded_at?: string | null;
   late_notice_at?: string | null;
+  message?: string | null;
+  version?: number | null;
 };
 const offers = [
   [
@@ -269,6 +271,17 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
               <p>{i.placement.reason}</p>
               {i.plan ? (
                 <>
+                  {i.version && i.version > 1 && (
+                    <p className="academy-eyebrow">
+                      Updated plan · version {i.version}
+                    </p>
+                  )}
+                  {i.message && (
+                    <blockquote className="plan-message preserve-lines">
+                      {i.message}
+                      <footer>Josh</footer>
+                    </blockquote>
+                  )}
                   <p className="preserve-lines">{i.plan}</p>
                   <a
                     className="academy-secondary"

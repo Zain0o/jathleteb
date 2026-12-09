@@ -304,6 +304,99 @@ test("private drafts require exact approval and confirmed payment; delivered ver
   assert.equal(notices.length, 1);
   assert.match(notices[0][2], /learn\/training/);
   assert.doesNotMatch(notices[0][2], /Private plan/);
+  // Coaching plans get follow-on versions; delivered versions never change.
+  const mine = async () =>
+    (await customer.call("/api/training-intakes"))
+      .json()
+      .intakes.find((i) => i.id === intakeId);
+  assert.equal((await mine()).version, 1);
+  assert.equal(
+    (await coach.call(root + "/revise", "POST", { revision: 2 })).statusCode,
+    409,
+  );
+  assert.equal(
+    (await coach.call(root + "/revise", "POST", { revision: 3 })).statusCode,
+    200,
+  );
+  // A late notice makes no sense once a version has been delivered.
+  assert.equal(
+    (
+      await coach.call(
+        `/api/admin/training-intakes/${intakeId}/late`,
+        "POST",
+        {},
+      )
+    ).statusCode,
+    409,
+  );
+  // While Josh edits version 2 the customer keeps version 1, with no late notice.
+  let current = await mine();
+  assert.equal(current.version, 1);
+  assert.match(current.plan, /Private plan version three/);
+  assert.equal(current.late_notice_at, null);
+  assert.equal(
+    (
+      await coach.call(root, "PUT", {
+        revision: 4,
+        body: "Week two update",
+        message: "Hi, here is your update.",
+      })
+    ).statusCode,
+    200,
+  );
+  assert.equal(
+    (await coach.call(root + "/approve", "POST", { revision: 5 })).statusCode,
+    200,
+  );
+  // Changing only the message clears approval too.
+  assert.equal(
+    (
+      await coach.call(root, "PUT", {
+        revision: 5,
+        body: "Week two update",
+        message: "Hi, here is your updated week.",
+      })
+    ).statusCode,
+    200,
+  );
+  assert.equal(
+    (await coach.call(root + "/send", "POST", { revision: 6 })).statusCode,
+    409,
+  );
+  assert.equal(
+    (await coach.call(root + "/approve", "POST", { revision: 6 })).statusCode,
+    200,
+  );
+  assert.match(
+    (await other.call("/api/training-intakes")).body,
+    /"intakes":\[\]/,
+  );
+  assert.equal(
+    (await coach.call(root + "/send", "POST", { revision: 6 })).statusCode,
+    200,
+  );
+  current = await mine();
+  assert.equal(current.version, 2);
+  assert.equal(current.plan, "Week two update");
+  assert.equal(current.message, "Hi, here is your updated week.");
+  const versions = (
+    await db.query(
+      "SELECT version,body FROM plan_deliveries WHERE review_id=$1 ORDER BY version",
+      [draft.json().id],
+    )
+  ).rows;
+  assert.equal(versions.length, 2);
+  assert.match(versions[0].body, /Private plan version three/);
+  const listed = (await coach.call("/api/admin/plan-reviews"))
+    .json()
+    .items.find((i) => i.intake_id === intakeId);
+  assert.equal(listed.delivered_version, 2);
+  // The new version can be announced by email once (new idempotency key).
+  assert.equal(
+    (await coach.call(root + "/notify", "POST", { revision: 6 })).statusCode,
+    200,
+  );
+  assert.equal(notices.length, 2);
   config.groqKey = "fixture-key";
   config.aiFreeTierVerified = true;
   config.aiDataSettingsVerified = true;

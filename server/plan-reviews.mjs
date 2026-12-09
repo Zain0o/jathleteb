@@ -42,10 +42,11 @@ export async function planReviewRoutes(
       intakes: (
         await db.query(
           `SELECT i.id,i.answers,i.placement,i.created_at,
-      CASE WHEN p.sent_at IS NOT NULL THEN p.body ELSE NULL END AS plan,
-      p.sent_at,CASE WHEN p.sent_at IS NOT NULL THEN p.downloaded_at END AS downloaded_at,
-      CASE WHEN p.sent_at IS NULL THEN i.late_notice_at END AS late_notice_at
+      d.body AS plan,d.message,d.version,d.sent_at,
+      CASE WHEN d.id IS NOT NULL THEN p.downloaded_at END AS downloaded_at,
+      CASE WHEN d.id IS NULL AND p.sent_at IS NULL THEN i.late_notice_at END AS late_notice_at
       FROM training_intakes i LEFT JOIN plan_reviews p ON p.intake_id=i.id
+      LEFT JOIN LATERAL (SELECT * FROM plan_deliveries pd WHERE pd.review_id=p.id ORDER BY pd.version DESC LIMIT 1) d ON true
       WHERE i.user_id=$1 ORDER BY i.created_at DESC LIMIT 30`,
           [request.user.id],
         )
@@ -86,8 +87,10 @@ export async function planReviewRoutes(
       const row = await db.transaction(async (tx) => {
         const found = (
           await tx.query(
-            `SELECT p.id,p.body,p.sent_at,u.name FROM plan_reviews p JOIN training_intakes i ON i.id=p.intake_id
-            JOIN users u ON u.id=i.user_id WHERE i.id=$1 AND i.user_id=$2 AND p.sent_at IS NOT NULL FOR UPDATE OF p`,
+            `SELECT p.id,d.body,d.sent_at,d.version,u.name FROM plan_reviews p JOIN training_intakes i ON i.id=p.intake_id
+            JOIN users u ON u.id=i.user_id
+            JOIN LATERAL (SELECT * FROM plan_deliveries pd WHERE pd.review_id=p.id ORDER BY pd.version DESC LIMIT 1) d ON true
+            WHERE i.id=$1 AND i.user_id=$2 FOR UPDATE OF p`,
             [z.string().uuid().parse(request.params.id), request.user.id],
           )
         ).rows[0];
@@ -114,7 +117,7 @@ export async function planReviewRoutes(
         .send(
           planPdf({
             title: "Your JATHLETEB plan",
-            subtitle: `Prepared by Josh for ${row.name} · Sent ${sent}`,
+            subtitle: `Prepared by Josh for ${row.name} · Version ${row.version} · Sent ${sent}`,
             body: row.body,
           }),
         );
@@ -127,9 +130,12 @@ export async function planReviewRoutes(
       aiReady: aiReady(config),
       items: (
         await db.query(`SELECT i.id AS intake_id,i.answers,i.placement,i.created_at,i.late_notice_at,u.name,u.email,
-      p.id,p.source_level,p.source_text,p.body,p.revision,p.approved_revision,p.sent_at,p.email_sent_at
+      p.id,p.source_level,p.source_text,p.body,p.message,p.revision,p.approved_revision,p.sent_at,p.email_sent_at,
+      d.version AS delivered_version,d.body AS delivered_body,d.sent_at AS delivered_at
       FROM training_intakes i JOIN users u ON u.id=i.user_id
-      LEFT JOIN plan_reviews p ON p.intake_id=i.id ORDER BY i.created_at DESC LIMIT 200`)
+      LEFT JOIN plan_reviews p ON p.intake_id=i.id
+      LEFT JOIN LATERAL (SELECT * FROM plan_deliveries pd WHERE pd.review_id=p.id ORDER BY pd.version DESC LIMIT 1) d ON true
+      ORDER BY i.created_at DESC LIMIT 200`)
       ).rows,
     }),
   );
@@ -145,6 +151,7 @@ export async function planReviewRoutes(
       const updated = await db.query(
         `UPDATE training_intakes i SET late_notice_at=now() WHERE i.id=$1
         AND NOT EXISTS(SELECT 1 FROM plan_reviews p WHERE p.intake_id=i.id AND p.sent_at IS NOT NULL)
+        AND NOT EXISTS(SELECT 1 FROM plan_reviews p JOIN plan_deliveries d ON d.review_id=p.id WHERE p.intake_id=i.id)
         RETURNING late_notice_at`,
         [z.string().uuid().parse(request.params.id)],
       );
@@ -187,18 +194,62 @@ export async function planReviewRoutes(
       fail(409, "This draft changed. Refresh and review the latest version.");
     return row;
   }
+  // Each send keeps an unchangeable copy of exactly what the customer received.
+  async function deliver(tx, row) {
+    await tx.query(
+      `INSERT INTO plan_deliveries(id,review_id,version,body,message)
+      SELECT $1,$2,coalesce(max(version),0)+1,$3,$4 FROM plan_deliveries WHERE review_id=$2`,
+      [randomUUID(), row.id, row.body, row.message],
+    );
+  }
+  // Coaching plans are updated during the block: start a new private version
+  // from the one delivered. The customer keeps seeing the delivered version.
+  app.post(
+    "/api/admin/plan-reviews/:id/revise",
+    { preHandler: app.requireCoach },
+    async (request) => {
+      const b = version.parse(request.body);
+      await db.transaction(async (tx) => {
+        const row = (
+          await tx.query(
+            `SELECT p.*,i.answers FROM plan_reviews p JOIN training_intakes i ON i.id=p.intake_id WHERE p.id=$1 FOR UPDATE OF p`,
+            [request.params.id],
+          )
+        ).rows[0];
+        if (!row) fail(404, "Draft not found.");
+        if (row.answers.offer !== "coaching")
+          fail(
+            409,
+            "Only coaching plans get updated versions. A customised plan is delivered once.",
+          );
+        if (!row.sent_at)
+          fail(409, "Send the current version before starting an update.");
+        if (row.revision !== b.revision)
+          fail(409, "This plan changed. Refresh and try again.");
+        await tx.query(
+          "UPDATE plan_reviews SET sent_at=NULL,email_sent_at=NULL,message='',revision=revision+1,approved_revision=NULL,approved_by=NULL,updated_at=now() WHERE id=$1",
+          [row.id],
+        );
+      });
+      return { ok: true };
+    },
+  );
   app.put(
     "/api/admin/plan-reviews/:id",
     { preHandler: app.requireCoach },
     async (request) => {
       const b = version
-        .extend({ body: z.string().trim().min(1).max(30000) })
+        .extend({
+          body: z.string().trim().min(1).max(30000),
+          // The customer message is approved and sent together with the plan.
+          message: z.string().trim().max(3000).optional(),
+        })
         .parse(request.body);
       await db.transaction(async (tx) => {
-        await locked(tx, request.params.id, b.revision);
+        const row = await locked(tx, request.params.id, b.revision);
         await tx.query(
-          "UPDATE plan_reviews SET body=$1,revision=revision+1,approved_revision=NULL,approved_by=NULL,updated_at=now() WHERE id=$2",
-          [b.body, request.params.id],
+          "UPDATE plan_reviews SET body=$1,message=$2,revision=revision+1,approved_revision=NULL,approved_by=NULL,updated_at=now() WHERE id=$3",
+          [b.body, b.message ?? row.message, request.params.id],
         );
       });
       return { ok: true };
@@ -347,6 +398,7 @@ export async function planReviewRoutes(
             "UPDATE plan_reviews SET sent_at=now(),updated_at=now(),order_id=$2 WHERE id=$1",
             [row.id, order.id],
           );
+          await deliver(tx, row);
           return;
         }
         if (intake.answers.offer !== "coaching")
@@ -389,6 +441,7 @@ export async function planReviewRoutes(
           "UPDATE plan_reviews SET sent_at=now(),updated_at=now() WHERE id=$1",
           [row.id],
         );
+        await deliver(tx, row);
       });
       return {
         ok: true,
