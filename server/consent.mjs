@@ -24,6 +24,15 @@ const versions = {
       "You asked for coaching to start straight away. If you cancel within 14 days you pay for the coaching already provided. After that there are no refunds for a change of mind. Your statutory rights are not affected.",
   },
 };
+// TODO(Josh): two refund triggers are still open questions, so neither product
+// can be published from Coach Studio until he answers and the wording (and the
+// event the server records) is settled. Remove an entry once he has decided.
+export const unsettledRefundTerms = {
+  programme:
+    "Josh has not yet confirmed what counts as “opened” for the 12-week programme refund rule.",
+  customised:
+    "Josh has not yet confirmed whether the £50 plan's no-refund rule starts when the plan PDF is downloaded or when the plan arrives in the customer's account.",
+};
 // Josh's coaching refund terms (4 December 2026) for the 4- and 12-week blocks.
 versions["2026-12-10"] = {
   ...versions["2026-12-09"],

@@ -76,7 +76,8 @@ export async function planReviewRoutes(
     },
   );
   // The customer's own delivered plan as a PDF. The first download is recorded
-  // because Josh's customised-plan refund terms end once it is downloaded.
+  // as evidence alongside sent_at (the plan landing in the account); which of
+  // the two ends the refund right is TODO(Josh).
   app.get(
     "/api/training-intakes/:id/plan.pdf",
     {
@@ -87,7 +88,7 @@ export async function planReviewRoutes(
       const row = await db.transaction(async (tx) => {
         const found = (
           await tx.query(
-            `SELECT p.id,d.body,d.sent_at,d.version,u.name FROM plan_reviews p JOIN training_intakes i ON i.id=p.intake_id
+            `SELECT p.id,d.body,d.sent_at,d.version,u.name,i.answers->>'offer' AS offer FROM plan_reviews p JOIN training_intakes i ON i.id=p.intake_id
             JOIN users u ON u.id=i.user_id
             JOIN LATERAL (SELECT * FROM plan_deliveries pd WHERE pd.review_id=p.id ORDER BY pd.version DESC LIMIT 1) d ON true
             WHERE i.id=$1 AND i.user_id=$2 FOR UPDATE OF p`,
@@ -118,7 +119,11 @@ export async function planReviewRoutes(
           planPdf({
             title: "Your JATHLETEB plan",
             subtitle: `Prepared by Josh for ${row.name} · Version ${row.version} · Sent ${sent}`,
-            body: row.body,
+            // Plan-builder answer 7: the £50 plan is one week, repeated.
+            body:
+              row.offer === "customised"
+                ? `One training week: repeat it each week.\n\n${row.body}`
+                : row.body,
           }),
         );
     },

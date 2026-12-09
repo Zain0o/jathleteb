@@ -73,7 +73,8 @@ export async function learningRoutes(app, { db }) {
       if (!course) fail(404, "Course not found.");
       // Access was checked above; only then is the paid programme returned.
       const { programme_key, ...details } = course;
-      // Josh's 12-week refund terms end once the programme is first opened.
+      // Evidence only: the first time the paid programme page loads. Whether
+      // this is what “opened” means for refunds is TODO(Josh).
       if (
         programme_key &&
         request.method === "GET" &&

@@ -186,8 +186,10 @@ export async function mediaRoutes(app, { db, config }) {
         if (!lease)
           fail(403, "This playback session has ended. Open the lesson again.");
       }
-      // Record a paid customer's first PDF download for the products whose
-      // refund terms end at download. HEAD requests only probe the file.
+      // Evidence only: a paid customer's first PDF download (weekly PDF, or a
+      // 12-week programme's guide). Josh's weekly-PDF terms end at download;
+      // what “opened” means for a 12-week programme is TODO(Josh). HEAD
+      // requests only probe the file.
       if (
         request.method === "GET" &&
         request.user.role !== "coach" &&

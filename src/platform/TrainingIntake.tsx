@@ -17,10 +17,14 @@ type Intake = {
   plan: string | null;
   sent_at: string | null;
   downloaded_at?: string | null;
+  answers: { offer?: string };
   late_notice_at?: string | null;
   message?: string | null;
   version?: number | null;
 };
+// Josh's plan-builder answer 7: the £50 plan is one week, repeated.
+// TODO(Josh): for how many weeks to repeat it before checking back.
+const oneWeekPlanNote = "One training week: repeat it each week.";
 const offers = [
   [
     "programme",
@@ -120,7 +124,12 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                 placement: Placement;
               }>("/training-intakes", "POST", answers);
               setItems((old) => [
-                { ...result, plan: null, sent_at: null },
+                {
+                  ...result,
+                  answers: { offer: String(answers.offer) },
+                  plan: null,
+                  sent_at: null,
+                },
                 ...old,
               ]);
               setSaved(true);
@@ -367,6 +376,11 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                       {i.message}
                       <footer>Josh</footer>
                     </blockquote>
+                  )}
+                  {i.answers.offer === "customised" && (
+                    <p>
+                      <strong>{oneWeekPlanNote}</strong>
+                    </p>
                   )}
                   <p className="preserve-lines">{i.plan}</p>
                   <a

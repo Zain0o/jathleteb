@@ -2,12 +2,12 @@
 
 Josh's one-off products all use the existing course checkout (Stripe Checkout, signed webhooks, refund/dispute revocation, confirmation emails). Each course row has a `product` type.
 
-| Product                   | Course rows                              | Price (Stripe Price set in Coach Studio) | Delivery                                  | Refund terms end                   |
-| ------------------------- | ---------------------------------------- | ---------------------------------------- | ----------------------------------------- | ---------------------------------- |
-| `programme` (12 weeks)    | ten variants, see `PROGRAMMES.md`        | £250                                     | week → day → exercise view, guide PDFs    | first time the programme is opened |
-| `routine` (weekly PDF)    | `routine-beginner/intermediate/advanced` | £25                                      | Josh's PDF uploaded as a lesson resource  | first download of the PDF          |
-| `customised` (7-day plan) | `customised-plan`                        | £50                                      | Josh's reviewed plan, downloaded as a PDF | first download of the plan PDF     |
-| `course` (original)       | samples and any coach-made course        | as set                                   | lessons                                   | access provided (earlier wording)  |
+| Product                   | Course rows                              | Price (Stripe Price set in Coach Studio) | Delivery                                  | Evidence recorded (not a decision)                                                    |
+| ------------------------- | ---------------------------------------- | ---------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------- |
+| `programme` (12 weeks)    | ten variants, see `PROGRAMMES.md`        | £250                                     | week → day → exercise view, guide PDFs    | first programme page load or guide PDF download (TODO(Josh): what counts as “opened”) |
+| `routine` (weekly PDF)    | `routine-beginner/intermediate/advanced` | £25                                      | Josh's PDF uploaded as a lesson resource  | first download of the PDF                                                             |
+| `customised` (7-day plan) | `customised-plan`                        | £50                                      | Josh's reviewed plan, downloaded as a PDF | sent to account (`sent_at`) and first PDF download (`downloaded_at`) (TODO(Josh))     |
+| `course` (original)       | samples and any coach-made course        | as set                                   | lessons                                   | access provided (earlier wording)                                                     |
 
 All new rows are created **unpublished and unpriced** by migration `0013-products`. Only `course` rows can be free samples (database constraint and Coach Studio check).
 
@@ -31,6 +31,10 @@ All new rows are created **unpublished and unpriced** by migration `0013-product
 Create test-mode Prices (£250, £25, £50), add them to the matching rows, upload the routine PDFs and guides, and publish. Exercise purchase, refund and dispute end to end on the hosted sandbox before switching to live keys.
 
 ## Open points for Josh
+
+- **TODO(Josh): what counts as “opened” for the £250 12-week programme.** The server records the first programme page load (and any guide PDF download) as evidence only.
+- **TODO(Josh): does the £50 no-refund rule start when the plan PDF is downloaded, or when the plan lands in the account?** Both times are recorded and shown in Coach Studio → Purchases.
+- Until both are answered, Coach Studio refuses to publish `programme` and `customised` rows (`unsettledRefundTerms` in `server/consent.mjs`). Once Josh decides, update the checkout, confirmation and terms wording to match, remove the entry, and bump `CONSENT_VERSION` if any wording already accepted by a customer changes.
 
 - **Partial refunds** (for example when a customised plan is cancelled before delivery and the work done is kept) do not change an order's status. Refund the full amount in Stripe to stop a plan being sent, or do not send it.
 - **Reading versus downloading:** a delivered customised plan is shown in the customer's account as well as offered as a PDF. The terms end the refund right at the PDF download, so a customer can read the plan first. Decide whether the plan should only be available as a download.
