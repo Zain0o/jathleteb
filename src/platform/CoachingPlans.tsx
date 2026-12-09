@@ -103,6 +103,8 @@ export function CoachingPlans({
     } catch (e) {
       setError((e as Error).message);
       setBusy(null);
+      // Coaching may have just filled up: show the waiting list straight away.
+      setRefresh((n) => n + 1);
     }
   }
   const connected = state && state.checkout !== "not-connected";

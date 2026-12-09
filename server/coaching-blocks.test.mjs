@@ -8,7 +8,11 @@ import Stripe from "stripe";
 import { openTestDatabase } from "./test-support/database.mjs";
 import { buildApp } from "./app.mjs";
 import { digest } from "./security.mjs";
-import { verifyCurrentPayment, validateCoachingConfig } from "./coaching.mjs";
+import {
+  coachingCapacity,
+  verifyCurrentPayment,
+  validateCoachingConfig,
+} from "./coaching.mjs";
 import { CONSENT_VERSION, noticeFor, purchaseNotices } from "./consent.mjs";
 
 const destination = "https://chat.whatsapp.com/" + "B".repeat(22); // Synthetic fixture.
@@ -18,6 +22,10 @@ test("coaching terms carry Josh's setup fee; earlier orders keep their wording",
   assert.match(purchaseNotices.coaching, /£100 non-refundable setup fee/);
   assert.match(purchaseNotices.coaching, /£400 back on the 12-week block/);
   assert.match(purchaseNotices.coaching, /statutory rights are not affected/);
+  // 0 pauses sales; missing or invalid settings fall back to Josh's 25.
+  assert.equal(coachingCapacity({ coachingCapacity: 0 }), 0);
+  assert.equal(coachingCapacity({}), 25);
+  assert.equal(coachingCapacity({ coachingCapacity: Number.NaN }), 25);
   assert.match(
     noticeFor("2026-12-09", "coaching"),
     /coaching already provided/,
@@ -232,8 +240,8 @@ test("coaching places are capped, renewals keep a place, and full coaching offer
   assert.equal(params.mode, "payment");
   assert.equal(params.line_items[0].price, "price_Four");
   assert.equal(params.custom_text.submit.message, purchaseNotices.coaching);
-  assert.ok(params.expires_at - Date.now() / 1000 >= 29 * 60);
-  assert.ok(params.expires_at - Date.now() / 1000 <= 31 * 60);
+  assert.ok(params.expires_at - Date.now() / 1000 >= 31 * 60);
+  assert.ok(params.expires_at - Date.now() / 1000 <= 33 * 60);
   assert.equal(
     (
       await db.query(
@@ -309,7 +317,7 @@ test("coaching places are capped, renewals keep a place, and full coaching offer
 
   // An abandoned checkout releases its place after 35 minutes; an expired block frees one too.
   await db.query(
-    "UPDATE coaching_orders SET created_at=now()-interval '36 minutes' WHERE status='pending'",
+    "UPDATE coaching_orders SET created_at=now()-interval '41 minutes' WHERE status='pending'",
   );
   await db.query(
     "UPDATE coaching_orders SET confirmed_at=now()-interval '29 days' WHERE user_id=$1",

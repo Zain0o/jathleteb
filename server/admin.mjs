@@ -221,7 +221,7 @@ export async function adminRoutes(app, { db, config }) {
         .parse(request.body ?? {});
       const saved = await db.query(
         "UPDATE checkins SET late_notice_at=now() WHERE id=$1 AND replied_at IS NULL RETURNING late_notice_at",
-        [request.params.id],
+        [z.string().uuid().parse(request.params.id)],
       );
       if (!saved.rows[0])
         fail(409, "This check-in has already been answered or was removed.");

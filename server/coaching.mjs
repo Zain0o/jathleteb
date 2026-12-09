@@ -37,12 +37,13 @@ const plans = (config) => ({
   },
 });
 export const coachingCapacity = (config) =>
-  Number.isInteger(config.coachingCapacity) && config.coachingCapacity > 0
+  // 0 pauses new coaching sales; an invalid value falls back to 25.
+  Number.isInteger(config.coachingCapacity) && config.coachingCapacity >= 0
     ? config.coachingCapacity
     : 25;
 // Clients currently holding a coaching place: a current one-off block, a paid
-// monthly subscription, or a checkout started in the last 35 minutes (Checkout
-// sessions for coaching expire after 30). The caller's own orders never count,
+// monthly subscription, or a checkout started in the last 40 minutes (Checkout
+// sessions for coaching expire after 32). The caller's own orders never count,
 // so an active client can always renew.
 async function placesTaken(db, userId) {
   return (
@@ -51,7 +52,7 @@ async function placesTaken(db, userId) {
         (status='paid' AND (plan='monthly'
           OR (plan='four-week' AND confirmed_at > now()-interval '28 days')
           OR (plan='twelve-week' AND confirmed_at > now()-interval '84 days')))
-        OR (status='pending' AND created_at > now()-interval '35 minutes'))`,
+        OR (status='pending' AND created_at > now()-interval '40 minutes'))`,
       [userId ?? null],
     )
   ).rows[0].n;
@@ -742,8 +743,10 @@ export async function coachingRoutes(app, { db, config, stripe }) {
             ? { subscription_data: { metadata: { coachingOrderId: id } } }
             : {
                 customer_creation: "always",
-                // A started checkout holds a coaching place for 30 minutes.
-                expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
+                // A started checkout holds a coaching place until it expires.
+                // Stripe requires at least 30 minutes from session creation,
+                // which happens after this transaction commits.
+                expires_at: Math.floor(Date.now() / 1000) + 32 * 60,
               }),
           custom_text: { submit: { message: purchaseNotices.coaching } },
           success_url: `${config.origin}/learn/account?coaching=confirmation-pending&order=${id}`,
