@@ -247,11 +247,25 @@ test("weekly PDFs, 12-week programmes and £50 plans sell with their own terms a
   assert.equal((await opened()).getTime(), first.getTime());
 
   // £250 programme: opened when the sessions are first returned.
-  await buy(buyer, "beginner-3-day-bodyweight");
+  const programme = await buy(buyer, "beginner-3-day-bodyweight");
   assert.equal(
     lastCheckout.custom_text.submit.message,
     purchaseNotices.programme,
   );
+  const programmeOpened = () =>
+    db
+      .query(
+        "SELECT first_opened_at FROM enrolments WHERE user_id=$1 AND course_id='beginner-3-day-bodyweight'",
+        [buyer.id],
+      )
+      .then((r) => r.rows[0].first_opened_at);
+  // A HEAD probe is not an open.
+  assert.equal(
+    (await buyer.call("/api/courses/beginner-3-day-bodyweight", "HEAD"))
+      .statusCode,
+    200,
+  );
+  assert.equal(await programmeOpened(), null);
   assert.equal(
     (await buyer.call("/api/courses/beginner-3-day-bodyweight")).statusCode,
     200,
@@ -270,6 +284,15 @@ test("weekly PDFs, 12-week programmes and £50 plans sell with their own terms a
       .orders.find((o) => o.course_id === "beginner-3-day-bodyweight").product,
     "programme",
   );
+  // A refund and repurchase starts a new refund window.
+  await webhook("charge.refunded", {
+    refunded: true,
+    payment_intent: programme.intent,
+  });
+  await buy(buyer, "beginner-3-day-bodyweight");
+  assert.equal(await programmeOpened(), null);
+  await buyer.call("/api/courses/beginner-3-day-bodyweight");
+  assert.ok(await programmeOpened());
 
   // £50 customised plan: one paid order delivers exactly one plan.
   const intake = {
@@ -367,6 +390,13 @@ test("weekly PDFs, 12-week programmes and £50 plans sell with their own terms a
       .statusCode,
     404,
   );
+  await buyer.call(`/api/training-intakes/${unpaid.intakeId}/plan.pdf`, "HEAD");
+  assert.equal(
+    (await buyer.call("/api/training-intakes"))
+      .json()
+      .intakes.find((i) => i.id === unpaid.intakeId).downloaded_at,
+    null,
+  );
   const pdf = await buyer.call(
     `/api/training-intakes/${unpaid.intakeId}/plan.pdf`,
   );
@@ -387,7 +417,13 @@ test("weekly PDFs, 12-week programmes and £50 plans sell with their own terms a
       .orders.find((o) => o.id === custom.id).plan_downloaded_at,
   );
   // Once used, another plan can be bought; a refunded order delivers nothing.
+  const customisedCard = async () =>
+    (await buyer.call("/api/courses"))
+      .json()
+      .courses.find((c) => c.id === "customised-plan").enrolled;
+  assert.equal(await customisedCard(), false);
   const again = await buy(buyer, "customised-plan");
+  assert.equal(await customisedCard(), true);
   await webhook("charge.refunded", {
     refunded: true,
     payment_intent: again.intent,

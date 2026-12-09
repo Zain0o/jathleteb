@@ -91,10 +91,12 @@ export async function planReviewRoutes(
           )
         ).rows[0];
         if (!found) fail(404, "Plan not found.");
-        await tx.query(
-          "UPDATE plan_reviews SET downloaded_at=coalesce(downloaded_at,now()) WHERE id=$1",
-          [found.id],
-        );
+        // A HEAD request only probes the file; it is not a download.
+        if (request.method === "GET")
+          await tx.query(
+            "UPDATE plan_reviews SET downloaded_at=coalesce(downloaded_at,now()) WHERE id=$1",
+            [found.id],
+          );
         return found;
       });
       const sent = new Intl.DateTimeFormat("en-GB", {

@@ -29,3 +29,9 @@ All new rows are created **unpublished and unpriced** by migration `0013-product
 ## Before selling
 
 Create test-mode Prices (£250, £25, £50), add them to the matching rows, upload the routine PDFs and guides, and publish. Exercise purchase, refund and dispute end to end on the hosted sandbox before switching to live keys.
+
+## Open points for Josh
+
+- **Partial refunds** (for example when a customised plan is cancelled before delivery and the work done is kept) do not change an order's status. Refund the full amount in Stripe to stop a plan being sent, or do not send it.
+- **Reading versus downloading:** a delivered customised plan is shown in the customer's account as well as offered as a PDF. The terms end the refund right at the PDF download, so a customer can read the plan first. Decide whether the plan should only be available as a download.
+- A new purchase of a refunded programme or PDF starts a new refund window: the earlier "opened" time is cleared.

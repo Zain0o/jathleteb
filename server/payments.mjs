@@ -210,7 +210,8 @@ export async function paymentRoutes(
           );
           if (revoked || !order.user_id) return;
           await tx.query(
-            "INSERT INTO enrolments(user_id,course_id,source,session_id) VALUES($1,$2,'stripe',$3) ON CONFLICT(user_id,course_id) DO UPDATE SET active=true,source='stripe',session_id=EXCLUDED.session_id",
+            // A new purchase starts its own refund window: forget an earlier open.
+            "INSERT INTO enrolments(user_id,course_id,source,session_id) VALUES($1,$2,'stripe',$3) ON CONFLICT(user_id,course_id) DO UPDATE SET active=true,source='stripe',first_opened_at=CASE WHEN enrolments.session_id IS DISTINCT FROM EXCLUDED.session_id THEN NULL ELSE enrolments.first_opened_at END,session_id=EXCLUDED.session_id",
             [order.user_id, order.course_id, object.id],
           );
         }
