@@ -5,6 +5,7 @@ import path from "node:path";
 import { fail, token, digest } from "./security.mjs";
 import { z } from "zod";
 import { createSupabaseStorage } from "./supabase-storage.mjs";
+import { canWatchExerciseVideos, isExerciseVideo } from "./exercise-videos.mjs";
 
 export async function mediaRoutes(app, { db, config }) {
   const storage = createSupabaseStorage(config);
@@ -21,7 +22,13 @@ export async function mediaRoutes(app, { db, config }) {
           [media.id, request.user.id],
         )
       ).rows[0];
-      if (!access)
+      if (
+        !access &&
+        !(
+          (await isExerciseVideo(db, media.id)) &&
+          (await canWatchExerciseVideos(db, request.user))
+        )
+      )
         fail(403, "An active course enrolment is required for this file.");
     }
     return media;
