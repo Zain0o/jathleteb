@@ -32,7 +32,13 @@ Consent version `2026-12-10` uses Josh's coaching refund terms: within 14 days o
 
 Josh does not promise an initial turnaround. From Coach Studio he can tell a customer that their plan (Plan reviews, before sending) or a check-in reply (Check-ins, before replying) is taking longer than expected. The customer sees "taking longer than expected, expect it by …" 48 hours after the notice. The notice disappears once the plan is sent or the reply saved.
 
-## Weekly check-ins
+## Check-ins
+
+Every question is optional (plan-builder answer 8: "All Optional but this is recommended"); a check-in needs at least one answer. The form asks Josh's answer-8 questions (how it felt, sessions missed, form videos, recommended) plus his 4 Dec questions. Questions live in `src/platform/checkin-questions.ts`.
+
+Coaching plans say they are updated every 4 weeks (answer 8). TODO(Josh): his 4 Dec text says "whenever needed".
+
+### Earlier note
 
 The check-in form asks Josh's questions: sessions completed, what improved, what felt too hard or too easy, sleep/energy/food, and questions for Josh. Answers are saved as one labelled update.
 

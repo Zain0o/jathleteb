@@ -19,8 +19,25 @@ const destination = "https://chat.whatsapp.com/" + "B".repeat(22); // Synthetic 
 
 test("coaching terms carry Josh's setup fee; earlier orders keep their wording", () => {
   assert.equal(CONSENT_VERSION, "2026-12-10");
-  assert.match(purchaseNotices.coaching, /£100 non-refundable setup fee/);
+  // Josh's 4 Dec wording, phrase by phrase.
+  assert.match(
+    purchaseNotices.coaching,
+    /minus a £100 setup fee for building your personalised plan/,
+  );
+  assert.match(
+    purchaseNotices.coaching,
+    /setup fee is non-refundable however soon you cancel/,
+  );
+  assert.match(purchaseNotices.coaching, /£100 back on the 4-week block/);
   assert.match(purchaseNotices.coaching, /£400 back on the 12-week block/);
+  assert.match(
+    purchaseNotices.coaching,
+    /After 14 days there are no refunds, but Josh will always work with you to fix any problems/,
+  );
+  assert.match(
+    purchaseNotices.coaching,
+    /Josh handles all refund requests himself/,
+  );
   assert.match(purchaseNotices.coaching, /statutory rights are not affected/);
   // 0 pauses sales; missing or invalid settings fall back to Josh's 25.
   assert.equal(coachingCapacity({ coachingCapacity: 0 }), 0);

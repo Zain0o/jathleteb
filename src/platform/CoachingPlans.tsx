@@ -28,6 +28,9 @@ const planNames: Record<Plan, string> = {
   "four-week": "4-week coaching",
   "twelve-week": "12-week coaching",
 };
+// Plan-builder answer 8: Josh updates a coaching plan every 4 weeks.
+// TODO(Josh): his 4 Dec text says "whenever needed"; confirm the cadence.
+const planUpdates = "plan updated every 4 weeks";
 export function CoachingPlans({
   user,
   demo,
@@ -232,13 +235,13 @@ export function CoachingPlans({
                   id: "four-week",
                   title: "4-week coaching",
                   price: "£200",
-                  term: "one payment · 4 weeks of coaching",
+                  term: `one payment · 4 weeks of coaching · ${planUpdates}`,
                 },
                 {
                   id: "twelve-week",
                   title: "12-week coaching",
                   price: "£500",
-                  term: "one payment · 12 weeks of coaching",
+                  term: `one payment · 12 weeks of coaching · ${planUpdates}`,
                 },
               ] as { id: Plan; title: string; price: string; term: string }[]
             ).map((plan) => (
