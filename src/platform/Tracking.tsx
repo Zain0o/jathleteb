@@ -3,6 +3,7 @@ import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { api } from "./api";
 import type { Checkin, Exercise, Skill, Workout } from "./types";
 import { lateBy } from "./late";
+import { checkinQuestions, composeCheckin } from "./checkin-questions";
 import { today, displayDate, weekStart } from "./types";
 import { onlineCoaching } from "../data";
 /** Asks once more before a record is removed; Escape or Cancel keeps it. */
@@ -541,26 +542,6 @@ export function Progress({
     </>
   );
 }
-// Josh's weekly check-in questions (4 December 2026).
-const checkinQuestions = [
-  [
-    "sessions",
-    "Sessions completed",
-    "Which sessions did you complete this week?",
-  ],
-  ["improved", "What improved", "More reps, better form, a new skill…"],
-  [
-    "difficulty",
-    "Too hard or too easy",
-    "Anything that felt too hard or too easy?",
-  ],
-  [
-    "recovery",
-    "Sleep, energy and food",
-    "How were your sleep, energy and eating?",
-  ],
-  ["questions", "Questions for Josh", "Anything you’d like Josh to help with?"],
-] as const;
 export function Checkins({
   checkins,
   onSend,
@@ -646,18 +627,21 @@ export function Checkins({
               const form = e.currentTarget,
                 f = new FormData(form);
               const submittedRevision = draftRevision.current;
+              // Every question is optional; at least one answer is needed.
+              const message = composeCheckin((name) => f.get(name));
+              const empty = form.querySelector<HTMLTextAreaElement>("textarea");
+              empty?.setCustomValidity(
+                message ? "" : "Answer at least one question.",
+              );
+              if (!message) {
+                empty?.reportValidity();
+                return;
+              }
               if (
                 (await onSend({
                   week: f.get("week"),
-                  // Josh's weekly questions, saved as one labelled update.
-                  message: checkinQuestions
-                    .map(([name, label]) => [
-                      label,
-                      String(f.get(name) ?? "").trim(),
-                    ])
-                    .filter(([, answer]) => answer)
-                    .map(([label, answer]) => `${label}\n${answer}`)
-                    .join("\n\n"),
+                  // Josh's questions, saved as one labelled update.
+                  message,
                 })) &&
                 draftRevision.current === submittedRevision
               )
@@ -680,16 +664,19 @@ export function Checkins({
                 required
               />
             </label>
-            {checkinQuestions.map(([name, label, hint], i) => (
+            <p className="academy-help">
+              All questions are optional. Answer the ones that help Josh most;
+              form videos are recommended.
+            </p>
+            {checkinQuestions.map(([name, label, hint]) => (
               <label key={name}>
-                {label}
+                {label} <span className="academy-help">(optional)</span>
                 <textarea
                   name={name}
-                  required={i === 0}
-                  minLength={i === 0 ? 10 : undefined}
-                  maxLength={900}
-                  rows={i === 0 ? 3 : 2}
+                  maxLength={500}
+                  rows={2}
                   placeholder={hint}
+                  onInput={(e) => e.currentTarget.setCustomValidity("")}
                 />
               </label>
             ))}
