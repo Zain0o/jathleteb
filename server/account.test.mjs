@@ -314,6 +314,7 @@ test("an uncertain provider response remains recoverable and cannot escape delet
         "UPDATE courses SET sample=false,price_id='price_course' WHERE id='beginner'",
       );
       f.config.coachingMonthlyPriceId = "price_monthly";
+      f.config.coachingMonthlySales = true;
       f.config.coachingWhatsappUrl = "https://wa.me/447700900123";
       f.stripe.prices.retrieve = async () => ({
         id: "price_monthly",

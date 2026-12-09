@@ -43,7 +43,8 @@ export async function planReviewRoutes(
         await db.query(
           `SELECT i.id,i.answers,i.placement,i.created_at,
       CASE WHEN p.sent_at IS NOT NULL THEN p.body ELSE NULL END AS plan,
-      p.sent_at,CASE WHEN p.sent_at IS NOT NULL THEN p.downloaded_at END AS downloaded_at
+      p.sent_at,CASE WHEN p.sent_at IS NOT NULL THEN p.downloaded_at END AS downloaded_at,
+      CASE WHEN p.sent_at IS NULL THEN i.late_notice_at END AS late_notice_at
       FROM training_intakes i LEFT JOIN plan_reviews p ON p.intake_id=i.id
       WHERE i.user_id=$1 ORDER BY i.created_at DESC LIMIT 30`,
           [request.user.id],
@@ -130,13 +131,33 @@ export async function planReviewRoutes(
     async () => ({
       aiReady: aiReady(config),
       items: (
-        await db.query(`SELECT i.id AS intake_id,i.answers,i.placement,i.created_at,u.name,u.email,
+        await db.query(`SELECT i.id AS intake_id,i.answers,i.placement,i.created_at,i.late_notice_at,u.name,u.email,
       p.id,p.source_level,p.source_text,p.body,p.revision,p.approved_revision,p.sent_at,p.email_sent_at
       FROM training_intakes i JOIN users u ON u.id=i.user_id
       LEFT JOIN plan_reviews p ON p.intake_id=i.id
       ORDER BY COALESCE(i.placement->>'flag'='injury',false) DESC, i.created_at DESC LIMIT 200`)
       ).rows,
     }),
+  );
+  // Josh's late notice: the customer is told their plan is taking longer
+  // than expected and to expect it within 48 hours of this notice.
+  app.post(
+    "/api/admin/training-intakes/:id/late",
+    { preHandler: app.requireCoach },
+    async (request) => {
+      z.object({})
+        .strict()
+        .parse(request.body ?? {});
+      const updated = await db.query(
+        `UPDATE training_intakes i SET late_notice_at=now() WHERE i.id=$1
+        AND NOT EXISTS(SELECT 1 FROM plan_reviews p WHERE p.intake_id=i.id AND p.sent_at IS NOT NULL)
+        RETURNING late_notice_at`,
+        [z.string().uuid().parse(request.params.id)],
+      );
+      if (!updated.rows[0])
+        fail(409, "This plan has already been sent or no longer exists.");
+      return { lateNoticeAt: updated.rows[0].late_notice_at };
+    },
   );
   app.post(
     "/api/admin/plan-reviews",
