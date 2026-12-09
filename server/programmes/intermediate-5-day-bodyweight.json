@@ -1,0 +1,852 @@
+{
+  "key": "intermediate-5-day-bodyweight",
+  "source": {
+    "file": "JathleteB_Intermediate_5-Day_Bodyweight_FINAL.pdf",
+    "sha256": "f6a73cf84b4cca3dc044c218f236fea3f21829a63151526194a8d47e912eef49"
+  },
+  "level": "intermediate",
+  "days": 5,
+  "weighted": false,
+  "subtitle": "Push, pull, legs and core built on bodyweight strength.",
+  "overview": {
+    "phases": ["Weeks 1–5", "Week 6", "Weeks 7–11", "Week 12"],
+    "days": [
+      {
+        "day": "Mon",
+        "cells": [
+          "Push and pull",
+          "Push and pull",
+          "Pull focus",
+          "Push and pull"
+        ]
+      },
+      {
+        "day": "Tue",
+        "cells": ["Legs and abs", "Rest", "Push focus", "Rest"]
+      },
+      {
+        "day": "Wed",
+        "cells": [
+          "Rep accumulation",
+          "Legs and abs",
+          "Legs and abs",
+          "Legs and abs"
+        ]
+      },
+      {
+        "day": "Thu",
+        "cells": ["Rest", "Rest", "Push and pull", "Rest"]
+      },
+      {
+        "day": "Fri",
+        "cells": [
+          "Push and pull",
+          "Max test, then rep accumulation",
+          "Rest",
+          "Rep accumulation"
+        ]
+      },
+      {
+        "day": "Sat",
+        "cells": ["Circuit", "Rest", "Full-body EMOM", "Rest"]
+      },
+      {
+        "day": "Sun",
+        "cells": ["Rest", "Rest", "Rest", "Rest"]
+      }
+    ]
+  },
+  "guidance": [
+    {
+      "heading": "Your programme is a guide",
+      "items": [
+        "Reps: increase or decrease them if you need to. If you’re more or less advanced at a certain exercise, adjust it to suit your level.",
+        "These numbers are targets. Build up towards them over the weeks.",
+        "Too hard? Use a band. If you can’t hit the number with good form, do as many clean reps as you can, then use a resistance band to finish the rest. Move to a lighter band as you get stronger.",
+        "Muscle-ups: if you can’t hit the number, do as many clean reps as you can, then use a band for the rest.",
+        "Rest: the rest times are guidelines. Take more or less as you need.",
+        "Total reps: split them however you like and just get them all done. Time yourself and try to finish quicker each time.",
+        "Progress: build up slowly, at your own rate. If you can do more reps, do them. Aim to be stronger in week 5 than in week 1, and in week 11 than in week 7."
+      ]
+    },
+    {
+      "heading": "How to follow it",
+      "items": [
+        "Warm up for at least 10 minutes before every session.",
+        "Test your max pull-ups and dips in week 6. Use those results for the 75–80% sets in weeks 7–11.",
+        "“3 sets × 10 reps” means do 10 reps, rest, and repeat until you have done 3 sets.",
+        "In circuits, do each exercise in order. That is one round. In “into” sets, go straight from the first exercise to the second.",
+        "In ladders, work through the reps from left to right.",
+        "Rest 2–3 minutes when moving to a new exercise, or longer if you need it.",
+        "Stop if you feel joint or tendon pain, especially in the elbows, shoulders or wrists. Get medical advice if you have an injury or health condition."
+      ]
+    }
+  ],
+  "phases": [
+    {
+      "label": "Weeks 1–5",
+      "from": 1,
+      "to": 5,
+      "notes": [
+        "Rest days: Thursday, Sunday.",
+        "Repeat this week for weeks 1–5."
+      ],
+      "days": [
+        {
+          "day": "Monday",
+          "focus": "Push and pull",
+          "notes": [],
+          "sections": [
+            {
+              "columns": ["SETS × REPS", "REST"],
+              "notes": [],
+              "rows": [
+                {
+                  "name": "High pulls",
+                  "prescription": "3 sets × 3 reps",
+                  "rest": "60–90 sec"
+                },
+                {
+                  "name": "Pike push-ups",
+                  "prescription": "3 sets × 5–8 reps",
+                  "rest": "60–90 sec"
+                },
+                {
+                  "name": "Pull-ups",
+                  "prescription": "8–10 sets × 7–8 reps",
+                  "rest": "60–90 sec"
+                },
+                {
+                  "name": "Dips",
+                  "prescription": "8–10 sets × 12–15 reps",
+                  "rest": "60–90 sec"
+                },
+                {
+                  "name": "Chin-ups",
+                  "prescription": "4 sets × 5–8 reps",
+                  "rest": "60–90 sec"
+                },
+                {
+                  "name": "Push-ups",
+                  "prescription": "5 sets × 20–25 reps",
+                  "rest": "60–90 sec"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "focus": "Legs and abs",
+          "notes": [],
+          "sections": [
+            {
+              "columns": ["SETS × REPS", "REST"],
+              "notes": [],
+              "rows": [
+                {
+                  "name": "Cossack squats / side lunges",
+                  "prescription": "3 sets × 8 each leg",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Glute kickbacks",
+                  "prescription": "2 sets × 10 each leg",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Hip flexor lifts",
+                  "prescription": "2 sets × 10 each leg",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Good mornings",
+                  "prescription": "3 sets × 10 reps",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Squats",
+                  "prescription": "10 sets × 20 reps",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Lunges",
+                  "prescription": "3 sets × 10 each leg",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Hanging leg raises",
+                  "prescription": "3 sets × 8 reps",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Leg compressions",
+                  "prescription": "3 sets × 10 reps",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Hollow body hold",
+                  "prescription": "3 sets × 20 sec",
+                  "rest": "45–60 sec"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "focus": "Rep accumulation",
+          "notes": [
+            "Do the exercises in order. Split any “total reps” however you need, and time yourself."
+          ],
+          "sections": [
+            {
+              "columns": ["SETS × REPS", "REST"],
+              "notes": [],
+              "rows": [
+                {
+                  "name": "Muscle-ups",
+                  "prescription": "3 sets × 3–5 reps",
+                  "rest": "90–120 sec"
+                },
+                {
+                  "name": "Pull-ups",
+                  "prescription": "75–100 total reps",
+                  "rest": "Your own pace"
+                },
+                {
+                  "name": "Chin-ups",
+                  "prescription": "25–50 total reps",
+                  "rest": "Your own pace"
+                },
+                {
+                  "name": "Dips",
+                  "prescription": "100–150 total reps",
+                  "rest": "Your own pace"
+                },
+                {
+                  "name": "Push-ups",
+                  "prescription": "150 total reps",
+                  "rest": "Your own pace"
+                },
+                {
+                  "name": "Burpees",
+                  "prescription": "50 total reps",
+                  "rest": "Your own pace"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "focus": "Push and pull",
+          "notes": [],
+          "sections": [
+            {
+              "columns": ["SETS × REPS", "REST"],
+              "notes": [],
+              "rows": [
+                {
+                  "name": "Pull-ups",
+                  "prescription": "5 sets × 10 reps",
+                  "rest": "60–90 sec"
+                },
+                {
+                  "name": "Chin-ups",
+                  "prescription": "3 sets × 10 reps",
+                  "rest": "60–90 sec"
+                },
+                {
+                  "name": "Pike push-ups",
+                  "prescription": "3 sets × 5–8 reps",
+                  "rest": "60–90 sec"
+                },
+                {
+                  "name": "Dips",
+                  "prescription": "5 sets × 10–15 reps",
+                  "rest": "60–90 sec"
+                },
+                {
+                  "name": "Straight bar dips",
+                  "prescription": "3 sets × 10–15 reps",
+                  "rest": "60–90 sec"
+                },
+                {
+                  "name": "Pause-rep push-ups",
+                  "prescription": "5 sets × 10–15 reps",
+                  "rest": "60–90 sec"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "day": "Saturday",
+          "focus": "Circuit",
+          "notes": ["5 rounds · rest 1–2 min after each round"],
+          "sections": [
+            {
+              "columns": ["REPS PER ROUND"],
+              "notes": [],
+              "rows": [
+                {
+                  "name": "Pull-ups",
+                  "prescription": "7"
+                },
+                {
+                  "name": "Dips",
+                  "prescription": "12"
+                },
+                {
+                  "name": "Squats",
+                  "prescription": "15"
+                },
+                {
+                  "name": "Push-ups",
+                  "prescription": "15"
+                },
+                {
+                  "name": "Burpees",
+                  "prescription": "5"
+                }
+              ]
+            },
+            {
+              "columns": ["SETS × REPS", "REST"],
+              "notes": [],
+              "rows": [
+                {
+                  "name": "Chin-above-bar hold into dead hang",
+                  "prescription": "3 sets × 10 sec + 20 sec",
+                  "rest": "60–90 sec"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Week 6",
+      "from": 6,
+      "to": 6,
+      "notes": ["Rest days: Tuesday, Thursday, Saturday, Sunday."],
+      "days": [
+        {
+          "day": "Monday",
+          "focus": "Push and pull",
+          "notes": [],
+          "sections": [
+            {
+              "columns": ["SETS × REPS", "REST"],
+              "notes": [],
+              "rows": [
+                {
+                  "name": "Burpees",
+                  "prescription": "10, 9, 8, 7, 6, 5, 4, 3, 2, 1 reps",
+                  "rest": "30–60 sec per step"
+                },
+                {
+                  "name": "Pull-ups into push-ups ladder",
+                  "prescription": "Pull-ups: 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1\nPush-ups (double): 30, 28, 26, 24, 22, 20, 18, 16, 14, 12, 10, 8, 6, 4, 2",
+                  "rest": "60–90 sec per step"
+                },
+                {
+                  "name": "Scapula pulls",
+                  "prescription": "3 sets × 8–10 reps",
+                  "rest": "60–90 sec"
+                },
+                {
+                  "name": "Straight bar dips",
+                  "prescription": "5 sets × 10–15 reps",
+                  "rest": "60–90 sec"
+                },
+                {
+                  "name": "Chin-above-bar hold into dead hang",
+                  "prescription": "3 sets × 15 sec + 30 sec",
+                  "rest": "60–90 sec"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "focus": "Legs and abs",
+          "notes": [],
+          "sections": [
+            {
+              "columns": ["SETS × REPS", "REST"],
+              "notes": [],
+              "rows": [
+                {
+                  "name": "Cossack squats / side lunges",
+                  "prescription": "3 sets × 10 each leg",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Glute kickbacks",
+                  "prescription": "3 sets × 15 each leg",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Hip flexor lifts",
+                  "prescription": "3 sets × 10 each leg",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Squats (every minute on the minute)",
+                  "prescription": "10 min × 15 reps",
+                  "rest": "Rest of the minute"
+                },
+                {
+                  "name": "Horse stance",
+                  "prescription": "1 set × max hold",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Hanging leg raises",
+                  "prescription": "3 sets × 10 reps",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Hollow body hold",
+                  "prescription": "3 sets × 30 sec",
+                  "rest": "45–60 sec"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "focus": "Max test, then rep accumulation",
+          "notes": [
+            "Do the exercises in order. Split any “total reps” however you need, and time yourself."
+          ],
+          "sections": [
+            {
+              "columns": ["SETS × REPS", "REST"],
+              "notes": [],
+              "rows": [
+                {
+                  "name": "Max pull-ups test",
+                  "prescription": "1 set × max reps",
+                  "rest": "2–3 min"
+                },
+                {
+                  "name": "Max dips test",
+                  "prescription": "1 set × max reps",
+                  "rest": "2–3 min"
+                },
+                {
+                  "name": "Straight bar dips",
+                  "prescription": "75–100 total reps",
+                  "rest": "Your own pace"
+                },
+                {
+                  "name": "Pull-ups",
+                  "prescription": "100 total reps",
+                  "rest": "Your own pace"
+                },
+                {
+                  "name": "Dips",
+                  "prescription": "100–125 total reps",
+                  "rest": "Your own pace"
+                },
+                {
+                  "name": "Push-ups",
+                  "prescription": "150 total reps",
+                  "rest": "Your own pace"
+                },
+                {
+                  "name": "Chin-ups",
+                  "prescription": "25–50 total reps",
+                  "rest": "Your own pace"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Weeks 7–11",
+      "from": 7,
+      "to": 11,
+      "notes": [
+        "Rest days: Friday, Sunday.",
+        "Repeat this week for weeks 7–11."
+      ],
+      "days": [
+        {
+          "day": "Monday",
+          "focus": "Pull focus",
+          "notes": [],
+          "sections": [
+            {
+              "columns": ["SETS × REPS", "REST"],
+              "notes": [],
+              "rows": [
+                {
+                  "name": "Scapula pulls",
+                  "prescription": "1 set × 10 reps",
+                  "rest": "60–90 sec"
+                },
+                {
+                  "name": "Pull-ups",
+                  "prescription": "4 sets × 75–80% of your max, unbroken",
+                  "rest": "3–5 min"
+                },
+                {
+                  "name": "Push-ups",
+                  "prescription": "5 sets × 10 reps",
+                  "rest": "60–90 sec"
+                },
+                {
+                  "name": "Dead-stop pull-ups",
+                  "prescription": "3 sets × 7–8 reps",
+                  "rest": "60–90 sec"
+                },
+                {
+                  "name": "Chin-ups",
+                  "prescription": "3 sets × 7 reps",
+                  "rest": "60–90 sec"
+                },
+                {
+                  "name": "Chin-above-bar hold and dead hang",
+                  "prescription": "3 rounds × 10–15 sec each position",
+                  "rest": "60–90 sec"
+                },
+                {
+                  "name": "Bodyweight bicep curls",
+                  "prescription": "3 sets × 8–10 reps",
+                  "rest": "60–90 sec"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "day": "Tuesday",
+          "focus": "Push focus",
+          "notes": [],
+          "sections": [
+            {
+              "columns": ["SETS × REPS", "REST"],
+              "notes": [],
+              "rows": [
+                {
+                  "name": "Dips",
+                  "prescription": "4 sets × 75–80% of your max, unbroken",
+                  "rest": "3–5 min"
+                },
+                {
+                  "name": "Australian pulls",
+                  "prescription": "5 sets × 7 reps",
+                  "rest": "60–90 sec"
+                },
+                {
+                  "name": "Pike push-ups",
+                  "prescription": "5 sets × 5–8 reps",
+                  "rest": "60–90 sec"
+                },
+                {
+                  "name": "Straight bar dips",
+                  "prescription": "4 sets × 20 reps",
+                  "rest": "60–90 sec"
+                },
+                {
+                  "name": "Push-ups",
+                  "prescription": "30, 25, 20, 15, 10, 5 reps",
+                  "rest": "30–60 sec per step"
+                },
+                {
+                  "name": "Wall walks",
+                  "prescription": "3 sets × 3–5 reps",
+                  "rest": "60–90 sec"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "focus": "Legs and abs",
+          "notes": [],
+          "sections": [
+            {
+              "columns": ["SETS × REPS", "REST"],
+              "notes": [],
+              "rows": [
+                {
+                  "name": "Cossack squats / side lunges",
+                  "prescription": "3 sets × 10 each leg",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Glute kickbacks",
+                  "prescription": "3 sets × 15 each leg",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Hip flexor lifts",
+                  "prescription": "3 sets × 10 each leg",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Squats",
+                  "prescription": "10 sets × 25 reps",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Resistance band lunges",
+                  "prescription": "3 sets × 8–10 each leg",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Resistance band hamstring curls",
+                  "prescription": "3 sets × 8–10 reps",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Good mornings",
+                  "prescription": "2 sets × 12 reps",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Calf raises",
+                  "prescription": "2 sets × 25 reps",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Hanging leg raises",
+                  "prescription": "3 sets × 10 reps",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Leg compressions",
+                  "prescription": "3 sets × 10 reps",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Hollow body hold",
+                  "prescription": "3 sets × 30 sec",
+                  "rest": "45–60 sec"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "day": "Thursday",
+          "focus": "Push and pull",
+          "notes": [],
+          "sections": [
+            {
+              "columns": ["SETS × REPS", "REST"],
+              "notes": [],
+              "rows": [
+                {
+                  "name": "Muscle-ups",
+                  "prescription": "5 sets × 4–6 reps",
+                  "rest": "90–120 sec"
+                }
+              ]
+            },
+            {
+              "columns": ["REPS PER ROUND"],
+              "notes": [
+                "8–10 rounds · rest 1–2 min after each round · all sets unbroken"
+              ],
+              "rows": [
+                {
+                  "name": "Pull-ups",
+                  "prescription": "10"
+                },
+                {
+                  "name": "Dips",
+                  "prescription": "15–20"
+                },
+                {
+                  "name": "Chin-ups",
+                  "prescription": "5–10"
+                },
+                {
+                  "name": "Push-ups",
+                  "prescription": "15–20"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "day": "Saturday",
+          "focus": "Full-body EMOM",
+          "notes": [
+            "Each minute, do the reps, then rest until the next minute. Finish all minutes of one exercise before the next."
+          ],
+          "sections": [
+            {
+              "columns": ["MINUTES × REPS"],
+              "notes": [],
+              "rows": [
+                {
+                  "name": "Burpees",
+                  "prescription": "10 min × 10 reps"
+                },
+                {
+                  "name": "Pull-ups",
+                  "prescription": "10 min × 8–10 reps"
+                },
+                {
+                  "name": "Dips",
+                  "prescription": "10 min × 15–20 reps"
+                },
+                {
+                  "name": "Squats",
+                  "prescription": "10 min × 15 reps"
+                },
+                {
+                  "name": "Push-ups",
+                  "prescription": "10 min × 15–20 reps"
+                }
+              ]
+            },
+            {
+              "columns": ["SETS × REPS", "REST"],
+              "notes": [],
+              "rows": [
+                {
+                  "name": "Chin-above-bar hold into dead hang",
+                  "prescription": "3 sets × 15 sec + 30 sec",
+                  "rest": "60–90 sec"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Week 12",
+      "from": 12,
+      "to": 12,
+      "notes": ["Rest days: Tuesday, Thursday, Saturday, Sunday."],
+      "days": [
+        {
+          "day": "Monday",
+          "focus": "Push and pull",
+          "notes": [],
+          "sections": [
+            {
+              "columns": ["SETS × REPS", "REST"],
+              "notes": [],
+              "rows": [
+                {
+                  "name": "Muscle-ups",
+                  "prescription": "5, 4, 3, 2, 1 reps. Then back up if you can",
+                  "rest": "60–90 sec per step"
+                },
+                {
+                  "name": "Pull-ups into push-ups ladder",
+                  "prescription": "Pull-ups: 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10\nPush-ups (double): 20, 18, 16, 14, 12, 10, 8, 6, 4, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20",
+                  "rest": "90–120 sec per step"
+                },
+                {
+                  "name": "Straight bar dips",
+                  "prescription": "20, 18, 16, 14, 12, 10, 8, 6, 4, 2 reps",
+                  "rest": "60–90 sec per step"
+                },
+                {
+                  "name": "Chin-ups",
+                  "prescription": "10, 9, 8, 7, 6, 5, 4, 3, 2, 1 reps",
+                  "rest": "60–90 sec per step"
+                },
+                {
+                  "name": "Burpees",
+                  "prescription": "10, 9, 8, 7, 6, 5, 4, 3, 2, 1 reps",
+                  "rest": "60–90 sec per step"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "day": "Wednesday",
+          "focus": "Legs and abs",
+          "notes": [],
+          "sections": [
+            {
+              "columns": ["SETS × REPS", "REST"],
+              "notes": [],
+              "rows": [
+                {
+                  "name": "Cossack squats / side lunges",
+                  "prescription": "3 sets × 10 each leg",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Squats",
+                  "prescription": "10 sets × 25 reps",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Lunges",
+                  "prescription": "5 sets × 10 each leg",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Hanging leg raises",
+                  "prescription": "3 sets × 10 reps",
+                  "rest": "45–60 sec"
+                },
+                {
+                  "name": "Hollow body hold",
+                  "prescription": "3 sets × 30 sec",
+                  "rest": "45–60 sec"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "day": "Friday",
+          "focus": "Rep accumulation",
+          "notes": [
+            "Total reps: split them however you need, and time yourself."
+          ],
+          "sections": [
+            {
+              "columns": ["TOTAL"],
+              "notes": [],
+              "rows": [
+                {
+                  "name": "Muscle-ups",
+                  "prescription": "25–50 total reps"
+                },
+                {
+                  "name": "Pull-ups",
+                  "prescription": "100–150 total reps"
+                },
+                {
+                  "name": "Dips",
+                  "prescription": "150–200 total reps"
+                },
+                {
+                  "name": "Push-ups",
+                  "prescription": "200 total reps"
+                },
+                {
+                  "name": "Burpees",
+                  "prescription": "50 total reps"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

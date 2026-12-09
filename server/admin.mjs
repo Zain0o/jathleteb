@@ -92,11 +92,17 @@ export async function adminRoutes(app, { db, config }) {
       validatePublish(b);
       await db.transaction(async (tx) => {
         const previous = (
-          await tx.query("SELECT sample FROM courses WHERE id=$1 FOR UPDATE", [
-            request.params.id,
-          ])
+          await tx.query(
+            "SELECT sample,programme_key FROM courses WHERE id=$1 FOR UPDATE",
+            [request.params.id],
+          )
         ).rows[0];
         if (!previous) fail(404, "Course not found.");
+        if (previous.programme_key && b.sample)
+          fail(
+            400,
+            "A 12-week programme is paid content and cannot be a free sample.",
+          );
         await tx.query(
           "UPDATE courses SET title=$1,level=$2,description=$3,image=$4,sample=$5,coaching=$6,published=$7,price_id=$8 WHERE id=$9",
           [

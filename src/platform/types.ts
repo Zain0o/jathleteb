@@ -20,7 +20,44 @@ export type Course = {
   completed?: number;
   published?: boolean;
   price_id?: string | null;
+  programme_key?: string | null;
   outline?: { id: string; title: string; completed?: boolean }[];
+  programme?: ProgrammeSummary | null;
+};
+export type ProgrammeSummary = {
+  key: string;
+  level: string;
+  days: 3 | 5;
+  weighted: boolean;
+};
+export type ProgrammeRow = {
+  name: string;
+  prescription: string;
+  rest?: string;
+};
+export type ProgrammeSection = {
+  columns: string[];
+  notes: string[];
+  rows: ProgrammeRow[];
+};
+export type ProgrammeDay = {
+  day: string;
+  focus: string;
+  notes: string[];
+  sections: ProgrammeSection[];
+};
+export type ProgrammePhase = {
+  label: string;
+  from: number;
+  to: number;
+  notes: string[];
+  days: ProgrammeDay[];
+};
+export type Programme = ProgrammeSummary & {
+  subtitle: string;
+  overview: { phases: string[]; days: { day: string; cells: string[] }[] };
+  guidance: { heading: string; items: string[] }[];
+  phases: ProgrammePhase[];
 };
 export type Lesson = {
   id: string;

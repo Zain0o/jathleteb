@@ -42,6 +42,8 @@ Unchanged work can use Dagger's local cache. The wrapper regenerates an ignored 
 
 Run `npm run test:sweep-ui` against the same local frontend for coach-editor request ordering, attachment preservation, lesson positions, dashboard refresh ordering, weekly workout counts, repeat-workout drafts, workout-history paging (latest 10, then older sessions in batches) and phone route changes opening at the top of the page. It uses intercepted fixtures in Chrome and WebKit with the same browser policy and origin restrictions as `test:session-ui`; it creates no real accounts, payments or uploads.
 
+Run `npm run test:plan-review-ui` and `npm run test:programme-ui` against the same local frontend (port 5191) for the training intake, coach plan review and 12-week programme views at 393 px and 1280 px. They use intercepted fixtures; the programme check reads the real imported programme content.
+
 ## Commit, push and verify
 
 Work on a task branch and run local checks before committing. Push and open a PR against the appropriate base (`feature-course-branch` for the current platform work), then:

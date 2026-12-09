@@ -13,6 +13,7 @@ import { migrateSessionFamilies } from "./migrations/0009-session-families.mjs";
 import { migrateSkillCreatedAt } from "./migrations/0010-skill-created-at.mjs";
 
 import { migratePlanReviews } from "./migrations/0011-plan-reviews.mjs";
+import { migrateProgrammeCatalogue } from "./migrations/0012-programme-catalogue.mjs";
 
 export async function openDatabase({
   url,
@@ -193,6 +194,18 @@ export async function openDatabase({
       await migratePlanReviews(tx);
       await tx.query(
         "INSERT INTO schema_migrations(version) VALUES('0011-plan-reviews')",
+      );
+    }
+    if (
+      !(
+        await tx.query(
+          "SELECT 1 FROM schema_migrations WHERE version='0012-programme-catalogue'",
+        )
+      ).rows[0]
+    ) {
+      await migrateProgrammeCatalogue(tx);
+      await tx.query(
+        "INSERT INTO schema_migrations(version) VALUES('0012-programme-catalogue')",
       );
     }
   });
