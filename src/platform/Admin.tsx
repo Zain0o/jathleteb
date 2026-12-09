@@ -809,6 +809,7 @@ export function Admin() {
                       <th>Status</th>
                       <th>Date</th>
                       <th>Opened or downloaded</th>
+                      <th>Level swap</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -835,6 +836,61 @@ export function Admin() {
                                   o.product === "routine"
                                 ? "Not yet"
                                 : "—"}
+                        </td>
+                        <td>
+                          {o.product === "programme" && o.status === "paid" ? (
+                            <form
+                              className="academy-row"
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                const to = new FormData(e.currentTarget).get(
+                                  "to",
+                                );
+                                void run(async () => {
+                                  await api("/admin/programme-swaps", "POST", {
+                                    userId: o.user_id,
+                                    fromCourseId:
+                                      o.current_course_id ?? o.course_id,
+                                    toCourseId: to,
+                                  });
+                                });
+                              }}
+                            >
+                              <label>
+                                <span className="sr-only">
+                                  Swap {o.name} to
+                                </span>
+                                <select name="to" required defaultValue="">
+                                  <option value="" disabled>
+                                    {o.current_title
+                                      ? `Now: ${o.current_title}`
+                                      : "Free swap to…"}
+                                  </option>
+                                  {data.courses
+                                    .filter(
+                                      (c) =>
+                                        c.programme_key &&
+                                        c.published &&
+                                        c.id !==
+                                          (o.current_course_id ?? o.course_id),
+                                    )
+                                    .map((c) => (
+                                      <option key={c.id} value={c.id}>
+                                        {c.title}
+                                      </option>
+                                    ))}
+                                </select>
+                              </label>
+                              <button
+                                className="academy-secondary"
+                                disabled={busy}
+                              >
+                                Swap free
+                              </button>
+                            </form>
+                          ) : (
+                            "—"
+                          )}
                         </td>
                       </tr>
                     ))}
