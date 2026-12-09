@@ -10,39 +10,46 @@ export type Topic =
 export type Answer = { reply: string; link?: { label: string; href: string } };
 type Handoff = Answer & { topic: Topic; pattern: RegExp };
 type Entry = Answer & { id: string; keywords: string[] };
+// Asked sincerely whether this is automated: answer honestly. No "AI" branding
+// in normal replies, and never a denial.
+export const identityPattern =
+  /\b(are|r) (you|u) (a |an |the )?(real|human|person|bot|robot|ai|automated|machine|josh|chatgpt|gpt|computer)\b|\bis this (a |an )?(bot|ai|robot|human|real person|automated)\b|\b(am i|are we) (talking|speaking|chatting|messaging) (to|with)\b/;
+export const identityReply =
+  "I'm JathleteB's automated assistant, not Josh. I can help with the programmes, prices and how to follow your plan. Plans, refunds and coaching decisions are handled by Josh.";
+
 const handoffs: Handoff[] = [
   {
     topic: "plan-change",
     pattern:
       /\b(pain\w*|hurt\w*|ach(?:e|es|ing)|injur\w*|sore|dizz\w*|swoll\w*)\b/,
     reply:
-      "Stop the movement that hurts. If you have an injury or health concern, seek medical advice. Josh can discuss changes to your training with you.",
+      "Stop the movement that hurts. If you have an injury or health concern, seek medical advice, and please don't train through pain. Send this question below and you'll hear back within 48 hours.",
   },
   {
     topic: "refund",
     pattern: /\b(refund\w*|money back|cancel\w*|charge ?back|reimburs\w*)\b/,
     reply:
-      "Josh handles refunds and cancellations personally. Your purchase confirmation lists the terms for your order.",
+      "Send this question below and you'll hear back within 48 hours. Your purchase confirmation lists the terms for your order.",
   },
   {
     topic: "wrong-level",
     pattern:
       /\b(wrong (level|programme|program|package)|placed wrong|move (me )?(up|down)|too easy for me|change (my )?level)\b/,
     reply:
-      "Tell Josh which package you bought and why it feels like the wrong fit. If you were placed at the wrong level in the £250 12-week programme, Josh offers a free level swap. He reviews other package changes individually.",
+      "Send this question below and you'll hear back within 48 hours. Include which package you bought and why it feels like the wrong fit. If you were placed at the wrong level in the £250 12-week programme, Josh offers a free level swap.",
   },
   {
     topic: "plan-change",
     pattern: /\b(change|switch|adjust|swap|replace|skip|modify|substitut\w*)\b/,
     reply:
-      "Josh decides changes to your plan. Tell him which session or exercise you’d like him to review.",
+      "Send this question below and you'll hear back within 48 hours. Include which session or exercise you’d like reviewed.",
   },
   {
     topic: "coaching",
     pattern:
       /\b(pregnan\w*|medical|surgery|underage|years old|safe for me|ready|can'?t do|cannot do|can not do|unable to do|zero (pull|dip|push)|0 (pull|dip|push)|can i join|book me|reserve|coach me|should i add weight)\b/,
     reply:
-      "Josh can review your starting point and tell you which option suits your circumstances.",
+      "Send this question below and you'll hear back within 48 hours. Include your starting point so the right option can be found for you.",
     link: { label: "Share your training details", href: "/learn/training" },
   },
 ];
@@ -255,8 +262,7 @@ const entries: Entry[] = [
 ];
 
 const fallback = {
-  reply:
-    "That question needs Josh’s input. You can send it to his inbox below.",
+  reply: "Send this question below and you'll hear back within 48 hours.",
 };
 
 const normalise = (value: string) =>
@@ -339,6 +345,12 @@ export type Match = {
 };
 export function answerQuestion(question: string): Match {
   const text = normalise(question);
+  if (identityPattern.test(text))
+    return {
+      answer: { reply: identityReply },
+      topic: "question",
+      handoff: false,
+    };
   const rule = handoffs.find((h) => h.pattern.test(text));
   if (rule) return { answer: rule, topic: rule.topic, handoff: true };
   // Only answer recognised questions directly. A keyword in a longer personal

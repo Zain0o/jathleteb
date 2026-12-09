@@ -51,3 +51,45 @@ test("free wrong-level swaps are qualified by purchase, including in replies abo
     );
   }
 });
+
+test("handoffs promise 48 hours without naming Josh as pending, and a sincere identity question gets an honest answer", () => {
+  for (const question of [
+    "Can I get a refund for the £50 plan?",
+    "The coaching exercise hurts my shoulder",
+    "I think I bought the wrong level",
+    "How long can I freeze my coaching while away?",
+    "Can you change my plan?",
+  ]) {
+    const result = answerQuestion(question);
+    assert.equal(result.handoff, true, question);
+    assert.match(result.answer.reply, /within 48 hours/, question);
+    assert.doesNotMatch(
+      result.answer.reply,
+      /Josh (can|will|handles|decides)|see what Josh|Josh’s input/i,
+      question,
+    );
+  }
+  for (const question of [
+    "are you a bot?",
+    "Are you a real person?",
+    "is this AI?",
+    "am I talking to Josh?",
+  ]) {
+    const result = answerQuestion(question);
+    assert.equal(result.handoff, false, question);
+    assert.match(
+      result.answer.reply,
+      /automated assistant, not Josh/,
+      question,
+    );
+    assert.doesNotMatch(
+      result.answer.reply,
+      /\b(I am|I'm) (Josh|a human|a real person)\b/i,
+    );
+  }
+  // Normal answers carry no AI branding.
+  for (const [, q] of startingQuestions) {
+    const r = answerQuestion(q);
+    assert.doesNotMatch(r.answer.reply, /\bAI\b|language model|chatbot/i, q);
+  }
+});
