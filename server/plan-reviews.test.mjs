@@ -483,6 +483,22 @@ test("private drafts require exact approval and confirmed payment; delivered ver
       .json()
       .intakes.find((i) => i.id === intakeId);
   assert.equal((await mine()).version, 1);
+  // Coaching plans follow Josh's 4-weekly cadence (plan-builder answer 8):
+  // the due date is 28 days after delivery, for the coach and the customer.
+  const delivered = await db.query(
+    "SELECT sent_at FROM plan_deliveries WHERE review_id=$1 AND version=1",
+    [draft.json().id],
+  );
+  const due = new Date(
+    new Date(delivered.rows[0].sent_at).getTime() + 28 * 86400000,
+  ).toISOString();
+  assert.equal((await mine()).next_update_due, due);
+  assert.equal(
+    (await coach.call("/api/admin/plan-reviews"))
+      .json()
+      .items.find((i) => i.intake_id === intakeId).next_update_due,
+    due,
+  );
   assert.equal(
     (await coach.call(root + "/revise", "POST", { revision: 2 })).statusCode,
     409,

@@ -11,6 +11,16 @@ import {
 import { verifyCurrentPayment } from "./coaching.mjs";
 import { planPdf } from "./plan-pdf.mjs";
 
+// Plan-builder answer 8: Josh updates a coaching plan every 4 weeks.
+// TODO(Josh): his 4 Dec text says "whenever needed", so updates are never
+// blocked; the due date is shown to Josh and to the customer.
+export const UPDATE_CADENCE_DAYS = 28;
+const nextUpdateDue = (offer, deliveredAt) =>
+  offer === "coaching" && deliveredAt
+    ? new Date(
+        new Date(deliveredAt).getTime() + UPDATE_CADENCE_DAYS * 86400000,
+      ).toISOString()
+    : null;
 const version = z.object({ revision: z.number().int().positive() }).strict();
 const levels = z.enum(["beginner", "intermediate", "advanced"]);
 const sourceFor = async (level) => {
@@ -51,7 +61,10 @@ export async function planReviewRoutes(
       WHERE i.user_id=$1 ORDER BY i.created_at DESC LIMIT 30`,
           [request.user.id],
         )
-      ).rows,
+      ).rows.map((row) => ({
+        ...row,
+        next_update_due: nextUpdateDue(row.answers.offer, row.sent_at),
+      })),
     }),
   );
   app.post(
@@ -144,6 +157,7 @@ export async function planReviewRoutes(
       ORDER BY COALESCE(i.placement->>'flag'='injury',false) DESC, i.created_at DESC LIMIT 200`)
       ).rows.map((row) => ({
         ...row,
+        next_update_due: nextUpdateDue(row.answers.offer, row.delivered_at),
         // Josh's day split (plan-builder answer 4) for personalised drafting.
         split: ["customised", "coaching"].includes(row.answers.offer)
           ? splitFor(Number(row.answers.days))
