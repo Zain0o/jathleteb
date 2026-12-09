@@ -5,9 +5,30 @@ import { displayDate } from "./types";
 import { onlineCoaching } from "../data";
 import { purchaseConsent } from "./consent";
 
+type CoachingPlanId = "four-week" | "monthly" | "twelve-week";
+const coachingPlans: Record<
+  CoachingPlanId,
+  { title: string; price: string; term: string }
+> = {
+  "four-week": {
+    title: "4-week coaching",
+    price: "£200",
+    term: "one payment · 28 days of coaching access",
+  },
+  monthly: {
+    title: "Monthly coaching",
+    price: "£200",
+    term: "per month · renews monthly until cancelled",
+  },
+  "twelve-week": {
+    title: "12-week coaching",
+    price: "£500",
+    term: "one payment · 84 days of coaching access",
+  },
+};
 type CoachingOrder = {
   id: string;
-  plan: "monthly" | "twelve-week";
+  plan: CoachingPlanId;
   amount: number;
   currency: string;
   status: string;
@@ -16,6 +37,8 @@ type CoachingOrder = {
 };
 type CoachingState = {
   checkout: "not-connected" | "test" | "live";
+  /** The plans on sale now, from the server's Stripe configuration. */
+  plans?: CoachingPlanId[];
   orders: CoachingOrder[];
 };
 export function CoachingPlans({
@@ -55,7 +78,7 @@ export function CoachingPlans({
       alive = false;
     };
   }, [demo, user?.id, refresh, refreshKey]);
-  async function openPayment(plan: "monthly" | "twelve-week" | "portal") {
+  async function openPayment(plan: CoachingPlanId | "portal") {
     setBusy(plan);
     setError("");
     try {
@@ -146,58 +169,45 @@ export function CoachingPlans({
             </label>
           )}
           <div className="coaching-plan-grid">
-            {(
-              [
-                {
-                  id: "monthly",
-                  title: "Monthly coaching",
-                  price: "£200",
-                  term: "per month · renews monthly until cancelled",
-                },
-                {
-                  id: "twelve-week",
-                  title: "12-week coaching",
-                  price: "£500",
-                  term: "one payment · 84 days of coaching access",
-                },
-              ] as const
-            ).map((plan) => (
-              <article key={plan.id}>
-                <h3>{plan.title}</h3>
-                <p>
-                  <strong>{plan.price}</strong>
-                </p>
-                <p className="academy-help">{plan.term}</p>
-                {!user ? (
-                  <a href="/learn/login" className="academy-secondary">
-                    Sign in to choose
-                  </a>
-                ) : (
-                  <button
-                    type="button"
-                    className="academy-button"
-                    aria-describedby={
-                      consented ? undefined : "coaching-consent"
-                    }
-                    disabled={
-                      !connected ||
-                      !user.verified ||
-                      !consented ||
-                      busy !== null
-                    }
-                    onClick={() => void openPayment(plan.id)}
-                  >
-                    {busy === plan.id
-                      ? "Opening secure checkout…"
-                      : !connected
-                        ? "Checkout not available yet"
-                        : state?.checkout === "test"
-                          ? "Try test checkout"
-                          : "Continue to secure checkout"}
-                  </button>
-                )}
-              </article>
-            ))}
+            {(state?.plans ?? (["four-week", "twelve-week"] as const))
+              .map((id) => ({ id, ...coachingPlans[id] }))
+              .map((plan) => (
+                <article key={plan.id}>
+                  <h3>{plan.title}</h3>
+                  <p>
+                    <strong>{plan.price}</strong>
+                  </p>
+                  <p className="academy-help">{plan.term}</p>
+                  {!user ? (
+                    <a href="/learn/login" className="academy-secondary">
+                      Sign in to choose
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      className="academy-button"
+                      aria-describedby={
+                        consented ? undefined : "coaching-consent"
+                      }
+                      disabled={
+                        !connected ||
+                        !user.verified ||
+                        !consented ||
+                        busy !== null
+                      }
+                      onClick={() => void openPayment(plan.id)}
+                    >
+                      {busy === plan.id
+                        ? "Opening secure checkout…"
+                        : !connected
+                          ? "Checkout not available yet"
+                          : state?.checkout === "test"
+                            ? "Try test checkout"
+                            : "Continue to secure checkout"}
+                    </button>
+                  )}
+                </article>
+              ))}
           </div>
           {user && !user.verified && (
             <p className="academy-help">
@@ -234,11 +244,7 @@ export function CoachingPlans({
               {state?.orders.length ? (
                 state.orders.map((o) => (
                   <article key={o.id}>
-                    <h4>
-                      {o.plan === "monthly"
-                        ? "Monthly coaching"
-                        : "12-week coaching"}
-                    </h4>
+                    <h4>{coachingPlans[o.plan]?.title ?? "Coaching"}</h4>
                     <p>
                       {new Intl.NumberFormat("en-GB", {
                         style: "currency",

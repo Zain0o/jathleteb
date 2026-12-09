@@ -30,7 +30,7 @@ No live provider key or free account has been verified by this implementation. M
 
 ## Still required for the complete product
 
-- Replace the existing £200 monthly subscription offer with Josh's intended £200/four-week offer through an explicit new Stripe Price and migration plan. Existing subscribers must not be silently changed. Current checkout still clearly says monthly; this release does not relabel it as four weeks.
+- ~~Replace the £200 monthly subscription~~ Done: 4-week coaching (£200, one payment, 28 days) replaces new monthly sales once `COACHING_FOUR_WEEK_PRICE_ID` is set. Existing subscribers are unchanged. See `docs/WHATSAPP_ACCESS_SECURITY.md`.
 - Implement the 25-active-client limit with transactional checkout reservations, a waiting list, renewal timing and term-aware availability.
 - Upload the three level guides and nutrition guide as course PDFs, add Stripe Prices and publish the ten imported 12-week programmes, and supply technique videos. Build the specific locked week/day demo with only one week-one occurrence each of pull-ups, dips and squats unlocked. Do not expose paid content through CSS blurring.
 - Confirm unsupported day counts (Josh gave splits for 1–2, 3 and 4 days), initial turnaround (he chose 48 hours), support/access duration, the squat minimum for weighted work (the screenshot was cut off), a minimum-age check (13, parental consent for under-18s unclear; no age question exists yet) and how injury answers are handled as health data. No 24-hour delivery promise is made.

@@ -15,6 +15,7 @@ const when = (value) =>
 const plans = {
   monthly: "Monthly online coaching (renews monthly until cancelled)",
   "twelve-week": "12-week online coaching (one payment)",
+  "four-week": "4-week online coaching (one payment)",
 };
 
 const followUps = {
@@ -29,6 +30,9 @@ const followUps = {
   coaching:
     "You requested coaching to start straight away. If you cancel within 14 days you pay only for the coaching already provided.",
 };
+
+const coachingSetupFeeFollowUp =
+  "To cancel within 14 days, contact Josh: you get your payment back minus the £100 setup fee. After 14 days there are no refunds, but Josh will work with you to fix any problems.";
 
 function message(kind, row, origin) {
   const item = kind === "course" ? row.title : plans[row.plan];
@@ -46,7 +50,9 @@ function message(kind, row, origin) {
       ].join("\n"),
       `Before paying, on ${when(row.consent_at)} (UK time), you accepted these purchase terms (also shown on the payment page):`,
       `"${noticeFor(row.consent_version, terms)}"`,
-      followUps[terms],
+      terms === "coaching" && row.consent_version >= "2026-12-10"
+        ? coachingSetupFeeFollowUp
+        : followUps[terms],
       "This does not affect your rights if something is faulty, not as described, or not provided with reasonable care and skill.",
       `Your account: ${origin}/learn/account\nQuestions or problems: jathleteb@gmail.com`,
       "Keep this email for your records.",

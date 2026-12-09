@@ -386,11 +386,13 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
     const notice = notices.find((n) => n.text.includes(order.id));
     assert.ok(notice, "Paid coaching sends a purchase confirmation");
     assert.ok(notice.text.includes(plan === "monthly" ? "£200.00" : "£500.00"));
+    // Josh's coaching terms: 14 days, minus the £100 setup fee.
     assert.ok(
       notice.text.includes(
-        "If you cancel within 14 days you pay for the coaching already provided",
+        "If you cancel within 14 days of purchase you get a refund minus a £100 setup fee",
       ),
     );
+    assert.ok(notice.text.includes("minus the £100 setup fee"));
     return { who, order, object };
   }
   function noLink(response) {

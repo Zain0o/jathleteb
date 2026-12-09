@@ -15,7 +15,16 @@ const denied = () =>
     403,
     "This benefit requires a confirmed, active online coaching payment.",
   );
+// Josh sells coaching as 4 weeks (£200) or 12 weeks (£500), one payment each.
+// The monthly subscription stays only for existing subscribers once the
+// 4-week Price is configured; it is never changed or cancelled silently.
 const plans = (config) => ({
+  "four-week": {
+    price: config.coachingFourWeekPriceId,
+    amount: 20000,
+    mode: "payment",
+    days: 28,
+  },
   monthly: {
     price: config.coachingMonthlyPriceId,
     amount: 20000,
@@ -25,20 +34,24 @@ const plans = (config) => ({
     price: config.coachingTwelveWeekPriceId,
     amount: 50000,
     mode: "payment",
+    days: 84,
   },
 });
+export const sellableCoachingPlans = (config) =>
+  config.coachingFourWeekPriceId
+    ? ["four-week", "twelve-week"]
+    : ["monthly", "twelve-week"];
 
 export function validateCoachingConfig(config) {
-  for (const id of [
+  const ids = [
+    config.coachingFourWeekPriceId,
     config.coachingMonthlyPriceId,
     config.coachingTwelveWeekPriceId,
-  ])
-    if (id && !/^price_[A-Za-z0-9]+$/.test(id))
+  ].filter(Boolean);
+  for (const id of ids)
+    if (!/^price_[A-Za-z0-9]+$/.test(id))
       throw new Error("Invalid server-side coaching Price configuration.");
-  if (
-    config.coachingMonthlyPriceId &&
-    config.coachingMonthlyPriceId === config.coachingTwelveWeekPriceId
-  )
+  if (new Set(ids).size !== ids.length)
     throw new Error("Coaching plans require distinct Stripe Prices.");
   if (!config.coachingWhatsappUrl) return;
   let url;
@@ -328,10 +341,11 @@ export async function verifyCurrentPayment(stripe, order, config) {
     session.amount_total !== order.amount
   )
     denied();
-  if (order.plan === "twelve-week") {
+  if (plan.mode === "payment") {
     if (
       !order.confirmed_at ||
-      Date.now() >= new Date(order.confirmed_at).getTime() + 84 * 86400000 ||
+      Date.now() >=
+        new Date(order.confirmed_at).getTime() + plan.days * 86400000 ||
       reference(session.payment_intent) !== order.payment_intent
     )
       denied();
@@ -458,8 +472,8 @@ export async function coachingRoutes(app, { db, config, stripe }) {
       stripe &&
       config.stripeWebhookSecret &&
       config.coachingWhatsappUrl &&
-      config.coachingMonthlyPriceId &&
-      config.coachingTwelveWeekPriceId,
+      config.coachingTwelveWeekPriceId &&
+      (config.coachingFourWeekPriceId || config.coachingMonthlyPriceId),
     );
     const orders = request.user
       ? (
@@ -475,6 +489,7 @@ export async function coachingRoutes(app, { db, config, stripe }) {
           ? "live"
           : "test"
         : "not-connected",
+      plans: sellableCoachingPlans(config),
       orders,
     };
   });
@@ -536,12 +551,19 @@ export async function coachingRoutes(app, { db, config, stripe }) {
           fail(403, "Verify your email before purchasing.");
         const { plan: key } = z
           .object({
-            plan: z.enum(["monthly", "twelve-week"]),
+            plan: z.enum(["four-week", "monthly", "twelve-week"]),
             consent: z.unknown(),
           })
           .strict()
           .parse(request.body);
         requireConsent(request.body, fail);
+        if (!sellableCoachingPlans(config).includes(key))
+          fail(
+            409,
+            key === "monthly"
+              ? "Monthly coaching has been replaced by 4-week coaching. Existing subscriptions are unchanged."
+              : "This coaching plan is not available.",
+          );
         const plan = plans(config)[key];
         if (!plan.price) fail(503, "This coaching plan is not configured.");
         const price = await stripe.prices.retrieve(plan.price);

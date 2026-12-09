@@ -14,7 +14,9 @@ WhatsApp is a separate paid online coaching benefit. Course purchases, course en
 
 ## Server-only setup
 
-Set `COACHING_MONTHLY_PRICE_ID`, `COACHING_TWELVE_WEEK_PRICE_ID` and `COACHING_WHATSAPP_URL` on the persistent API host, along with Stripe credentials and its webhook signing secret. Never give the destination a `VITE_` prefix, put it in public files, send it as a query parameter, or log it. Only approved HTTPS group-invite or numeric wa.me destinations are accepted; invalid configurations fail startup. The public build guard rejects WhatsApp destination URLs and server configuration names in public text artifacts.
+Set `COACHING_FOUR_WEEK_PRICE_ID` (£200 one-time, 28 days), `COACHING_TWELVE_WEEK_PRICE_ID` (£500 one-time, 84 days) and `COACHING_WHATSAPP_URL` on the persistent API host, along with Stripe credentials and its webhook signing secret. Never give the destination a `VITE_` prefix, put it in public files, send it as a query parameter, or log it. Only approved HTTPS group-invite or numeric wa.me destinations are accepted; invalid configurations fail startup. The public build guard rejects WhatsApp destination URLs and server configuration names in public text artifacts.
+
+Once `COACHING_FOUR_WEEK_PRICE_ID` is set, new monthly subscriptions are refused (Josh's 4 December answers: £200 for 4 weeks or £500 for 12 weeks). Keep `COACHING_MONTHLY_PRICE_ID` set while any monthly subscriber remains so their access and billing portal keep working; nothing changes or cancels an existing subscription automatically.
 
 Subscribe to the existing Checkout/payment/refund/dispute events plus `customer.subscription.deleted`. Invoice/subscription state is additionally re-read directly from Stripe for every monthly reveal; delivery does not depend on a browser returning from Checkout, or on a potentially delayed invoice webhook.
 

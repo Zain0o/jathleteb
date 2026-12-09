@@ -46,6 +46,7 @@ const config = {
   mediaMaxMb: Number(process.env.MEDIA_MAX_MB?.trim() || 500),
   stripeKey: process.env.STRIPE_SECRET_KEY,
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+  coachingFourWeekPriceId: process.env.COACHING_FOUR_WEEK_PRICE_ID,
   coachingMonthlyPriceId: process.env.COACHING_MONTHLY_PRICE_ID,
   coachingTwelveWeekPriceId: process.env.COACHING_TWELVE_WEEK_PRICE_ID,
   coachingWhatsappUrl: process.env.COACHING_WHATSAPP_URL,

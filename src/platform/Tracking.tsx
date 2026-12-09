@@ -580,8 +580,8 @@ export function Checkins({
     <p className="academy-help">
       Josh’s coaching service includes personalised training, nutrition
       guidance, form analysis, weekly check-ins, direct WhatsApp support and
-      progressive overload tracking. £{onlineCoaching.monthlyPrice}
-      /month or £{onlineCoaching.twelveWeekPrice} for 12 weeks.{" "}
+      progressive overload tracking. £{onlineCoaching.fourWeekPrice}
+      for 4 weeks or £{onlineCoaching.twelveWeekPrice} for 12 weeks.{" "}
       {onlineCoaching.whatsAppAccess}
     </p>
   );
