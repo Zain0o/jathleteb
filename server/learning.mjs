@@ -27,7 +27,7 @@ export async function learningRoutes(app, { db }) {
   app.get("/api/courses", async (request) => {
     const rows = (
       await db.query(
-        "SELECT c.id,c.title,c.level,c.description,c.image,c.sample,c.coaching,c.programme_key,(SELECT count(*)::int FROM lessons l WHERE l.course_id=c.id) AS lesson_count,EXISTS(SELECT 1 FROM enrolments e WHERE e.course_id=c.id AND e.user_id=$1 AND e.active AND (c.sample OR e.source='stripe')) AS enrolled FROM courses c WHERE published ORDER BY CASE level WHEN 'beginner' THEN 0 WHEN 'intermediate' THEN 1 ELSE 2 END",
+        "SELECT c.id,c.title,c.level,c.description,c.image,c.sample,c.coaching,c.product,c.programme_key,(SELECT count(*)::int FROM lessons l WHERE l.course_id=c.id) AS lesson_count,CASE WHEN c.product='customised' THEN EXISTS(SELECT 1 FROM orders o WHERE o.course_id=c.id AND o.user_id=$1 AND o.status='paid' AND NOT EXISTS(SELECT 1 FROM plan_reviews p WHERE p.order_id=o.id)) ELSE EXISTS(SELECT 1 FROM enrolments e WHERE e.course_id=c.id AND e.user_id=$1 AND e.active AND (c.sample OR e.source='stripe')) END AS enrolled FROM courses c WHERE published ORDER BY CASE level WHEN 'beginner' THEN 0 WHEN 'intermediate' THEN 1 WHEN 'advanced' THEN 2 ELSE 3 END",
         [request.user?.id ?? null],
       )
     ).rows;
@@ -66,13 +66,23 @@ export async function learningRoutes(app, { db }) {
       await courseAccess(request, request.params.id);
       const course = (
         await db.query(
-          "SELECT id,title,level,description,image,sample,programme_key FROM courses WHERE id=$1",
+          "SELECT id,title,level,description,image,sample,product,programme_key FROM courses WHERE id=$1",
           [request.params.id],
         )
       ).rows[0];
       if (!course) fail(404, "Course not found.");
       // Access was checked above; only then is the paid programme returned.
       const { programme_key, ...details } = course;
+      // Josh's 12-week refund terms end once the programme is first opened.
+      if (
+        programme_key &&
+        request.method === "GET" &&
+        request.user.role !== "coach"
+      )
+        await db.query(
+          "UPDATE enrolments SET first_opened_at=now() WHERE user_id=$1 AND course_id=$2 AND source='stripe' AND active AND first_opened_at IS NULL",
+          [request.user.id, course.id],
+        );
       const lessons = (
         await db.query(
           "SELECT l.*,EXISTS(SELECT 1 FROM lesson_progress p WHERE p.lesson_id=l.id AND p.user_id=$2) AS completed FROM lessons l WHERE course_id=$1 ORDER BY position",
@@ -187,7 +197,7 @@ export async function learningRoutes(app, { db }) {
       // adapter nor the server time zone can shift them by a day.
       const [courses, workouts, skills, checkins, orders] = await Promise.all([
         db.query(
-          "SELECT c.id,c.title,c.image,c.level,c.sample,COALESCE((SELECT json_agg(json_build_object('id',l.id,'title',l.title,'completed',EXISTS(SELECT 1 FROM lesson_progress p WHERE p.lesson_id=l.id AND p.user_id=$1)) ORDER BY l.position) FROM lessons l WHERE l.course_id=c.id),'[]') AS outline,(SELECT count(*)::int FROM lessons l WHERE l.course_id=c.id) AS total,(SELECT count(*)::int FROM lesson_progress p JOIN lessons l ON l.id=p.lesson_id WHERE l.course_id=c.id AND p.user_id=$1) AS completed FROM enrolments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=$1 AND e.active AND c.published AND (c.sample OR e.source='stripe') ORDER BY e.created_at",
+          "SELECT c.id,c.title,c.image,c.level,c.sample,COALESCE((SELECT json_agg(json_build_object('id',l.id,'title',l.title,'completed',EXISTS(SELECT 1 FROM lesson_progress p WHERE p.lesson_id=l.id AND p.user_id=$1)) ORDER BY l.position) FROM lessons l WHERE l.course_id=c.id),'[]') AS outline,(SELECT count(*)::int FROM lessons l WHERE l.course_id=c.id) AS total,(SELECT count(*)::int FROM lesson_progress p JOIN lessons l ON l.id=p.lesson_id WHERE l.course_id=c.id AND p.user_id=$1) AS completed FROM enrolments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=$1 AND e.active AND c.published AND c.product<>'customised' AND (c.sample OR e.source='stripe') ORDER BY e.created_at",
           [id],
         ),
         db.query(
@@ -203,7 +213,7 @@ export async function learningRoutes(app, { db }) {
           [id],
         ),
         db.query(
-          "SELECT o.id,o.course_id,c.title,o.amount,o.currency,o.status,o.created_at FROM orders o JOIN courses c ON c.id=o.course_id WHERE o.user_id=$1 ORDER BY o.created_at DESC LIMIT 100",
+          "SELECT o.id,o.course_id,c.title,c.product,o.amount,o.currency,o.status,o.created_at FROM orders o JOIN courses c ON c.id=o.course_id WHERE o.user_id=$1 ORDER BY o.created_at DESC LIMIT 100",
           [id],
         ),
       ]);

@@ -9,8 +9,23 @@ const versions = {
     coaching:
       "You asked for coaching to start straight away. If you cancel within 14 days you pay for the coaching already provided. After that there are no refunds for a change of mind. Your statutory rights are not affected.",
   },
+  // Josh's per-product refund terms (4 December 2026). Coaching is unchanged
+  // until the four-week coaching offer replaces the monthly subscription.
+  "2026-12-09": {
+    course:
+      "You asked for immediate access. Your 14-day right to cancel ends once access is provided, and there are no refunds for a change of mind. Your statutory rights are not affected.",
+    programme:
+      "You asked for immediate access to your 12-week programme. Your 14-day right to cancel ends once you open it, and there are no refunds after that. If you were placed at the wrong level, message Josh and he will move you to the right level free of charge. Your statutory rights are not affected.",
+    routine:
+      "You asked for your programme PDF straight away. Your 14-day right to cancel ends once you download it, and there are no refunds after that. Your statutory rights are not affected.",
+    customised:
+      "You asked Josh to start preparing your personalised plan straight away. If you cancel before it is delivered, you pay for the work already done. There are no refunds once your plan PDF has been downloaded. Your statutory rights are not affected.",
+    coaching:
+      "You asked for coaching to start straight away. If you cancel within 14 days you pay for the coaching already provided. After that there are no refunds for a change of mind. Your statutory rights are not affected.",
+  },
 };
-export const CONSENT_VERSION = "2026-11-12";
+export const CONSENT_VERSION = "2026-12-09";
+export const productKinds = ["course", "programme", "routine", "customised"];
 export const purchaseNotices = versions[CONSENT_VERSION];
 export const noticeFor = (version, kind) =>
   versions[version]?.[kind] ??

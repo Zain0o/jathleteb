@@ -8,6 +8,7 @@ import {
   coachingRules,
 } from "./training-policy.mjs";
 import { verifyCurrentPayment } from "./coaching.mjs";
+import { planPdf } from "./plan-pdf.mjs";
 
 const version = z.object({ revision: z.number().int().positive() }).strict();
 const levels = z.enum(["beginner", "intermediate", "advanced"]);
@@ -42,7 +43,8 @@ export async function planReviewRoutes(
         await db.query(
           `SELECT i.id,i.answers,i.placement,i.created_at,
       CASE WHEN p.sent_at IS NOT NULL THEN p.body ELSE NULL END AS plan,
-      p.sent_at FROM training_intakes i LEFT JOIN plan_reviews p ON p.intake_id=i.id
+      p.sent_at,CASE WHEN p.sent_at IS NOT NULL THEN p.downloaded_at END AS downloaded_at
+      FROM training_intakes i LEFT JOIN plan_reviews p ON p.intake_id=i.id
       WHERE i.user_id=$1 ORDER BY i.created_at DESC LIMIT 30`,
           [request.user.id],
         )
@@ -69,6 +71,52 @@ export async function planReviewRoutes(
         [id, request.user.id, answers, placement],
       );
       return { id, placement };
+    },
+  );
+  // The customer's own delivered plan as a PDF. The first download is recorded
+  // because Josh's customised-plan refund terms end once it is downloaded.
+  app.get(
+    "/api/training-intakes/:id/plan.pdf",
+    {
+      preHandler: app.requireUser,
+      config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
+    },
+    async (request, reply) => {
+      const row = await db.transaction(async (tx) => {
+        const found = (
+          await tx.query(
+            `SELECT p.id,p.body,p.sent_at,u.name FROM plan_reviews p JOIN training_intakes i ON i.id=p.intake_id
+            JOIN users u ON u.id=i.user_id WHERE i.id=$1 AND i.user_id=$2 AND p.sent_at IS NOT NULL FOR UPDATE OF p`,
+            [z.string().uuid().parse(request.params.id), request.user.id],
+          )
+        ).rows[0];
+        if (!found) fail(404, "Plan not found.");
+        // A HEAD request only probes the file; it is not a download.
+        if (request.method === "GET")
+          await tx.query(
+            "UPDATE plan_reviews SET downloaded_at=coalesce(downloaded_at,now()) WHERE id=$1",
+            [found.id],
+          );
+        return found;
+      });
+      const sent = new Intl.DateTimeFormat("en-GB", {
+        dateStyle: "long",
+        timeZone: "Europe/London",
+      }).format(new Date(row.sent_at));
+      return reply
+        .header("content-type", "application/pdf")
+        .header("cache-control", "private, no-store")
+        .header(
+          "content-disposition",
+          'attachment; filename="JathleteB-personal-plan.pdf"',
+        )
+        .send(
+          planPdf({
+            title: "Your JATHLETEB plan",
+            subtitle: `Prepared by Josh for ${row.name} · Sent ${sent}`,
+            body: row.body,
+          }),
+        );
     },
   );
   app.get(
@@ -262,11 +310,33 @@ export async function planReviewRoutes(
             row.intake_id,
           ])
         ).rows[0];
-        if (intake.answers.offer !== "coaching")
-          fail(
-            409,
-            "Customised programme payment verification is not connected yet. This draft remains private.",
+        if (intake.answers.offer === "customised") {
+          // One confirmed £50 order pays for one delivered plan. Refunds and
+          // disputes deactivate the enrolment and update the payment state.
+          const order = (
+            await tx.query(
+              `SELECT o.id FROM orders o JOIN courses c ON c.id=o.course_id
+              JOIN enrolments e ON e.user_id=o.user_id AND e.course_id=o.course_id AND e.active AND e.source='stripe'
+              WHERE o.user_id=$1 AND c.product='customised' AND o.status='paid' AND o.payment_intent IS NOT NULL
+              AND NOT EXISTS(SELECT 1 FROM stripe_payment_states s WHERE s.payment_intent=o.payment_intent AND s.status<>'paid')
+              AND NOT EXISTS(SELECT 1 FROM plan_reviews p WHERE p.order_id=o.id)
+              ORDER BY o.created_at LIMIT 1 FOR UPDATE OF o`,
+              [target.user_id],
+            )
+          ).rows[0];
+          if (!order)
+            fail(
+              409,
+              "A confirmed, unused £50 customised plan payment is required before sending.",
+            );
+          await tx.query(
+            "UPDATE plan_reviews SET sent_at=now(),updated_at=now(),order_id=$2 WHERE id=$1",
+            [row.id, order.id],
           );
+          return;
+        }
+        if (intake.answers.offer !== "coaching")
+          fail(409, "Only customised and coaching plans can be sent.");
         if (!stripe || !config.stripeWebhookSecret)
           fail(
             409,

@@ -5,15 +5,33 @@ import type { Course } from "./types";
 import { ProgrammeFilters } from "./ui/ProgrammeFilters";
 import { CourseCover } from "./CourseCover";
 import { purchaseConsent } from "./consent";
+
+const disclosures = {
+  course:
+    "Paid programme · secure Stripe Checkout · no refunds for a change of mind",
+  programme:
+    "Secure Stripe Checkout · no refunds once opened · free swap if you were placed at the wrong level",
+  routine: "PDF download · no coaching support · no refunds once downloaded",
+  customised:
+    "Prepared by Josh from your answers · no refunds once your PDF is downloaded",
+};
+const buyLabels = {
+  course: "Purchase programme",
+  programme: "Buy the 12-week programme",
+  routine: "Buy the PDF",
+  customised: "Buy a customised plan",
+};
 export function Courses({
   courses,
   onJoin,
   busy,
   user,
   demo,
+  prefix = "/learn",
 }: {
   user: User | null;
   demo: boolean;
+  prefix?: string;
   courses: Course[];
   onJoin: (course: Course, consent?: boolean) => Promise<void>;
   busy: boolean;
@@ -22,7 +40,8 @@ export function Courses({
   // Paid programmes whose purchase terms the customer has ticked.
   const [agreed, setAgreed] = useState<string[]>([]);
   const visible = courses.filter(
-    (course) => level === "all" || course.level === level,
+    (course) =>
+      level === "all" || course.level === level || course.level === "any",
   );
   const counts = Object.fromEntries(
     ["all", "beginner", "intermediate", "advanced"].map((key) => [
@@ -78,6 +97,7 @@ export function Courses({
         {visible.map((c) => {
           const purchase = !c.sample && !c.enrolled && Boolean(user) && !demo;
           const consented = agreed.includes(c.id);
+          const product = c.product ?? "course";
           return (
             <article key={c.id}>
               <CourseCover
@@ -88,14 +108,18 @@ export function Courses({
                 <p className="academy-eyebrow">
                   {c.programme
                     ? `${c.level} · 12 weeks · ${c.programme.days} days a week · ${c.programme.weighted ? "weighted included" : "bodyweight"}`
-                    : `${c.level} · ${c.lesson_count ?? c.total ?? 0} lessons`}
+                    : product === "routine"
+                      ? `${c.level} · 7-day routine · PDF download`
+                      : product === "customised"
+                        ? "Personalised · 7-day split · PDF"
+                        : `${c.level} · ${c.lesson_count ?? c.total ?? 0} lessons`}
                 </p>
                 <h2>{c.title}</h2>
                 <p>{c.description}</p>
                 <p className="course-disclosure">
                   {c.sample
                     ? "Sample curriculum · free preview"
-                    : "Paid programme · secure Stripe Checkout · no refunds for a change of mind"}
+                    : disclosures[product]}
                 </p>
                 {purchase && (
                   <label
@@ -114,7 +138,7 @@ export function Courses({
                       }
                     />
                     <span>
-                      {purchaseConsent.course}{" "}
+                      {purchaseConsent[product]}{" "}
                       <a href="/terms" target="_blank" rel="noopener">
                         Terms of use
                         <span className="sr-only"> (opens in a new tab)</span>
@@ -122,20 +146,26 @@ export function Courses({
                     </span>
                   </label>
                 )}
-                <button
-                  disabled={busy || (purchase && !consented)}
-                  className="academy-button"
-                  aria-describedby={
-                    purchase && !consented ? `consent-${c.id}` : undefined
-                  }
-                  onClick={() => void onJoin(c, consented)}
-                >
-                  {c.enrolled
-                    ? "Open programme"
-                    : c.sample
-                      ? "Explore sample course"
-                      : "Purchase programme"}
-                </button>
+                {product === "customised" && c.enrolled ? (
+                  <a className="academy-button" href={`${prefix}/training`}>
+                    Send your training details
+                  </a>
+                ) : (
+                  <button
+                    disabled={busy || (purchase && !consented)}
+                    className="academy-button"
+                    aria-describedby={
+                      purchase && !consented ? `consent-${c.id}` : undefined
+                    }
+                    onClick={() => void onJoin(c, consented)}
+                  >
+                    {c.enrolled
+                      ? "Open programme"
+                      : c.sample
+                        ? "Explore sample course"
+                        : buyLabels[product]}
+                  </button>
+                )}
               </div>
             </article>
           );

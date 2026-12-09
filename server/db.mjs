@@ -14,6 +14,7 @@ import { migrateSkillCreatedAt } from "./migrations/0010-skill-created-at.mjs";
 
 import { migratePlanReviews } from "./migrations/0011-plan-reviews.mjs";
 import { migrateProgrammeCatalogue } from "./migrations/0012-programme-catalogue.mjs";
+import { migrateProducts } from "./migrations/0013-products.mjs";
 
 export async function openDatabase({
   url,
@@ -206,6 +207,18 @@ export async function openDatabase({
       await migrateProgrammeCatalogue(tx);
       await tx.query(
         "INSERT INTO schema_migrations(version) VALUES('0012-programme-catalogue')",
+      );
+    }
+    if (
+      !(
+        await tx.query(
+          "SELECT 1 FROM schema_migrations WHERE version='0013-products'",
+        )
+      ).rows[0]
+    ) {
+      await migrateProducts(tx);
+      await tx.query(
+        "INSERT INTO schema_migrations(version) VALUES('0013-products')",
       );
     }
   });

@@ -9,6 +9,7 @@ Implemented from Josh's questionnaire and follow-up confirmation on 4 December 2
 - Coach Studio → Plan reviews shows requests and private drafts. Only customised and coaching requests can have drafts; fixed PDF and 12-week programme requests cannot.
 - Josh selects a source level after reviewing the answers. Source snapshots come from Josh's final £25 weekly PDFs (6 December 2026); the intermediate Monday dips (5 × 15–20) are now correct in the PDF itself, so no override is applied. The ten 12-week programmes are delivered separately as paid course content (see [12-week programmes](PROGRAMMES.md)).
 - Manual edits and AI revisions increment the version and clear approval. Stale writes and approvals fail. Sending requires approval of that exact version and a server/provider-verified current online coaching purchase belonging to the customer.
+- A customised (£50) plan can be sent only against a confirmed, unrefunded £50 order that has not already delivered a plan; each order delivers exactly one plan (see [products](PRODUCTS.md)). Customers download a delivered plan as a PDF, and the first download is recorded.
 - Sending publishes an immutable plan in that customer's account. A separate email button sends a sign-in link, not private plan content. Notification retries use a stable provider idempotency key, stop after 23 hours and never claim delivery in local dev-mail mode. No automatic email is triggered by approval.
 - Requests and drafts cascade on account deletion. Coach routes use existing role, MFA, CSRF and audit controls. Customers never receive unpublished draft bodies or source snapshots.
 
@@ -29,7 +30,6 @@ No live provider key or free account has been verified by this implementation. M
 
 ## Still required for the complete product
 
-- Connect the £50 customised purchase to a distinct confirmed-payment entitlement and PDF export. Its drafts can be prepared and approved, but sending deliberately fails until payment verification exists.
 - Replace the existing £200 monthly subscription offer with Josh's intended £200/four-week offer through an explicit new Stripe Price and migration plan. Existing subscribers must not be silently changed. Current checkout still clearly says monthly; this release does not relabel it as four weeks.
 - Implement the 25-active-client limit with transactional checkout reservations, a waiting list, renewal timing and term-aware availability.
 - Upload the three level guides and nutrition guide as course PDFs, add Stripe Prices and publish the ten imported 12-week programmes, and supply technique videos. Build the specific locked week/day demo with only one week-one occurrence each of pull-ups, dips and squats unlocked. Do not expose paid content through CSS blurring.
