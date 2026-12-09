@@ -63,6 +63,7 @@ export function Courses({
       {!demo && (
         <p className="academy-notice">
           Not sure where to start?{" "}
+          <a href="/learn/assistant">Ask Josh’s assistant</a>,{" "}
           <a href="/learn/training">Share your training details with Josh</a> or{" "}
           <a href={`${prefix}/trial`}>try a 12-week programme free</a>.
         </p>

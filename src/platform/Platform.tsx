@@ -26,6 +26,7 @@ import { Courses } from "./Courses";
 import { CoursePlayer } from "./CoursePlayer";
 import { ProgrammeView, programmeSelection } from "./ProgrammeView";
 import { Trial } from "./Trial";
+import { SiteAssistant } from "./SiteAssistant";
 import { SupportForm } from "./SupportForm";
 import "./programme.css";
 import { Workouts, Progress, Checkins } from "./Tracking";
@@ -138,19 +139,21 @@ export function Platform() {
       ? "Coach security"
       : undefined) ??
     (Object.hasOwn(authTitles, mode) ? authTitles[mode] : undefined) ??
-    (mode === "trial"
-      ? "Free trial"
-      : !demo && ready && !user
-        ? "Learning & coaching"
-        : mode === "course"
-          ? (courseData?.course.title ?? "Programme")
-          : mode === "training"
-            ? "Your training"
-            : mode === "admin"
-              ? "Coach studio"
-              : (workspacePages.find(
-                  (page) => page.path === (mode && `/${mode}`),
-                )?.label ?? "Learning & coaching"));
+    (mode === "assistant"
+      ? "Josh’s assistant"
+      : mode === "trial"
+        ? "Free trial"
+        : !demo && ready && !user
+          ? "Learning & coaching"
+          : mode === "course"
+            ? (courseData?.course.title ?? "Programme")
+            : mode === "training"
+              ? "Your training"
+              : mode === "admin"
+                ? "Coach studio"
+                : (workspacePages.find(
+                    (page) => page.path === (mode && `/${mode}`),
+                  )?.label ?? "Learning & coaching"));
   useEffect(() => {
     document.title = `${pageTitle}${demo ? " (sample)" : ""} | JATHLETEB`;
   }, [pageTitle, demo]);
@@ -628,7 +631,13 @@ export function Platform() {
       {feedback}
       {/* Sample data is local: a slow session lookup must not block the demo.
           Keep the lookup running so leaving the demo still restores sign-in. */}
-      {mode === "trial" ? (
+      {mode === "assistant" ? (
+        <SiteAssistant
+          key={demo ? "demo" : authRevision.current}
+          user={user}
+          demo={demo}
+        />
+      ) : mode === "trial" ? (
         <Trial
           prefix={prefix}
           query={query}

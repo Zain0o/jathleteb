@@ -18,13 +18,39 @@ const request = z
   })
   .strict();
 
-export async function createSupportRequest(db, userId, body, source) {
-  const b = request.parse(body);
-  const id = randomUUID();
-  await db.query(
-    "INSERT INTO support_requests(id,user_id,topic,message,source) VALUES($1,$2,$3,$4,$5)",
-    [id, userId, b.topic, b.message, source],
+// Retrying a handoff after a lost response must not create a second ticket.
+const supportBody = z.union([
+  request,
+  request.extend({
+    source: z.literal("assistant"),
+    requestId: z.string().uuid(),
+  }),
+]);
+
+async function saveRequest(db, userId, body) {
+  const assistant = body.source === "assistant";
+  const id = assistant ? body.requestId : randomUUID();
+  const params = [
+    id,
+    userId,
+    body.topic,
+    body.message,
+    assistant ? "assistant" : "customer",
+  ];
+  const result = await db.query(
+    "INSERT INTO support_requests(id,user_id,topic,message,source) VALUES($1,$2,$3,$4,$5) ON CONFLICT(id) DO NOTHING RETURNING id",
+    params,
   );
+  if (
+    !result.rows.length &&
+    !(
+      await db.query(
+        "SELECT id FROM support_requests WHERE id=$1 AND user_id=$2 AND topic=$3 AND message=$4 AND source=$5",
+        params,
+      )
+    ).rows.length
+  )
+    fail(409, "Please ask your question again before sending.");
   return id;
 }
 
@@ -47,11 +73,10 @@ export async function supportRoutes(app, { db }) {
       if (!request.user.verified)
         fail(403, "Verify your email before messaging Josh.");
       return {
-        id: await createSupportRequest(
+        id: await saveRequest(
           db,
           request.user.id,
-          request.body,
-          "customer",
+          supportBody.parse(request.body),
         ),
       };
     },

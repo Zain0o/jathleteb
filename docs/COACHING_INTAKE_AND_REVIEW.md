@@ -32,11 +32,15 @@ Provider references checked 4 December 2026:
 
 No live provider key or free account has been verified by this implementation. Model quality, real free-tier quotas and live delivery remain deployment acceptance checks.
 
+## Customer questions
+
+The public programme page and catalogue link to `/learn/assistant`. Visitors can compare the four packages, choose the support they want and look up programme or exercise guidance. Answers come from Josh’s questionnaire and final guides. Lookup runs in the browser and uses no provider account, model tokens or chat storage. Personal or unresolved questions offer a handoff. A verified customer presses **Send this question to Josh** to create a ticket in Coach Studio → Messages. Josh’s reply appears under **Message Josh** in the customer’s account. The sample workspace cannot send tickets.
+
 ## Still required for the complete product
 
 - Upload the three level guides and nutrition guide as course PDFs, add Stripe Prices and publish the ten imported 12-week programmes, and supply technique videos.
 - Confirm weighted suitability, unsupported day counts, zero-rep treatment, initial turnaround, support/access duration and permitted substitutions. No 24-hour delivery promise is made.
-- Add a customer-facing package/FAQ assistant grounded in approved content. The standard customer message is neutral until Josh supplies his voice (`TODO(Josh)` in `PlanReviews.tsx`); AI drafting does not write the message yet.
-- Finalise customer-facing messages and notification automation, and review proposed refund wording before publication. The questionnaire's blanket refund/setup-fee clauses are not adopted here.
+- The assistant and standard customer message use neutral wording until Josh supplies his voice (`TODO(Josh)` in `PlanReviews.tsx`); AI drafting does not write the message yet.
+- Finalise customer-facing messages and notification automation, and complete the pre-launch review of the product terms documented in [Products](PRODUCTS.md).
 
 The course-branch release remains a preview. Production promotion and activating providers are separate from implementing this workflow.
