@@ -148,7 +148,7 @@ const entries: Entry[] = [
       "level quiz",
     ],
     reply:
-      "Levels go by your max reps. The beginner quiz ranges are 1–9 pull-ups, 1–14 dips and 1–19 push-ups. Intermediate is 10–20 pull-ups, 15–30 dips and 20–50 push-ups. Josh checks unclear results, including zero muscle-ups if that changes your placement. Advanced is 21+ pull-ups, 31+ dips, 51+ push-ups and 6+ muscle-ups. Most answers decide your level, and a tie goes to the lower level. Josh can review your placement.",
+      "Levels go by your max reps. The beginner quiz ranges are 1–9 pull-ups, 1–14 dips and 1–19 push-ups. Intermediate is 10–20 pull-ups, 15–30 dips and 20–50 push-ups. For muscle-ups, 0 is Beginner, 1–5 is Intermediate and 6 or more is Advanced. Most answers decide your level, and a tie goes to the lower level. Josh can review your placement.",
     link: { label: "Check your level", href: "/learn/training" },
   },
   {

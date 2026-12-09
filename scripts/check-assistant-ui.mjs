@@ -91,7 +91,11 @@ try {
       .getByLabel("What would you like to know?")
       .fill("Can I change my plan?");
     await page.getByRole("button", { name: "Find an answer" }).click();
-    await expect(page.getByText(/Send this question below and you.ll hear back within 48 hours/)).toBeVisible();
+    await expect(
+      page.getByText(
+        /Send this question below and you.ll hear back within 48 hours/,
+      ),
+    ).toBeVisible();
     await page
       .getByRole("button", { name: "Sign in to send this question" })
       .click();
