@@ -108,6 +108,9 @@ export type Order = {
   first_opened_at?: string | null;
   plan_downloaded_at?: string | null;
   plan_sent_at?: string | null;
+  user_id?: string;
+  current_course_id?: string | null;
+  current_title?: string | null;
 };
 export type Dashboard = {
   courses: Course[];

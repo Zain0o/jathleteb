@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Course, Lesson, Programme, ProgrammeDay } from "./types";
+import { goFurtherCopy, wrongLevelCopy } from "./recommend";
 
 type Selection = { week: number; day: string; exercise: string | null };
 const WEEKS = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -26,7 +27,6 @@ export function programmeSelection(
 const phaseFor = (programme: Programme, week: number) =>
   programme.phases.find((p) => week >= p.from && week <= p.to) ??
   programme.phases[0];
-
 export function ProgrammeView({
   course,
   programme,
@@ -280,6 +280,18 @@ export function ProgrammeView({
                 Open lessons
               </a>
             )}
+          </section>
+          <section className="programme-next">
+            <h3>NEED A LEVEL CHANGE?</h3>
+            <p>{wrongLevelCopy}</p>
+            <h3>WANT TO GO FURTHER?</h3>
+            <p>{goFurtherCopy}</p>
+            <a
+              className="academy-secondary"
+              href={`${prefix}/courses#coaching-plans-title`}
+            >
+              See online coaching
+            </a>
           </section>
         </aside>
       </div>

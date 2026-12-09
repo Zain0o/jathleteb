@@ -250,8 +250,10 @@ export async function paymentRoutes(
           ).rows[0];
           if (order)
             await tx.query(
-              "UPDATE enrolments SET active=false WHERE user_id=$1 AND course_id=$2 AND session_id=$3",
-              [order.user_id, order.course_id, order.session_id],
+              // A free level swap moves the paid enrolment to another programme
+              // under the same session, so revoke by session, not by course.
+              "UPDATE enrolments SET active=false WHERE user_id=$1 AND session_id=$2",
+              [order.user_id, order.session_id],
             );
         }
       });

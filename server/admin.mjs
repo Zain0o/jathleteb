@@ -43,7 +43,7 @@ export async function adminRoutes(app, { db, config }) {
           "SELECT c.id,c.user_id,to_char(c.week,'YYYY-MM-DD') AS week,c.message,c.feedback,c.replied_at,c.late_notice_at,c.created_at,u.name,u.email FROM checkins c JOIN users u ON u.id=c.user_id ORDER BY c.created_at DESC LIMIT 200",
         ),
         db.query(
-          `SELECT o.*,u.name,c.title,c.product,e.first_opened_at,(SELECT p.downloaded_at FROM plan_reviews p WHERE p.order_id=o.id) AS plan_downloaded_at,(SELECT p.sent_at FROM plan_reviews p WHERE p.order_id=o.id) AS plan_sent_at
+          `SELECT o.*,u.name,c.title,c.product,e.first_opened_at,(SELECT p.downloaded_at FROM plan_reviews p WHERE p.order_id=o.id) AS plan_downloaded_at,(SELECT p.sent_at FROM plan_reviews p WHERE p.order_id=o.id) AS plan_sent_at,(SELECT s.to_course FROM programme_swaps s WHERE s.session_id=o.session_id ORDER BY s.created_at DESC LIMIT 1) AS current_course_id,(SELECT c2.title FROM programme_swaps s JOIN courses c2 ON c2.id=s.to_course WHERE s.session_id=o.session_id ORDER BY s.created_at DESC LIMIT 1) AS current_title
         FROM orders o JOIN users u ON u.id=o.user_id JOIN courses c ON c.id=o.course_id
         LEFT JOIN enrolments e ON e.user_id=o.user_id AND e.course_id=o.course_id AND e.session_id=o.session_id
         ORDER BY o.created_at DESC LIMIT 200`,
@@ -269,8 +269,9 @@ export async function adminRoutes(app, { db, config }) {
           enrolment.source === "stripe" &&
           !(
             await tx.query(
-              "SELECT 1 FROM orders WHERE user_id=$1 AND course_id=$2 AND session_id=$3 AND status='paid'",
-              [userId, courseId, enrolment.session_id],
+              // By session: a level swap keeps the original order's session.
+              "SELECT 1 FROM orders WHERE user_id=$1 AND session_id=$2 AND status='paid'",
+              [userId, enrolment.session_id],
             )
           ).rows[0]
         )
@@ -282,6 +283,89 @@ export async function adminRoutes(app, { db, config }) {
         await tx.query(
           "UPDATE enrolments SET active=$1 WHERE user_id=$2 AND course_id=$3",
           [active, userId, courseId],
+        );
+      });
+      return { ok: true };
+    },
+  );
+  // Josh's free swap to the right level (4 Dec 2026): he moves a paid
+  // 12-week programme customer to another programme at no charge. Josh does
+  // this himself after the customer messages him; nothing is automatic.
+  app.post(
+    "/api/admin/programme-swaps",
+    { preHandler: app.requireCoach },
+    async (request) => {
+      const { userId, fromCourseId, toCourseId } = z
+        .object({
+          userId: z.string().uuid(),
+          fromCourseId: z.string().max(100),
+          toCourseId: z.string().max(100),
+        })
+        .strict()
+        .parse(request.body);
+      if (fromCourseId === toCourseId)
+        fail(400, "Choose a different programme to swap to.");
+      await db.transaction(async (tx) => {
+        // Match refund/deletion locking before changing access.
+        await tx.query("SELECT id FROM users WHERE id=$1 FOR UPDATE NOWAIT", [
+          userId,
+        ]);
+        const from = (
+          await tx.query(
+            `SELECT e.session_id,e.first_opened_at FROM enrolments e JOIN courses c ON c.id=e.course_id
+            WHERE e.user_id=$1 AND e.course_id=$2 AND e.active AND e.source='stripe' AND c.product='programme'
+            FOR UPDATE OF e`,
+            [userId, fromCourseId],
+          )
+        ).rows[0];
+        if (!from)
+          fail(
+            404,
+            "That customer has no active paid 12-week programme to swap from.",
+          );
+        // The paid order must still be paid: a refund or dispute ends the swap right.
+        if (
+          !(
+            await tx.query(
+              "SELECT 1 FROM orders WHERE user_id=$1 AND session_id=$2 AND status='paid'",
+              [userId, from.session_id],
+            )
+          ).rows[0]
+        )
+          fail(409, "This purchase no longer grants access.");
+        const target = (
+          await tx.query(
+            "SELECT 1 FROM courses WHERE id=$1 AND product='programme' AND published AND NOT sample",
+            [toCourseId],
+          )
+        ).rows[0];
+        if (!target)
+          fail(400, "Choose a published 12-week programme to swap to.");
+        if (
+          (
+            await tx.query(
+              "SELECT 1 FROM enrolments WHERE user_id=$1 AND course_id=$2",
+              [userId, toCourseId],
+            )
+          ).rows[0]
+        )
+          fail(409, "That customer already has this programme.");
+        // The same payment now covers the new programme only. The enrolment
+        // keeps its payment session and first-open evidence.
+        await tx.query(
+          "UPDATE enrolments SET course_id=$3 WHERE user_id=$1 AND course_id=$2",
+          [userId, fromCourseId, toCourseId],
+        );
+        await tx.query(
+          "INSERT INTO programme_swaps(id,user_id,from_course,to_course,session_id,coach_id) VALUES($1,$2,$3,$4,$5,$6)",
+          [
+            randomUUID(),
+            userId,
+            fromCourseId,
+            toCourseId,
+            from.session_id,
+            request.user.id,
+          ],
         );
       });
       return { ok: true };
