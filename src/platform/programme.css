@@ -263,7 +263,18 @@
   background: #1b2018;
 }
 .programme-example blockquote.from-josh {
-  border-left: 3px solid var(--lime);
+  background: #c2ed6014;
+  border: 1px solid #c2ed6033;
+}
+.programme-example blockquote.from-josh::before {
+  content: "Josh";
+  display: block;
+  margin-bottom: 4px;
+  color: var(--lime);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .programme-example textarea {
   width: 100%;
