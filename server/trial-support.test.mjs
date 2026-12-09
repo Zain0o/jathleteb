@@ -29,6 +29,35 @@ test("the free trial never sends locked programme content", () => {
       open.map((o) => o.name).sort(),
     );
     for (const o of open) assert.match(o.name, /^(Pull-ups|Dips|Squats)$/);
+    // Every locked row carries placeholders only, whatever the source said.
+    for (const phase of trial.phases)
+      for (const day of phase.days) {
+        assert.equal(day.focus, "XXX");
+        assert.deepEqual(day.notes, []);
+        for (const section of day.sections) {
+          assert.deepEqual(section.notes, []);
+          for (const row of section.rows.filter((x) => x.locked)) {
+            assert.equal(row.name, "XXX");
+            assert.equal(row.prescription, "XXX");
+            assert.ok(row.rest === undefined || row.rest === "XXX");
+          }
+        }
+      }
+    // Open examples come from sets × reps tables where the week has one.
+    const squats = trial.phases[0].days
+      .flatMap((d) => d.sections)
+      .find((sec) => sec.rows.some((x) => !x.locked && x.name === "Squats"));
+    if (
+      squats &&
+      p.phases[0].days.some((d) =>
+        d.sections.some(
+          (sec) =>
+            sec.columns.length === 2 &&
+            sec.rows.some((x) => x.name === "Squats"),
+        ),
+      )
+    )
+      assert.equal(squats.columns.length, 2, p.key);
     // No other exercise name, session focus, note or guidance text leaves the server.
     const unlocked = new Set(open.map((o) => o.name));
     for (const phase of p.phases)

@@ -73,7 +73,7 @@ try {
     await expect(page.getByText("Technique video coming soon")).toBeVisible();
     // A locked exercise says to purchase, and shows only placeholders.
     await page
-      .getByRole("button", { name: "Locked exercise, purchase to see" })
+      .getByRole("button", { name: /^Locked exercise \d+, purchase to see$/ })
       .first()
       .click();
     await expect(

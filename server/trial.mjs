@@ -14,14 +14,24 @@ export function trialProgramme(key) {
   if (!p) return null;
   const open = new Set();
   const week1 = p.phases[0];
+  // Prefer an occurrence in a sets × reps table, so the open example shows
+  // real sets, reps and rest; fall back to a circuit if that is the only one.
   for (const pattern of UNLOCKED)
-    find: for (const [d, day] of week1.days.entries())
-      for (const [s, section] of day.sections.entries())
-        for (const [r, row] of section.rows.entries())
-          if (pattern.test(row.name)) {
-            open.add(`${d}-${s}-${r}`);
-            break find;
-          }
+    for (const tableOnly of [true, false]) {
+      let found = null;
+      find: for (const [d, day] of week1.days.entries())
+        for (const [s, section] of day.sections.entries())
+          if (!tableOnly || section.columns.length === 2)
+            for (const [r, row] of section.rows.entries())
+              if (pattern.test(row.name)) {
+                found = `${d}-${s}-${r}`;
+                break find;
+              }
+      if (found) {
+        open.add(found);
+        break;
+      }
+    }
   return {
     key: p.key,
     level: p.level,

@@ -138,19 +138,21 @@ export function Platform() {
       ? "Coach security"
       : undefined) ??
     (Object.hasOwn(authTitles, mode) ? authTitles[mode] : undefined) ??
-    (!demo && ready && !user
-      ? "Learning & coaching"
-      : mode === "course"
-        ? (courseData?.course.title ?? "Programme")
-        : mode === "training"
-          ? "Your training"
-          : mode === "trial"
-            ? "Free trial"
-            : mode === "admin"
-              ? "Coach studio"
-              : (workspacePages.find(
-                  (page) => page.path === (mode && `/${mode}`),
-                )?.label ?? "Learning & coaching"));
+    (mode === "trial"
+      ? "Free trial"
+      : !demo && ready && !user
+        ? "Learning & coaching"
+        : mode === "course"
+          ? (courseData?.course.title ?? "Programme")
+          : mode === "training"
+            ? "Your training"
+            : mode === "trial"
+              ? "Free trial"
+              : mode === "admin"
+                ? "Coach studio"
+                : (workspacePages.find(
+                    (page) => page.path === (mode && `/${mode}`),
+                  )?.label ?? "Learning & coaching"));
   useEffect(() => {
     document.title = `${pageTitle}${demo ? " (sample)" : ""} | JATHLETEB`;
   }, [pageTitle, demo]);

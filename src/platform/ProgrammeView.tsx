@@ -246,7 +246,7 @@ export function ProgrammeView({
                         }
                         aria-label={
                           row.locked
-                            ? "Locked exercise, purchase to see"
+                            ? `Locked exercise ${r + 1}, purchase to see`
                             : undefined
                         }
                         aria-current={

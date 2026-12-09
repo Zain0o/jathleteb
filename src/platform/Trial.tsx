@@ -32,6 +32,7 @@ export function Trial({
   useEffect(() => {
     let alive = true;
     setProgramme(null);
+    setError("");
     void api<{ programme: Programme }>(`/programmes/${key}/trial`)
       .then((r) => alive && setProgramme(r.programme))
       .catch((e) => alive && setError(e.message));

@@ -4,7 +4,7 @@
 
 Josh's mock-up of a 12-week programme, public and without sign-in. Visitors pick a level, 3 or 5 days, and bodyweight or weighted (Beginner is bodyweight only) and get the real week drop-down → day → exercise layout.
 
-- `GET /api/programmes/:key/trial` builds the trial **on the server** (`server/trial.mjs`). Every exercise name, set/rep prescription, rest time, session name, note and guidance text is replaced with `XXX` before it leaves the server, except the first week-1 occurrence of plain **Pull-ups**, **Dips** and **Squats**. Weighted variants whose week 1 has only "Weighted squats" open two exercises. The page blurs the `XXX` placeholders for the look; the blur hides nothing real.
+- `GET /api/programmes/:key/trial` builds the trial **on the server** (`server/trial.mjs`). Every exercise name, set/rep prescription, rest time, session name, note and guidance text is replaced with `XXX` before it leaves the server, except the first week-1 occurrence of plain **Pull-ups**, **Dips** and **Squats**. Each open example comes from a sets × reps table where week 1 has one; otherwise it comes from a circuit or total-reps block (for example Saturday's circuit squats in the 5-day weighted versions, or Wednesday's 100 total squats for beginners). Josh may want to confirm these choices. The page blurs the `XXX` placeholders for the look; the blur hides nothing real.
 - Locked exercises open a "Purchase to see" panel. Unlocked ones show the video area (`TODO(Josh)`: technique videos).
 - The check-in area shows an example conversation. Visitors can type, but nothing is sent.
 - A test checks all ten programmes: no locked name, note, focus or guidance text appears anywhere in the trial response.
