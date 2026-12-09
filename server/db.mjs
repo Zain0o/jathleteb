@@ -17,7 +17,8 @@ import { migrateProgrammeCatalogue } from "./migrations/0012-programme-catalogue
 import { migrateProducts } from "./migrations/0013-products.mjs";
 import { migrateCoachingBlocks } from "./migrations/0014-coaching-blocks.mjs";
 import { migratePlanVersions } from "./migrations/0015-plan-versions.mjs";
-import { migrateProgrammeSwaps } from "./migrations/0016-programme-swaps.mjs";
+import { migrateSupportRequests } from "./migrations/0016-support-requests.mjs";
+import { migrateProgrammeSwaps } from "./migrations/0017-programme-swaps.mjs";
 
 export async function openDatabase({
   url,
@@ -251,13 +252,25 @@ export async function openDatabase({
     if (
       !(
         await tx.query(
-          "SELECT 1 FROM schema_migrations WHERE version='0016-programme-swaps'",
+          "SELECT 1 FROM schema_migrations WHERE version='0016-support-requests'",
+        )
+      ).rows[0]
+    ) {
+      await migrateSupportRequests(tx);
+      await tx.query(
+        "INSERT INTO schema_migrations(version) VALUES('0016-support-requests')",
+      );
+    }
+    if (
+      !(
+        await tx.query(
+          "SELECT 1 FROM schema_migrations WHERE version='0017-programme-swaps'",
         )
       ).rows[0]
     ) {
       await migrateProgrammeSwaps(tx);
       await tx.query(
-        "INSERT INTO schema_migrations(version) VALUES('0016-programme-swaps')",
+        "INSERT INTO schema_migrations(version) VALUES('0017-programme-swaps')",
       );
     }
   });

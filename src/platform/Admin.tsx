@@ -37,6 +37,17 @@ type AdminData = {
   checkins: Checkin[];
   orders: Order[];
   media: Media[];
+  support?: {
+    id: string;
+    topic: string;
+    message: string;
+    source: "customer" | "assistant";
+    reply: string | null;
+    replied_at: string | null;
+    created_at: string;
+    name: string;
+    email: string;
+  }[];
   waitlist?: {
     user_id: string;
     name: string;
@@ -141,6 +152,7 @@ export function Admin() {
           "Plan reviews",
           "Students",
           "Check-ins",
+          "Messages",
           "Purchases",
           "Media",
         ].map((t) => (
@@ -659,6 +671,68 @@ export function Admin() {
                 ))
               ) : (
                 <p>No check-ins to review yet.</p>
+              )}
+            </section>
+          )}
+          {tab === "Messages" && (
+            <section className="academy-history">
+              <h2>MESSAGES TO JOSH</h2>
+              <p>
+                Wrong-level, plan-change, refund and coaching messages from
+                customers or handed over by the site assistant. Unanswered
+                messages come first.
+              </p>
+              {data.support?.length ? (
+                data.support.map((m) => (
+                  <article key={m.id}>
+                    <h3>
+                      {m.name} ·{" "}
+                      {(
+                        {
+                          "wrong-level": "Wrong level",
+                          "plan-change": "Plan change",
+                          refund: "Refund or cancellation",
+                          coaching: "Online coaching",
+                          question: "Question",
+                        } as Record<string, string>
+                      )[m.topic] ?? m.topic}
+                    </h3>
+                    <time>
+                      {displayDate(m.created_at)}
+                      {m.source === "assistant"
+                        ? " · via the site assistant"
+                        : ""}
+                    </time>
+                    <p className="preserve-lines">{m.message}</p>
+                    <form
+                      className="academy-form"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const f = new FormData(e.currentTarget);
+                        void run(async () => {
+                          await api(`/admin/support/${m.id}`, "PUT", {
+                            reply: f.get("reply"),
+                          });
+                        });
+                      }}
+                    >
+                      <label>
+                        Your reply (shown in their account)
+                        <textarea
+                          name="reply"
+                          defaultValue={m.reply ?? ""}
+                          required
+                          maxLength={3000}
+                        />
+                      </label>
+                      <button disabled={busy} className="academy-button">
+                        {m.reply ? "Update reply" : "Send reply"}
+                      </button>
+                    </form>
+                  </article>
+                ))
+              ) : (
+                <p>No messages yet.</p>
               )}
             </section>
           )}

@@ -25,6 +25,8 @@ import { Dashboard } from "./Dashboard";
 import { Courses } from "./Courses";
 import { CoursePlayer } from "./CoursePlayer";
 import { ProgrammeView, programmeSelection } from "./ProgrammeView";
+import { Trial } from "./Trial";
+import { SupportForm } from "./SupportForm";
 import "./programme.css";
 import { Workouts, Progress, Checkins } from "./Tracking";
 import { Auth, Account } from "./Auth";
@@ -136,16 +138,19 @@ export function Platform() {
       ? "Coach security"
       : undefined) ??
     (Object.hasOwn(authTitles, mode) ? authTitles[mode] : undefined) ??
-    (!demo && ready && !user
-      ? "Learning & coaching"
-      : mode === "course"
-        ? (courseData?.course.title ?? "Programme")
-        : mode === "training"
-          ? "Your training"
-          : mode === "admin"
-            ? "Coach studio"
-            : (workspacePages.find((page) => page.path === (mode && `/${mode}`))
-                ?.label ?? "Learning & coaching"));
+    (mode === "trial"
+      ? "Free trial"
+      : !demo && ready && !user
+        ? "Learning & coaching"
+        : mode === "course"
+          ? (courseData?.course.title ?? "Programme")
+          : mode === "training"
+            ? "Your training"
+            : mode === "admin"
+              ? "Coach studio"
+              : (workspacePages.find(
+                  (page) => page.path === (mode && `/${mode}`),
+                )?.label ?? "Learning & coaching"));
   useEffect(() => {
     document.title = `${pageTitle}${demo ? " (sample)" : ""} | JATHLETEB`;
   }, [pageTitle, demo]);
@@ -623,7 +628,16 @@ export function Platform() {
       {feedback}
       {/* Sample data is local: a slow session lookup must not block the demo.
           Keep the lookup running so leaving the demo still restores sign-in. */}
-      {!ready && !demo ? (
+      {mode === "trial" ? (
+        <Trial
+          prefix={prefix}
+          query={query}
+          onNavigate={(search) => {
+            history.replaceState({}, "", `${prefix}/trial${search}`);
+            setQuery(location.search);
+          }}
+        />
+      ) : !ready && !demo ? (
         <WorkspaceSkeleton />
       ) : !logged ? (
         <>
@@ -699,6 +713,7 @@ export function Platform() {
               );
               setQuery(location.search);
             }}
+            extra={!demo && <SupportForm topic="wrong-level" compact />}
           />
         ) : courseData ? (
           <CoursePlayer
@@ -817,43 +832,45 @@ export function Platform() {
           }
         />
       ) : mode === "account" ? (
-        <Account
-          user={logged}
-          orders={workspace.orders}
-          demo={demo}
-          busy={busy}
-          onRefresh={refresh}
-          onDelete={async (password) => {
-            await api("/account", "DELETE", {
-              password,
-              confirmation: "DELETE",
-            });
-            setCsrf(null);
-            // Full navigation discards private state. Avoid re-rendering the
-            // signed-out workspace and starting new requests during unload.
-            location.replace("/learn/login?account=deleted");
-          }}
-          onResend={() =>
-            void run(async () => {
-              const response = await api<{ message: string; devLink?: string }>(
-                "/auth/resend",
-                "POST",
-                {},
-              );
-              setMessage(response.message);
-              setDevLink(response.devLink);
-            })
-          }
-          onSave={(name) =>
-            void run(async () => {
-              const revision = authRevision.current;
-              const result = await api<{ user: User }>("/profile", "PATCH", {
-                name,
+        <>
+          <Account
+            user={logged}
+            orders={workspace.orders}
+            demo={demo}
+            busy={busy}
+            onRefresh={refresh}
+            onDelete={async (password) => {
+              await api("/account", "DELETE", {
+                password,
+                confirmation: "DELETE",
               });
-              if (revision === authRevision.current) setUser(result.user);
-            }, "Profile updated.")
-          }
-        />
+              setCsrf(null);
+              // Full navigation discards private state. Avoid re-rendering the
+              // signed-out workspace and starting new requests during unload.
+              location.replace("/learn/login?account=deleted");
+            }}
+            onResend={() =>
+              void run(async () => {
+                const response = await api<{
+                  message: string;
+                  devLink?: string;
+                }>("/auth/resend", "POST", {});
+                setMessage(response.message);
+                setDevLink(response.devLink);
+              })
+            }
+            onSave={(name) =>
+              void run(async () => {
+                const revision = authRevision.current;
+                const result = await api<{ user: User }>("/profile", "PATCH", {
+                  name,
+                });
+                if (revision === authRevision.current) setUser(result.user);
+              }, "Profile updated.")
+            }
+          />
+          <SupportForm demo={demo} />
+        </>
       ) : mode === "admin" ? (
         user?.role === "coach" ? (
           <ChunkBoundary>
