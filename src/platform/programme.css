@@ -234,3 +234,6 @@
     font-size: 28px;
   }
 }
+.programme-session > h2:focus:not(:focus-visible) {
+  outline: none;
+}

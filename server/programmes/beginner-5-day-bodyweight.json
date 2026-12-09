@@ -620,13 +620,13 @@
         {
           "day": "Thursday",
           "focus": "Push and pull",
-          "notes": [
-            "5–8 rounds · rest 1–2 min after each round · all sets unbroken"
-          ],
+          "notes": [],
           "sections": [
             {
               "columns": ["REPS PER ROUND"],
-              "notes": [],
+              "notes": [
+                "5–8 rounds · rest 1–2 min after each round · all sets unbroken"
+              ],
               "rows": [
                 {
                   "name": "Pull-ups",

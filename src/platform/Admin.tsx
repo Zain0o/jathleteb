@@ -237,6 +237,7 @@ export function Admin() {
                         await editCourse({
                           ...body,
                           id: editing?.id ?? result.id!,
+                          programme_key: editing?.programme_key ?? null,
                         } as Course);
                       });
                     }}

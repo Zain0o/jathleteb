@@ -278,11 +278,11 @@
         {
           "day": "Saturday",
           "focus": "Circuit",
-          "notes": ["5 rounds · rest 1–2 min after each round"],
+          "notes": [],
           "sections": [
             {
               "columns": ["REPS PER ROUND"],
-              "notes": [],
+              "notes": ["5 rounds · rest 1–2 min after each round"],
               "rows": [
                 {
                   "name": "Muscle-ups",

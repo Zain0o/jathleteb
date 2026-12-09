@@ -50,10 +50,15 @@ export function ProgrammeView({
   );
   const index = exercises.findIndex((e) => e.id === selection.exercise);
   const current = index >= 0 ? exercises[index] : null;
-  const detail = useRef<HTMLDivElement>(null);
+  const detail = useRef<HTMLDivElement>(null),
+    session = useRef<HTMLHeadingElement>(null),
+    hadExercise = useRef(false);
   useEffect(() => {
+    // Move focus into an opened exercise, and back to the session when it closes.
     if (current) detail.current?.focus();
-  }, [current?.id]); // Focus only when a different exercise opens.
+    else if (hadExercise.current) session.current?.focus();
+    hadExercise.current = Boolean(current);
+  }, [current?.id]); // Only when a different exercise opens or closes.
   const phaseColumn = programme.phases.indexOf(phase);
   const downloads = lessons.filter((l) => l.resource_id);
   return (
@@ -178,7 +183,7 @@ export function ProgrammeView({
             </div>
           )}
           <div className="programme-session">
-            <h2>
+            <h2 ref={session} tabIndex={-1}>
               {day.day} · {day.focus}
             </h2>
             {day.notes.map((n) => (

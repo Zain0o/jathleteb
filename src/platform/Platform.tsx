@@ -676,7 +676,8 @@ export function Platform() {
         />
       ) : mode === "course" ? (
         courseData?.programme &&
-        new URLSearchParams(query).get("view") !== "lessons" ? (
+        new URLSearchParams(query).get("view") !== "lessons" &&
+        !new URLSearchParams(query).has("lesson") ? (
           <ProgrammeView
             course={courseData.course}
             programme={courseData.programme}

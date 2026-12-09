@@ -175,10 +175,15 @@ export function parseProgramme(text) {
     for (const d of p.days) {
       d.notes.push(...d.pending);
       delete d.pending;
-      // Notes written before the first table describe the whole day.
-      if (d.sections[0]?.notes.length && d.sections.length) {
-        d.notes.unshift(...d.sections[0].notes);
-        d.sections[0].notes = [];
+      // Instructions written before the first table describe the whole day;
+      // a round description ("5 rounds · …") belongs to its own table.
+      const first = d.sections[0];
+      if (first) {
+        const dayNotes = first.notes.filter(
+          (n) => !/^\d+(?:–\d+)? rounds\b/.test(n),
+        );
+        d.notes.unshift(...dayNotes);
+        first.notes = first.notes.filter((n) => !dayNotes.includes(n));
       }
     }
   return {
@@ -274,7 +279,13 @@ function run(folder) {
               .update(readFileSync(path))
               .digest("hex"),
           },
-          text: pdfText(path, false)
+          // Keep each table row on one line for the coach and the AI draft.
+          text: pdfText(path, true)
+            .replaceAll("\f", "")
+            .split("\n")
+            .filter((l) => !isFooter(l))
+            .map((l) => l.replace(/\s+$/, "").replace(/ {3,}/g, "   "))
+            .join("\n")
             .replace(/\n{3,}/g, "\n\n")
             .trim(),
           corrections: [],
