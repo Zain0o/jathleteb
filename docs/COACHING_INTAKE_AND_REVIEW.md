@@ -10,7 +10,9 @@ Implemented from Josh's questionnaire and follow-up confirmation on 4 December 2
 - Josh selects a source level after reviewing the answers. Source snapshots come from Josh's final £25 weekly PDFs (6 December 2026); the intermediate Monday dips (5 × 15–20) are now correct in the PDF itself, so no override is applied. The ten 12-week programmes are delivered separately as paid course content (see [12-week programmes](PROGRAMMES.md)).
 - Manual edits and AI revisions increment the version and clear approval. Stale writes and approvals fail. Sending requires approval of that exact version and a server/provider-verified current online coaching purchase belonging to the customer.
 - A customised (£50) plan can be sent only against a confirmed, unrefunded £50 order that has not already delivered a plan; each order delivers exactly one plan (see [products](PRODUCTS.md)). Customers download a delivered plan as a PDF, and the first download is recorded.
-- Sending publishes an immutable plan in that customer's account. A separate email button sends a sign-in link, not private plan content. Notification retries use a stable provider idempotency key, stop after 23 hours and never claim delivery in local dev-mail mode. No automatic email is triggered by approval.
+- Josh reviews the draft side by side with its starting point: the original programme for a first version, or the last sent version for an update. Changed lines are highlighted. He also writes (or starts from a standard) message to the customer; editing the plan or the message clears approval, and approving never sends anything.
+- Coaching plans get follow-on versions: after a version is sent, **Start an updated version** opens a private draft from it. The customer keeps seeing the last sent version until Josh approves and sends the update. Every sent version and its message is kept unchanged in `plan_deliveries` (migration `0015-plan-versions`); the account and PDF show the latest. Customised (£50) plans are delivered once and cannot be revised.
+- Sending publishes an immutable plan version in that customer's account. A separate email button sends a sign-in link, not private plan content. Notification retries use a stable provider idempotency key, stop after 23 hours and never claim delivery in local dev-mail mode. No automatic email is triggered by approval.
 - Requests and drafts cascade on account deletion. Coach routes use existing role, MFA, CSRF and audit controls. Customers never receive unpublished draft bodies or source snapshots.
 
 Coaching blocks, the 25-client cap, the waiting list, late notices and check-in questions are described in [coaching blocks](COACHING_BLOCKS.md).
@@ -30,11 +32,15 @@ Provider references checked 4 December 2026:
 
 No live provider key or free account has been verified by this implementation. Model quality, real free-tier quotas and live delivery remain deployment acceptance checks.
 
+## Customer questions
+
+The public programme page and catalogue link to `/learn/assistant`. Visitors can compare the four packages, choose the support they want and look up programme or exercise guidance. Answers come from Josh’s questionnaire and final guides. Lookup runs in the browser and uses no provider account, model tokens or chat storage. Personal or unresolved questions offer a handoff. A verified customer presses **Send this question to Josh** to create a ticket in Coach Studio → Messages. Josh’s reply appears under **Message Josh** in the customer’s account. The sample workspace cannot send tickets.
+
 ## Still required for the complete product
 
-- Upload the three level guides and nutrition guide as course PDFs, add Stripe Prices and publish the ten imported 12-week programmes, and supply technique videos. Build the specific locked week/day demo with only one week-one occurrence each of pull-ups, dips and squats unlocked. Do not expose paid content through CSS blurring.
+- Upload the three level guides and nutrition guide as course PDFs, add Stripe Prices and publish the ten imported 12-week programmes, and supply technique videos.
 - Confirm weighted suitability, unsupported day counts, zero-rep treatment, initial turnaround, support/access duration and permitted substitutions. No 24-hour delivery promise is made.
-- Add a customer-facing package/FAQ assistant grounded in approved content, plus an ongoing revision workflow for already-delivered coaching plans. Current sent versions remain immutable; this slice does not yet create follow-on versions.
-- Finalise customer-facing messages and notification automation, and review proposed refund wording before publication. The questionnaire's blanket refund/setup-fee clauses are not adopted here.
+- The assistant and standard customer message use neutral wording until Josh supplies his voice (`TODO(Josh)` in `PlanReviews.tsx`); AI drafting does not write the message yet.
+- Finalise customer-facing messages and notification automation, and complete the pre-launch review of the product terms documented in [Products](PRODUCTS.md).
 
 The course-branch release remains a preview. Production promotion and activating providers are separate from implementing this workflow.

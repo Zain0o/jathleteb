@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { api } from "./api";
 import "./plan-reviews.css";
+import { diffRows } from "./line-diff";
 type Review = {
   intake_id: string;
   id: string | null;
@@ -10,11 +11,15 @@ type Review = {
   placement: { level: string | null; reason: string };
   source_text: string;
   body: string;
+  message: string;
   revision: number;
   approved_revision: number | null;
   sent_at: string | null;
   email_sent_at: string | null;
   late_notice_at: string | null;
+  delivered_version: number | null;
+  delivered_body: string | null;
+  delivered_at: string | null;
 };
 type Data = { items: Review[]; aiReady: boolean };
 export function PlanReviews() {
@@ -120,6 +125,7 @@ export function PlanReviews() {
                 <p>{current.email}</p>
                 <p>{current.placement.reason}</p>
                 {!current.sent_at &&
+                  !current.delivered_version &&
                   ["coaching", "customised"].includes(
                     String(current.answers.offer),
                   ) && (
@@ -248,23 +254,40 @@ function ReviewEditor({
   run: (path: string, body: unknown, method?: "POST" | "PUT") => Promise<void>;
 }) {
   const [body, setBody] = useState(row.body),
+    [message, setMessage] = useState(row.message),
     [feedback, setFeedback] = useState("");
-  const dirty = body !== row.body,
+  const dirty = body !== row.body || message !== row.message,
     root = `/admin/plan-reviews/${row.id}`;
   const act = (action: string) =>
     void run(`${root}/${action}`, { revision: row.revision });
   return (
     <>
+      <PlanComparison
+        before={
+          row.delivered_version && !row.sent_at
+            ? (row.delivered_body ?? "")
+            : row.source_text
+        }
+        beforeLabel={
+          row.delivered_version && !row.sent_at
+            ? `Sent version ${row.delivered_version}`
+            : "Original programme"
+        }
+        after={body}
+        afterLabel={row.sent_at ? "Sent plan" : "Proposed plan"}
+      />
       <div className="review-columns">
-        <details className="academy-form" open>
-          <summary>Original programme and corrections</summary>
+        <details className="academy-form">
+          <summary>Original programme</summary>
           <pre className="review-source">{row.source_text}</pre>
         </details>
         <div className="academy-form">
           <h3>
             {row.sent_at
-              ? "SENT PLAN"
-              : `PRIVATE DRAFT · VERSION ${row.revision}`}
+              ? `SENT PLAN · VERSION ${row.delivered_version ?? 1}`
+              : row.delivered_version
+                ? `UPDATE IN PROGRESS · VERSION ${row.delivered_version + 1}`
+                : `PRIVATE DRAFT · REVISION ${row.revision}`}
           </h3>
           <label>
             Proposed plan and changes
@@ -276,20 +299,44 @@ function ReviewEditor({
               disabled={busy || Boolean(row.sent_at)}
             />
           </label>
+          <label>
+            Message to the customer
+            <textarea
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              rows={5}
+              maxLength={3000}
+              disabled={busy || Boolean(row.sent_at)}
+              placeholder="Shown above the plan in their account."
+            />
+          </label>
           {!row.sent_at && (
             <>
+              <button
+                type="button"
+                className="academy-secondary"
+                disabled={busy}
+                onClick={() => setMessage(standardMessage(row))}
+              >
+                Use the standard message
+              </button>
               <button
                 className="academy-secondary"
                 disabled={busy || !dirty || !body.trim()}
                 onClick={() =>
-                  void run(root, { revision: row.revision, body }, "PUT")
+                  void run(
+                    root,
+                    { revision: row.revision, body, message },
+                    "PUT",
+                  )
                 }
               >
                 Save changes
               </button>
               <p className="academy-help">
-                Saving changes clears approval. Review the plan, progression and
-                any unresolved questions before approving.
+                Saving changes to the plan or message clears approval. Review
+                the plan, progression, message and any unresolved questions
+                before approving. Approving does not send anything.
               </p>
               <label>
                 Instructions for the next AI draft
@@ -357,6 +404,15 @@ function ReviewEditor({
               <p role="status">
                 This version is in the customer’s account and cannot be edited.
               </p>
+              {row.answers.offer === "coaching" && (
+                <button
+                  className="academy-secondary"
+                  disabled={busy}
+                  onClick={() => act("revise")}
+                >
+                  Start an updated version
+                </button>
+              )}
               <button
                 className="academy-button"
                 disabled={busy || Boolean(row.email_sent_at)}
@@ -371,5 +427,68 @@ function ReviewEditor({
         </div>
       </div>
     </>
+  );
+}
+
+// Neutral starting point until Josh supplies his own wording (TODO(Josh)).
+function standardMessage(row: Review) {
+  const first = row.name.split(" ")[0] || "there";
+  return row.delivered_version
+    ? `Hi ${first}, I’ve updated your plan based on your check-ins. The changes are in this version. Any questions, message me.`
+    : `Hi ${first}, here’s your plan. I’ve set it up around your answers, your current reps and the days you can train. Start with week 1 and message me if anything feels off.`;
+}
+
+function PlanComparison({
+  before,
+  beforeLabel,
+  after,
+  afterLabel,
+}: {
+  before: string;
+  beforeLabel: string;
+  after: string;
+  afterLabel: string;
+}) {
+  // Typing stays responsive: the comparison follows the text a moment later.
+  const deferred = useDeferredValue(after);
+  const rows = useMemo(() => diffRows(before, deferred), [before, deferred]);
+  const changes = rows.filter((r) => r.changed).length;
+  return (
+    <details className="academy-form plan-compare" open>
+      <summary>
+        Compare side by side · {changes}{" "}
+        {changes === 1 ? "changed line" : "changed lines"}
+      </summary>
+      <div
+        className="plan-compare-table"
+        role="table"
+        aria-label="Plan comparison"
+      >
+        <div role="row" className="plan-compare-head">
+          <span role="columnheader">{beforeLabel}</span>
+          <span role="columnheader">{afterLabel}</span>
+        </div>
+        {rows.map((r, i) => (
+          <div
+            role="row"
+            key={i}
+            className={r.changed ? "plan-compare-changed" : undefined}
+          >
+            <span
+              role="cell"
+              className={r.changed && r.left !== null ? "removed" : undefined}
+            >
+              {r.left ?? ""}
+            </span>
+            <span
+              role="cell"
+              className={r.changed && r.right !== null ? "added" : undefined}
+            >
+              {r.right ?? ""}
+            </span>
+          </div>
+        ))}
+      </div>
+    </details>
   );
 }
