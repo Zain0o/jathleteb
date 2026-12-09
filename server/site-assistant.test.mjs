@@ -12,8 +12,8 @@ test("public assistant explains products and programme guidance using approved a
     ["I want a weekly PDF", /£25/],
     ["How much is coaching?", /£200 for 4 weeks or £500 for 12 weeks/],
     ["how is my level decided?", /tie goes to the lower level/],
-    ["how long should I rest between sets?", /60–90 seconds/],
-    ["pull-up form", /overhand grip/],
+    ["how long should I rest between sets?", /covered in the programme guides/],
+    ["pull-up form", /covered in the programme guides/],
   ]) {
     const result = answerQuestion(question);
     assert.equal(result.handoff, false, question);
@@ -27,7 +27,6 @@ test("decisions take precedence over product keywords and unknown questions go t
     ["Can I swap my weighted dips?", "plan-change"],
     ["I think I bought the wrong level", "wrong-level"],
     ["Can I train if I’m pregnant?", "coaching"],
-    ["I can’t do a pull-up yet", "coaching"],
     ["How long can I freeze my coaching while away?", "question"],
     ["Can you guarantee a muscle-up by August?", "question"],
   ]) {
@@ -92,4 +91,51 @@ test("handoffs promise 48 hours without naming Josh as pending, and a sincere id
     const r = answerQuestion(q);
     assert.doesNotMatch(r.answer.reply, /\bAI\b|language model|chatbot/i, q);
   }
+});
+
+test("zero reps: start in Beginner with assisted or negative reps, options named, no handoff", () => {
+  for (const question of [
+    "I can’t do a pull-up yet",
+    "I can't do a muscle-up",
+    "I have zero pull ups",
+    "I've never done a pull-up",
+  ]) {
+    const result = answerQuestion(question);
+    assert.equal(result.handoff, false, question);
+    assert.match(result.answer.reply, /start in Beginner/, question);
+    assert.match(result.answer.reply, /assisted or negative reps/, question);
+    assert.match(
+      result.answer.reply,
+      /£50 personalised plan or online coaching/,
+      question,
+    );
+  }
+  // Injury still wins over the zero-rep answer.
+  assert.equal(
+    answerQuestion("I can't do a pull-up, my shoulder hurts").handoff,
+    true,
+  );
+});
+
+test("guide topics are recognised in the browser without carrying the guide text", () => {
+  for (const [question, topic] of [
+    ["how long should I rest between sets?", "rest"],
+    ["what equipment do I need", "equipment"],
+    ["how do I warm up", "warmup"],
+    ["pull-up form", "technique"],
+    ["I missed a week", "missed-week"],
+  ]) {
+    const result = answerQuestion(question);
+    assert.equal(result.guideTopic, topic, question);
+    assert.match(result.answer.reply, /covered in the programme guides/);
+  }
+});
+
+test("coaching copy says updated every 4 weeks, and the £50 copy doesn't mention equipment", () => {
+  const coaching = answerQuestion("how much is coaching?").answer.reply;
+  assert.match(coaching, /updated every 4 weeks/);
+  assert.doesNotMatch(coaching, /whenever needed/);
+  const plan = answerQuestion("What comes with the £50 plan?").answer.reply;
+  assert.match(plan, /your reps, days and goals/);
+  assert.doesNotMatch(plan, /equipment/);
 });
