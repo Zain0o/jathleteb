@@ -11,6 +11,7 @@ import {
   placementFor,
   intakeSchema,
   weightedMinimums,
+  splitFor,
 } from "./training-policy.mjs";
 const answers = {
   goal: "endurance",
@@ -490,6 +491,9 @@ test("private drafts require exact approval and confirmed payment; delivered ver
     assert.equal(url, "https://api.groq.com/openai/v1/chat/completions");
     const payload = JSON.parse(options.body);
     assert.equal(payload.model, "openai/gpt-oss-120b");
+    // Josh's split for the customer's days goes with the draft request.
+    const sent = JSON.parse(payload.messages[1].content);
+    assert.deepEqual(sent.split, splitFor(sent.training.days));
     assert.equal(payload.tools, undefined);
     assert.doesNotMatch(options.body, /@example.test|Fixture customer/);
     return new Response(
@@ -629,6 +633,12 @@ test("private drafts require exact approval and confirmed payment; delivered ver
   );
   const old = queue.find((item) => item.intake_id === legacyId);
   assert.equal(old.answers.equipment, "Bars and bands");
+  // The coach sees Josh's split for personalised requests only.
+  for (const item of queue)
+    if (["customised", "coaching"].includes(item.answers.offer))
+      assert.deepEqual(item.split, splitFor(Number(item.answers.days)));
+    else assert.equal(item.split, null);
+  assert.ok(queue.some((item) => item.split?.options));
   assert.equal(
     (await customer.call("/api/training-intakes"))
       .json()
@@ -671,4 +681,21 @@ test("private drafts require exact approval and confirmed payment; delivered ver
     0,
     "deletion cascades private training data",
   );
+});
+
+test("Josh's day splits (plan-builder answer 4) and no invented split beyond 4 days", () => {
+  assert.deepEqual(splitFor(1).options, [["Full body"]]);
+  assert.deepEqual(splitFor(2).options, [
+    ["Full body", "Full body"],
+    ["Push", "Pull"],
+  ]);
+  assert.deepEqual(splitFor(3).options, [["Push", "Pull", "Legs"]]);
+  assert.deepEqual(splitFor(4).options, [
+    ["Upper body", "Legs", "Push", "Pull"],
+  ]);
+  assert.equal(splitFor(4).label, "Upper body, Legs, Push, Pull");
+  for (const days of [5, 6, 7]) {
+    assert.equal(splitFor(days).options, null);
+    assert.match(splitFor(days).label, /choose it yourself/);
+  }
 });

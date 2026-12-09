@@ -6,6 +6,7 @@ import {
   intakeSchema,
   placementFor,
   coachingRules,
+  splitFor,
 } from "./training-policy.mjs";
 import { verifyCurrentPayment } from "./coaching.mjs";
 import { planPdf } from "./plan-pdf.mjs";
@@ -136,7 +137,13 @@ export async function planReviewRoutes(
       FROM training_intakes i JOIN users u ON u.id=i.user_id
       LEFT JOIN plan_reviews p ON p.intake_id=i.id
       ORDER BY COALESCE(i.placement->>'flag'='injury',false) DESC, i.created_at DESC LIMIT 200`)
-      ).rows,
+      ).rows.map((row) => ({
+        ...row,
+        // Josh's day split (plan-builder answer 4) for personalised drafting.
+        split: ["customised", "coaching"].includes(row.answers.offer)
+          ? splitFor(Number(row.answers.days))
+          : null,
+      })),
     }),
   );
   // Josh's late notice: the customer is told their plan is taking longer
@@ -265,6 +272,7 @@ export async function planReviewRoutes(
                 content: JSON.stringify({
                   source: row.source_text,
                   training: row.answers,
+                  split: splitFor(row.answers.days),
                   previousDraft: row.body,
                   feedback: b.feedback,
                 }),
