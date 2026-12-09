@@ -17,8 +17,23 @@ const plans = {
   "twelve-week": "12-week online coaching (one payment)",
 };
 
+const followUps = {
+  course:
+    "You requested immediate programme access and acknowledged the loss of the 14-day cancellation right once access is provided. Applicable cancellation rights remain until all legal requirements have been met.",
+  programme:
+    "You requested immediate access. Your 14-day cancellation right ends once you open the programme. If you were placed at the wrong level, message Josh and he will move you to the right level free of charge.",
+  routine:
+    "You requested the PDF straight away. Your 14-day cancellation right ends once you download it.",
+  customised:
+    "Send your training details from your account and Josh will prepare your plan. If you cancel before it is delivered you pay only for the work already done. There are no refunds once your plan PDF has been downloaded.",
+  coaching:
+    "You requested coaching to start straight away. If you cancel within 14 days you pay only for the coaching already provided.",
+};
+
 function message(kind, row, origin) {
   const item = kind === "course" ? row.title : plans[row.plan];
+  // Orders made before per-product terms recorded no kind and used "course".
+  const terms = kind === "course" ? (row.consent_kind ?? "course") : kind;
   return {
     subject: "Your JATHLETEB purchase confirmation",
     text: [
@@ -30,10 +45,8 @@ function message(kind, row, origin) {
         `Order reference: ${row.id}`,
       ].join("\n"),
       `Before paying, on ${when(row.consent_at)} (UK time), you accepted these purchase terms (also shown on the payment page):`,
-      `"${noticeFor(row.consent_version, kind)}"`,
-      kind === "course"
-        ? "You requested immediate programme access and acknowledged the loss of the 14-day cancellation right once access is provided. Applicable cancellation rights remain until all legal requirements have been met."
-        : "You requested coaching to start straight away. If you cancel within 14 days you pay only for the coaching already provided.",
+      `"${noticeFor(row.consent_version, terms)}"`,
+      followUps[terms],
       "This does not affect your rights if something is faulty, not as described, or not provided with reasonable care and skill.",
       `Your account: ${origin}/learn/account\nQuestions or problems: jathleteb@gmail.com`,
       "Keep this email for your records.",
@@ -45,7 +58,7 @@ const sources = {
   course: {
     table: "orders",
     select:
-      "SELECT o.id,o.amount,o.currency,o.consent_at,o.consent_version,c.title,u.email,u.name FROM orders o JOIN courses c ON c.id=o.course_id JOIN users u ON u.id=o.user_id WHERE o.id=$1",
+      "SELECT o.id,o.amount,o.currency,o.consent_at,o.consent_version,o.consent_kind,c.title,u.email,u.name FROM orders o JOIN courses c ON c.id=o.course_id JOIN users u ON u.id=o.user_id WHERE o.id=$1",
   },
   coaching: {
     table: "coaching_orders",

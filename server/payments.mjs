@@ -38,7 +38,22 @@ export async function paymentRoutes(
         ).rows[0];
         if (!course?.price_id)
           fail(409, "This programme is not available for purchase yet.");
-        if (
+        // Each customised order pays for one delivered plan, so it can be bought
+        // again once the previous plan has been sent. Other products are owned.
+        if (course.product === "customised") {
+          if (
+            (
+              await tx.query(
+                "SELECT 1 FROM orders o WHERE o.user_id=$1 AND o.course_id=$2 AND o.status='paid' AND NOT EXISTS(SELECT 1 FROM plan_reviews p WHERE p.order_id=o.id)",
+                [request.user.id, courseId],
+              )
+            ).rows[0]
+          )
+            fail(
+              409,
+              "You already have a customised plan waiting. Send your training details and Josh will prepare it.",
+            );
+        } else if (
           (
             await tx.query(
               "SELECT 1 FROM enrolments WHERE user_id=$1 AND course_id=$2 AND active AND source='stripe'",
@@ -47,6 +62,7 @@ export async function paymentRoutes(
           ).rows[0]
         )
           fail(409, "You already have access to this programme.");
+        const kind = course.product;
         const pending = (
           await tx.query(
             "SELECT * FROM orders WHERE user_id=$1 AND course_id=$2 AND status='pending'",
@@ -55,8 +71,8 @@ export async function paymentRoutes(
         ).rows[0];
         if (pending)
           await tx.query(
-            "UPDATE orders SET consent_at=now(),consent_version=$2 WHERE id=$1",
-            [pending.id, CONSENT_VERSION],
+            "UPDATE orders SET consent_at=now(),consent_version=$2,consent_kind=$3 WHERE id=$1",
+            [pending.id, CONSENT_VERSION, kind],
           );
         if (pending?.session_id) {
           const previous = await stripe.checkout.sessions.retrieve(
@@ -82,13 +98,13 @@ export async function paymentRoutes(
           line_items: [{ price: course.price_id, quantity: 1 }],
           client_reference_id: id,
           metadata: { orderId: id },
-          custom_text: { submit: { message: purchaseNotices.course } },
+          custom_text: { submit: { message: purchaseNotices[kind] } },
           success_url: `${config.origin}/learn/account?checkout=success&order=${id}`,
           cancel_url: `${config.origin}/learn/courses?checkout=cancelled`,
         };
         await tx.query(
-          "INSERT INTO orders(id,user_id,course_id,status,checkout_params,consent_at,consent_version) VALUES($1,$2,$3,'pending',$4,now(),$5)",
-          [id, request.user.id, courseId, params, CONSENT_VERSION],
+          "INSERT INTO orders(id,user_id,course_id,status,checkout_params,consent_at,consent_version,consent_kind) VALUES($1,$2,$3,'pending',$4,now(),$5,$6)",
+          [id, request.user.id, courseId, params, CONSENT_VERSION, kind],
         );
         return { id };
       });
@@ -194,7 +210,8 @@ export async function paymentRoutes(
           );
           if (revoked || !order.user_id) return;
           await tx.query(
-            "INSERT INTO enrolments(user_id,course_id,source,session_id) VALUES($1,$2,'stripe',$3) ON CONFLICT(user_id,course_id) DO UPDATE SET active=true,source='stripe',session_id=EXCLUDED.session_id",
+            // A new purchase starts its own refund window: forget an earlier open.
+            "INSERT INTO enrolments(user_id,course_id,source,session_id) VALUES($1,$2,'stripe',$3) ON CONFLICT(user_id,course_id) DO UPDATE SET active=true,source='stripe',first_opened_at=CASE WHEN enrolments.session_id IS DISTINCT FROM EXCLUDED.session_id THEN NULL ELSE enrolments.first_opened_at END,session_id=EXCLUDED.session_id",
             [order.user_id, order.course_id, object.id],
           );
         }

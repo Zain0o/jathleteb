@@ -3,7 +3,7 @@ import { z } from "zod";
 import { fail } from "./security.mjs";
 const courseSchema = z.object({
   title: z.string().trim().min(1).max(120),
-  level: z.enum(["beginner", "intermediate", "advanced"]),
+  level: z.enum(["beginner", "intermediate", "advanced", "any"]),
   description: z.string().trim().min(10).max(5000),
   image: z.enum([
     "/images/training-parallettes.webp",
@@ -41,7 +41,10 @@ export async function adminRoutes(app, { db, config }) {
         "SELECT c.id,c.user_id,to_char(c.week,'YYYY-MM-DD') AS week,c.message,c.feedback,c.replied_at,c.created_at,u.name,u.email FROM checkins c JOIN users u ON u.id=c.user_id ORDER BY c.created_at DESC LIMIT 200",
       ),
       db.query(
-        "SELECT o.*,u.name,c.title FROM orders o JOIN users u ON u.id=o.user_id JOIN courses c ON c.id=o.course_id ORDER BY o.created_at DESC LIMIT 200",
+        `SELECT o.*,u.name,c.title,c.product,e.first_opened_at,(SELECT p.downloaded_at FROM plan_reviews p WHERE p.order_id=o.id) AS plan_downloaded_at
+        FROM orders o JOIN users u ON u.id=o.user_id JOIN courses c ON c.id=o.course_id
+        LEFT JOIN enrolments e ON e.user_id=o.user_id AND e.course_id=o.course_id AND e.session_id=o.session_id
+        ORDER BY o.created_at DESC LIMIT 200`,
       ),
       db.query(
         "SELECT id,original_name,mime,size FROM media ORDER BY created_at DESC LIMIT 500",
@@ -93,15 +96,15 @@ export async function adminRoutes(app, { db, config }) {
       await db.transaction(async (tx) => {
         const previous = (
           await tx.query(
-            "SELECT sample,programme_key FROM courses WHERE id=$1 FOR UPDATE",
+            "SELECT sample,programme_key,product FROM courses WHERE id=$1 FOR UPDATE",
             [request.params.id],
           )
         ).rows[0];
         if (!previous) fail(404, "Course not found.");
-        if (previous.programme_key && b.sample)
+        if (previous.product !== "course" && b.sample)
           fail(
             400,
-            "A 12-week programme is paid content and cannot be a free sample.",
+            "12-week programmes, weekly PDFs and customised plans are paid products and cannot be free samples.",
           );
         await tx.query(
           "UPDATE courses SET title=$1,level=$2,description=$3,image=$4,sample=$5,coaching=$6,published=$7,price_id=$8 WHERE id=$9",
