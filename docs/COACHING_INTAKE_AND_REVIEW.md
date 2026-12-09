@@ -34,7 +34,7 @@ No live provider key or free account has been verified by this implementation. M
 
 ## Still required for the complete product
 
-- Upload the three level guides and nutrition guide as course PDFs, add Stripe Prices and publish the ten imported 12-week programmes, and supply technique videos. Build the specific locked week/day demo with only one week-one occurrence each of pull-ups, dips and squats unlocked. Do not expose paid content through CSS blurring.
+- Upload the three level guides and nutrition guide as course PDFs, add Stripe Prices and publish the ten imported 12-week programmes, and supply technique videos.
 - Confirm weighted suitability, unsupported day counts, zero-rep treatment, initial turnaround, support/access duration and permitted substitutions. No 24-hour delivery promise is made.
 - Add a customer-facing package/FAQ assistant grounded in approved content. The standard customer message is neutral until Josh supplies his voice (`TODO(Josh)` in `PlanReviews.tsx`); AI drafting does not write the message yet.
 - Finalise customer-facing messages and notification automation, and review proposed refund wording before publication. The questionnaire's blanket refund/setup-fee clauses are not adopted here.
