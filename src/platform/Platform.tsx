@@ -663,6 +663,7 @@ export function Platform() {
         <Courses
           user={logged}
           demo={demo}
+          prefix={prefix}
           courses={
             demo
               ? sampleCourses.map((c) => ({

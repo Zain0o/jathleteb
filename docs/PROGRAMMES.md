@@ -24,7 +24,7 @@ Beginner is bodyweight only. Weighted versions use only weighted dips, pull-ups 
 
 1. Create a Stripe Price for the £250 12-week programme (test mode first) and add its ID to each programme course in Coach Studio.
 2. Upload the matching level programme guide and the nutrition guide as lesson PDFs.
-3. Publish. Checkout uses the existing course purchase flow and consent wording until the per-product refund terms are implemented.
+3. Publish. Checkout shows the 12-week refund terms (see [products](PRODUCTS.md)).
 
 ## Re-importing after Josh changes a PDF
 

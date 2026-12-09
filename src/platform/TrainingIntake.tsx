@@ -6,6 +6,7 @@ type Intake = {
   placement: { level: string | null; reason: string };
   plan: string | null;
   sent_at: string | null;
+  downloaded_at?: string | null;
 };
 const offers = [
   [
@@ -20,7 +21,7 @@ const offers = [
   ],
   [
     "customised",
-    "Customised programme · £50",
+    "Customised 7-day plan · £50",
     "A personalised seven-day split, reviewed by Josh.",
   ],
   [
@@ -265,7 +266,16 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
               </h3>
               <p>{i.placement.reason}</p>
               {i.plan ? (
-                <p className="preserve-lines">{i.plan}</p>
+                <>
+                  <p className="preserve-lines">{i.plan}</p>
+                  <a
+                    className="academy-secondary"
+                    href={`/api/training-intakes/${i.id}/plan.pdf`}
+                    download
+                  >
+                    Download your plan (PDF) ↓
+                  </a>
+                </>
               ) : (
                 <p>
                   Details received. Your personalised plan, if included in your
