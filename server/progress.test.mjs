@@ -164,7 +164,7 @@ test("Josh repeats a week for a coaching client and the client sees their traini
   // Repeats store no reason or health detail.
   const columns = (
     await db.query(
-      "SELECT column_name FROM information_schema.columns WHERE table_name='coaching_week_repeats' ORDER BY column_name",
+      "SELECT column_name FROM information_schema.columns WHERE table_name='coaching_week_repeats' AND table_schema=current_schema() ORDER BY column_name",
     )
   ).rows.map((r) => r.column_name);
   assert.deepEqual(columns, [
