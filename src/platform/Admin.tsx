@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { PlanReviews } from "./PlanReviews";
+import { levelNames } from "./LevelRetest";
 import { api } from "./api";
 import type { Checkin, Course, Lesson, Order } from "./types";
 import { displayDate } from "./types";
@@ -54,6 +55,33 @@ type AdminData = {
     email: string;
     created_at: string;
     contacted_at: string | null;
+  }[];
+  coachingClients?: {
+    id: string;
+    user_id: string;
+    name: string;
+    email: string;
+    plan: "four-week" | "twelve-week";
+    weeks: number;
+    trainingWeek: number;
+    repeats: number;
+    canRepeat: boolean;
+    endsAt: string;
+  }[];
+  retests?: {
+    id: string;
+    source: "programme" | "coaching";
+    name: string;
+    email: string;
+    from_level: keyof typeof levelNames | null;
+    result_level: keyof typeof levelNames;
+    outcome: "move-up" | "stay" | "review";
+    pullups: number;
+    dips: number;
+    pushups: number;
+    muscleups: number;
+    created_at: string;
+    handled_at: string | null;
   }[];
   limits?: { mediaMaxMb: number };
 };
@@ -738,6 +766,171 @@ export function Admin() {
           )}
           {tab === "Purchases" && (
             <>
+              <h2>COACHING CLIENTS</h2>
+              <p>
+                Clients on a current 4- or 12-week block. Repeating a week moves
+                a client’s training week back by one without extending their
+                access. Your rule: if someone misses a week or more, or has been
+                ill, they repeat their last week with fewer reps and build back
+                up; if pain or injury is the issue, lower the volume first.
+                Start an updated plan version in Plan reviews to lower their
+                reps. No reason is recorded here.
+              </p>
+              {data.coachingClients?.length ? (
+                <div className="academy-table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Client</th>
+                        <th>Block</th>
+                        <th>Training week</th>
+                        <th>Weeks repeated</th>
+                        <th>Ends</th>
+                        <th>Repeat a week</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.coachingClients.map((c) => (
+                        <tr key={c.id}>
+                          <td>
+                            {c.name}
+                            <br />
+                            <span className="academy-help">{c.email}</span>
+                          </td>
+                          <td>{c.weeks}-week</td>
+                          <td>
+                            Week {c.trainingWeek} of {c.weeks}
+                          </td>
+                          <td>{c.repeats}</td>
+                          <td>{displayDate(c.endsAt)}</td>
+                          <td>
+                            <div className="academy-row">
+                              <button
+                                type="button"
+                                className="academy-secondary"
+                                disabled={busy || !c.canRepeat}
+                                onClick={() => {
+                                  if (
+                                    !confirm(
+                                      `Have ${c.name} repeat their last week? They go back to week ${Math.max(1, c.trainingWeek - 1)}.`,
+                                    )
+                                  )
+                                    return;
+                                  void run(async () => {
+                                    await api(
+                                      `/admin/coaching/orders/${c.id}/repeat-week`,
+                                      "POST",
+                                      {},
+                                    );
+                                  });
+                                }}
+                              >
+                                Repeat last week
+                              </button>
+                              {c.repeats > 0 && (
+                                <button
+                                  type="button"
+                                  className="academy-secondary"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void run(async () => {
+                                      await api(
+                                        `/admin/coaching/orders/${c.id}/repeat-week`,
+                                        "DELETE",
+                                      );
+                                    })
+                                  }
+                                >
+                                  Undo last repeat
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p>No clients are on a current coaching block.</p>
+              )}
+              <h2>RETESTS AFTER WEEK 12</h2>
+              <p>
+                Customers retest after week 12 with the same four answers as the
+                quiz. If most now fall in a higher level they move up. Nothing
+                changes automatically: swap their programme or start their next
+                plan yourself, then mark the retest handled.
+              </p>
+              {data.retests?.length ? (
+                <div className="academy-table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Customer</th>
+                        <th>Plan</th>
+                        <th>Pull-ups / dips / push-ups / muscle-ups</th>
+                        <th>Level</th>
+                        <th>Sent</th>
+                        <th>Handled</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.retests.map((r) => (
+                        <tr key={r.id}>
+                          <td>
+                            {r.name}
+                            <br />
+                            <span className="academy-help">{r.email}</span>
+                          </td>
+                          <td>
+                            {r.source === "programme"
+                              ? "12-week programme"
+                              : "12-week coaching"}
+                          </td>
+                          <td>
+                            {r.pullups} / {r.dips} / {r.pushups} / {r.muscleups}
+                          </td>
+                          <td>
+                            {r.from_level ? levelNames[r.from_level] : "?"} →{" "}
+                            {levelNames[r.result_level]} (
+                            {r.outcome === "move-up"
+                              ? "moves up"
+                              : r.outcome === "stay"
+                                ? "stays"
+                                : "you place them"}
+                            )
+                          </td>
+                          <td>{displayDate(r.created_at)}</td>
+                          <td>
+                            {r.handled_at ? (
+                              displayDate(r.handled_at)
+                            ) : (
+                              <button
+                                type="button"
+                                className="academy-secondary"
+                                disabled={busy}
+                                onClick={() =>
+                                  void run(async () => {
+                                    await api(
+                                      `/admin/retests/${r.id}/handled`,
+                                      "POST",
+                                      {},
+                                    );
+                                  })
+                                }
+                              >
+                                Mark handled
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p>No retests yet.</p>
+              )}
               <h2>COACHING WAITING LIST</h2>
               <p>
                 People who asked for a coaching place while coaching was full.
