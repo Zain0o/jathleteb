@@ -21,6 +21,13 @@ type CoachingState = {
   waitlisted?: boolean;
   monthlySales?: boolean;
   renewal?: { plan: "four-week" | "twelve-week"; endsAt: string } | null;
+  progress?: {
+    plan: "four-week" | "twelve-week";
+    weeks: number;
+    trainingWeek: number;
+    repeats: number;
+    endsAt: string;
+  } | null;
 };
 type Plan = "monthly" | "four-week" | "twelve-week";
 const planNames: Record<Plan, string> = {
@@ -159,6 +166,16 @@ export function CoachingPlans({
           {error && (
             <p role="alert" className="academy-error">
               {error}
+            </p>
+          )}
+          {history && state?.progress && (
+            <p className="academy-notice" role="status">
+              You are on training week {state.progress.trainingWeek} of{" "}
+              {state.progress.weeks}. Your{" "}
+              {planNames[state.progress.plan].toLowerCase()} ends on{" "}
+              {displayDate(state.progress.endsAt)}.
+              {state.progress.repeats > 0 &&
+                ` Josh has had you repeat ${state.progress.repeats === 1 ? "a week" : `${state.progress.repeats} weeks`} with fewer reps to build back up; check your plan for his update.`}
             </p>
           )}
           {state?.renewal && (

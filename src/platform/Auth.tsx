@@ -5,6 +5,7 @@ import { BrandMark } from "../components/BrandMark";
 import { api } from "./api";
 import { PolicyLinks } from "../legal/PolicyLinks";
 import { CoachingPlans } from "./CoachingPlans";
+import { LevelRetest } from "./LevelRetest";
 import { DeleteAccount } from "./ui/DeleteAccount";
 import { PaymentReturn } from "./ui/PaymentReturn";
 export function Auth({
@@ -327,6 +328,7 @@ export function Account({
         history
         refreshKey={coachingRevision}
       />
+      {!demo && user.verified && <LevelRetest />}
       <section className="academy-form" aria-labelledby="private-support-title">
         <h2 id="private-support-title">PRIVATE COACHING SUPPORT</h2>
         <p>

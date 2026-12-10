@@ -72,6 +72,29 @@ const movements = [
   ["pushups", "push-up"],
 ];
 
+// Josh's four-answer level rule: the level most of pull-ups, dips, push-ups
+// and muscle-ups fall in, the lower level on a tie. Used for the intake quiz
+// and for the retest after week 12.
+export function levelForReps(a) {
+  const zero = movements.filter(([key]) => !a[key]);
+  const votes = [
+    a.pullups <= 9 ? 0 : a.pullups <= 20 ? 1 : 2,
+    a.dips <= 14 ? 0 : a.dips <= 30 ? 1 : 2,
+    a.pushups <= 19 ? 0 : a.pushups <= 50 ? 1 : 2,
+    // Josh (5 Dec): 0 muscle-ups is Beginner, 1–5 Intermediate, 6+ Advanced.
+    a.muscleups === 0 ? 0 : a.muscleups <= 5 ? 1 : 2,
+  ];
+  const counts = [0, 0, 0];
+  for (const v of votes) counts[v]++;
+  const rank = counts.indexOf(Math.max(...counts));
+  // Josh (5 Dec): someone who cannot do a single rep starts in Beginner with
+  // assisted or negative reps.
+  const level = zero.length
+    ? "beginner"
+    : ["beginner", "intermediate", "advanced"][rank];
+  return { level, zero };
+}
+
 export function placementFor(a) {
   let placement;
   if (a.needsDiscussion)
@@ -80,22 +103,7 @@ export function placementFor(a) {
       reason: "Discuss suitability with Josh before choosing a plan.",
     };
   else {
-    const zero = movements.filter(([key]) => !a[key]);
-    const votes = [
-      a.pullups <= 9 ? 0 : a.pullups <= 20 ? 1 : 2,
-      a.dips <= 14 ? 0 : a.dips <= 30 ? 1 : 2,
-      a.pushups <= 19 ? 0 : a.pushups <= 50 ? 1 : 2,
-      // Josh (5 Dec): 0 muscle-ups is Beginner, 1–5 Intermediate, 6+ Advanced.
-      a.muscleups === 0 ? 0 : a.muscleups <= 5 ? 1 : 2,
-    ];
-    const counts = [0, 0, 0];
-    for (const v of votes) counts[v]++;
-    const rank = counts.indexOf(Math.max(...counts));
-    // Josh (5 Dec): someone who cannot do a single rep starts in Beginner with
-    // assisted or negative reps.
-    const level = zero.length
-      ? "beginner"
-      : ["beginner", "intermediate", "advanced"][rank];
+    const { level, zero } = levelForReps(a);
     placement = {
       level,
       reason: zero.length

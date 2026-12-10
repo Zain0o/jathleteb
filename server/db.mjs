@@ -20,6 +20,7 @@ import { migratePlanVersions } from "./migrations/0015-plan-versions.mjs";
 import { migrateSupportRequests } from "./migrations/0016-support-requests.mjs";
 import { migrateProgrammeSwaps } from "./migrations/0017-programme-swaps.mjs";
 import { migrateExerciseVideos } from "./migrations/0018-exercise-videos.mjs";
+import { migrateRepeatAndRetest } from "./migrations/0019-repeat-and-retest.mjs";
 
 export async function openDatabase({
   url,
@@ -284,6 +285,18 @@ export async function openDatabase({
       await migrateExerciseVideos(tx);
       await tx.query(
         "INSERT INTO schema_migrations(version) VALUES('0018-exercise-videos')",
+      );
+    }
+    if (
+      !(
+        await tx.query(
+          "SELECT 1 FROM schema_migrations WHERE version='0019-repeat-and-retest'",
+        )
+      ).rows[0]
+    ) {
+      await migrateRepeatAndRetest(tx);
+      await tx.query(
+        "INSERT INTO schema_migrations(version) VALUES('0019-repeat-and-retest')",
       );
     }
   });

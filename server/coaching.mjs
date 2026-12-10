@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { fail } from "./security.mjs";
+import { coachingProgress } from "./progress.mjs";
 import { lockAccount, finishCheckout } from "./account.mjs";
 import {
   CONSENT_VERSION,
@@ -546,6 +547,7 @@ export async function coachingRoutes(app, { db, config, stripe }) {
       full,
       waitlisted,
       monthlySales: Boolean(config.coachingMonthlySales),
+      progress: userId ? await coachingProgress(db, userId) : null,
       renewal:
         endsAt && endsAt > Date.now() && endsAt - Date.now() <= 7 * 86400000
           ? { plan: ending.plan, endsAt: new Date(endsAt).toISOString() }

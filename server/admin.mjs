@@ -2,6 +2,7 @@ import { unsettledRefundTerms } from "./consent.mjs";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { fail } from "./security.mjs";
+import { coachingClients, retestsForCoach } from "./progress.mjs";
 const courseSchema = z.object({
   title: z.string().trim().min(1).max(120),
   level: z.enum(["beginner", "intermediate", "advanced", "any"]),
@@ -31,33 +32,44 @@ const lessonSchema = z.object({
 });
 export async function adminRoutes(app, { db, config }) {
   app.get("/api/admin", { preHandler: app.requireCoach }, async () => {
-    const [courses, students, checkins, orders, media, waitlist, support] =
-      await Promise.all([
-        db.query(
-          "SELECT c.*,(SELECT count(*)::int FROM enrolments e WHERE e.course_id=c.id AND e.active) AS students FROM courses c ORDER BY CASE level WHEN 'beginner' THEN 0 WHEN 'intermediate' THEN 1 ELSE 2 END,created_at DESC",
-        ),
-        db.query(
-          "SELECT u.id,u.email,u.name,u.verified,u.created_at,(SELECT count(*)::int FROM enrolments e WHERE e.user_id=u.id AND e.active) AS courses,(SELECT count(*)::int FROM lesson_progress p WHERE p.user_id=u.id) AS completed,(SELECT count(*)::int FROM workouts w WHERE w.user_id=u.id) AS workouts FROM users u WHERE role='student' ORDER BY created_at DESC LIMIT 500",
-        ),
-        db.query(
-          "SELECT c.id,c.user_id,to_char(c.week,'YYYY-MM-DD') AS week,c.message,c.feedback,c.replied_at,c.late_notice_at,c.created_at,u.name,u.email FROM checkins c JOIN users u ON u.id=c.user_id ORDER BY c.created_at DESC LIMIT 200",
-        ),
-        db.query(
-          `SELECT o.*,u.name,c.title,c.product,e.first_opened_at,(SELECT p.downloaded_at FROM plan_reviews p WHERE p.order_id=o.id) AS plan_downloaded_at,(SELECT p.sent_at FROM plan_reviews p WHERE p.order_id=o.id) AS plan_sent_at,(SELECT s.to_course FROM programme_swaps s WHERE s.session_id=o.session_id ORDER BY s.created_at DESC LIMIT 1) AS current_course_id,(SELECT c2.title FROM programme_swaps s JOIN courses c2 ON c2.id=s.to_course WHERE s.session_id=o.session_id ORDER BY s.created_at DESC LIMIT 1) AS current_title
+    const [
+      courses,
+      students,
+      checkins,
+      orders,
+      media,
+      waitlist,
+      support,
+      clients,
+      retests,
+    ] = await Promise.all([
+      db.query(
+        "SELECT c.*,(SELECT count(*)::int FROM enrolments e WHERE e.course_id=c.id AND e.active) AS students FROM courses c ORDER BY CASE level WHEN 'beginner' THEN 0 WHEN 'intermediate' THEN 1 ELSE 2 END,created_at DESC",
+      ),
+      db.query(
+        "SELECT u.id,u.email,u.name,u.verified,u.created_at,(SELECT count(*)::int FROM enrolments e WHERE e.user_id=u.id AND e.active) AS courses,(SELECT count(*)::int FROM lesson_progress p WHERE p.user_id=u.id) AS completed,(SELECT count(*)::int FROM workouts w WHERE w.user_id=u.id) AS workouts FROM users u WHERE role='student' ORDER BY created_at DESC LIMIT 500",
+      ),
+      db.query(
+        "SELECT c.id,c.user_id,to_char(c.week,'YYYY-MM-DD') AS week,c.message,c.feedback,c.replied_at,c.late_notice_at,c.created_at,u.name,u.email FROM checkins c JOIN users u ON u.id=c.user_id ORDER BY c.created_at DESC LIMIT 200",
+      ),
+      db.query(
+        `SELECT o.*,u.name,c.title,c.product,e.first_opened_at,(SELECT p.downloaded_at FROM plan_reviews p WHERE p.order_id=o.id) AS plan_downloaded_at,(SELECT p.sent_at FROM plan_reviews p WHERE p.order_id=o.id) AS plan_sent_at,(SELECT s.to_course FROM programme_swaps s WHERE s.session_id=o.session_id ORDER BY s.created_at DESC LIMIT 1) AS current_course_id,(SELECT c2.title FROM programme_swaps s JOIN courses c2 ON c2.id=s.to_course WHERE s.session_id=o.session_id ORDER BY s.created_at DESC LIMIT 1) AS current_title
         FROM orders o JOIN users u ON u.id=o.user_id JOIN courses c ON c.id=o.course_id
         LEFT JOIN enrolments e ON e.user_id=o.user_id AND e.course_id=o.course_id AND e.session_id=o.session_id
         ORDER BY o.created_at DESC LIMIT 200`,
-        ),
-        db.query(
-          "SELECT id,original_name,mime,size FROM media ORDER BY created_at DESC LIMIT 500",
-        ),
-        db.query(
-          "SELECT w.user_id,w.created_at,w.contacted_at,u.name,u.email FROM coaching_waitlist w JOIN users u ON u.id=w.user_id ORDER BY w.created_at LIMIT 200",
-        ),
-        db.query(
-          "SELECT s.id,s.topic,s.message,s.source,s.reply,s.replied_at,s.created_at,u.name,u.email FROM support_requests s JOIN users u ON u.id=s.user_id ORDER BY s.replied_at IS NOT NULL, s.created_at DESC LIMIT 200",
-        ),
-      ]);
+      ),
+      db.query(
+        "SELECT id,original_name,mime,size FROM media ORDER BY created_at DESC LIMIT 500",
+      ),
+      db.query(
+        "SELECT w.user_id,w.created_at,w.contacted_at,u.name,u.email FROM coaching_waitlist w JOIN users u ON u.id=w.user_id ORDER BY w.created_at LIMIT 200",
+      ),
+      db.query(
+        "SELECT s.id,s.topic,s.message,s.source,s.reply,s.replied_at,s.created_at,u.name,u.email FROM support_requests s JOIN users u ON u.id=s.user_id ORDER BY s.replied_at IS NOT NULL, s.created_at DESC LIMIT 200",
+      ),
+      coachingClients(db),
+      retestsForCoach(db),
+    ]);
     return {
       courses: courses.rows,
       students: students.rows,
@@ -66,6 +78,8 @@ export async function adminRoutes(app, { db, config }) {
       media: media.rows,
       waitlist: waitlist.rows,
       support: support.rows,
+      coachingClients: clients,
+      retests,
       limits: { mediaMaxMb: config.mediaMaxMb },
     };
   });

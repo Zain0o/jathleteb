@@ -42,6 +42,36 @@ Coaching plans say they are updated every 4 weeks (answer 8). TODO(Josh): his 4 
 
 The check-in form asks Josh's questions: sessions completed, what improved, what felt too hard or too easy, sleep/energy/food, and questions for Josh. Answers are saved as one labelled update.
 
+## Repeating a week (coaching)
+
+Josh (4 Dec): "if someone misses a week or more, or has been ill, they repeat their last week with fewer reps and build back up. If pain or injury is the issue, lower the volume first."
+
+- Josh decides. Coach Studio → Purchases → **Coaching clients** lists everyone on a current 4- or 12-week block with their training week. **Repeat last week** moves that client back one training week; **Undo last repeat** reverses the most recent one. Clients cannot do this themselves, and the action is in the coach audit log.
+- Training week = calendar weeks since payment − weeks repeated (capped at the block length). A repeat needs a finished week to go back over, so it is refused in week 1 and can never push a client below week 1.
+- The client's account (YOUR ONLINE COACHING) shows "training week X of 4/12" and, if they have repeated, that Josh has had them repeat with fewer reps. The lower reps themselves are Josh's normal plan update (**Start an updated version** in Plan reviews).
+- A repeat stores no reason (migration `0019-repeat-and-retest`), so no illness or injury detail is recorded; customers are asked not to send health information.
+- A repeat does **not** extend access: the block still ends 28 or 84 days after payment (see questions).
+
+## Retest after week 12
+
+Josh (4 Dec): "after week 12, they rest a few days and retest. If their pull-ups, dips, push-ups and muscle-ups now put most of them in the next level, they move up."
+
+- Applies to the 12-week programme and 12-week coaching, not 4-week blocks. The customer's account shows **Retest after week 12** once they have a 12-week programme they have opened or a 12-week coaching block. It opens once week 12 is done: for coaching that is 12 weeks plus any weeks repeated after payment; for a programme (which has no start date of its own) it is 12 weeks after they first opened it. It does not depend on the block still being current.
+- The customer enters the same four rep counts as the intake quiz. The server applies the quiz's rule (`levelForReps`: most answers decide, a tie goes to the lower level, a zero rep is Beginner) and records the result. They can correct it until Josh marks it handled.
+- Outcome: **move up** if the level is higher than their current one, **stay** otherwise (nobody moves down), or **review** when their starting level is unknown (no sent coaching plan or placement). Their current level is the programme's level, or the source level of their latest sent coaching plan.
+- Coach Studio → Purchases → **Retests after week 12** lists them with the four answers. Nothing changes automatically: Josh swaps the programme (**Swap free**) or starts the next plan, then marks the retest handled.
+
+## Questions for Josh from these two rules
+
+- How many weeks can someone repeat? Today only the arithmetic limits it (training week never below week 1).
+- Does a repeated week extend access (e.g. 12 weeks becomes 13), or does the block end on the same date? Today it ends on the same date.
+- Should a client be able to ask for a repeat themselves (e.g. from their check-in), or does it stay your decision?
+- "Rest a few days": how many? The retest opens as soon as week 12 is done and tells the customer to rest first; no number is enforced.
+- When someone moves up after the programme, is the next level free (like the wrong-level swap) or a new purchase? And is the retest for 4-week coaching clients too?
+- For a 12-week programme the site cannot see which week the customer is on, so week 12 is counted from when they first opened it. Is that acceptable?
+- If the retest puts someone more than one level up (Beginner → Advanced), do they go straight there or one level at a time?
+- Should the retest ask about injuries, or anything else beyond the four answers?
+
 ## Open questions for Josh
 
 - **Pain or injury question:** Josh wants check-ins to ask about pain or injury. That is health information, which the privacy notice currently asks customers not to send. It is left out until Josh decides and the privacy notice and lawful basis are updated; the form tells customers to stop a painful exercise and message Josh.
