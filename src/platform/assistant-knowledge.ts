@@ -194,6 +194,46 @@ const normalise = (value: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+// Match the whole price question, not a price keyword inside a personal or
+// guide question. Subjects are deliberately limited to our published products.
+function priceEntry(text: string): Entry | undefined {
+  const question = text
+    .replace(/^(?:please |can you tell me |could you tell me )/, "")
+    .replace(/ please$/, "");
+  const match = question.match(
+    /^(?:how much (?:is|are) (.+)|how much (?:does|do) (.+) cost|what(?: is|'s| are) the (?:price|prices|cost|costs)(?: (?:of|for) (.+))?)$/,
+  );
+  if (!match) return undefined;
+  const subject = (match[1] ?? match[2] ?? match[3] ?? "it").replace(
+    /^(?:the |your |a |an )/,
+    "",
+  );
+  const subjects: [string, RegExp][] = [
+    [
+      "packages",
+      /^(?:it|they|programmes?|programs?|plans?|packages?|options?)$/,
+    ],
+    [
+      "twelve-week",
+      /^(?:(?:250 |12 week |twelve week )(?:programmes?|programs?)|250)$/,
+    ],
+    [
+      "routine-pdf",
+      /^(?:(?:25 |weekly |weekly programme )?pdfs?|25 (?:weekly )?(?:programmes?|routines?)|weekly programmes?)$/,
+    ],
+    [
+      "customised",
+      /^(?:(?:50 |customised |customized |personalised |personalized |custom |tailored )(?:7 day )?plans?|50)$/,
+    ],
+    [
+      "coaching",
+      /^(?:(?:(?:online|1 to 1|one to one|4 week|12 week|200|500) )?coaching)$/,
+    ],
+  ];
+  const id = subjects.find(([, pattern]) => pattern.test(subject))?.[0];
+  return entries.find((entry) => entry.id === id);
+}
+
 const titles: Record<string, string> = {
   packages: "Compare all four packages",
   "twelve-week": "Inside the 12-week programme",
@@ -341,6 +381,14 @@ export function answerQuestion(question: string): Match {
     };
   const rule = handoffs.find((h) => h.pattern.test(text));
   if (rule) return { answer: rule, topic: rule.topic, handoff: true };
+  const price = priceEntry(text);
+  if (price)
+    return {
+      guide: price.id,
+      answer: price,
+      topic: "question",
+      handoff: false,
+    };
   // Only answer recognised questions directly. A keyword in a longer personal
   // question may suggest a guide, but never decides what that person should do.
   const subject = text.replace(

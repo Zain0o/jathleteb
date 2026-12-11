@@ -140,6 +140,76 @@ test("coaching copy says updated every 4 weeks, and the £50 copy doesn't mentio
   assert.doesNotMatch(plan, /equipment/);
 });
 
+test("natural price questions return the approved product prices", () => {
+  for (const [question, guide, expected] of [
+    ["How much is the 12-week programme?", "twelve-week", /£250/],
+    ["How much does it cost?", "packages", /£25.*£50.*£200.*£500/],
+    [
+      "How much is coaching?",
+      "coaching",
+      /£200 for 4 weeks or £500 for 12 weeks/,
+    ],
+    [
+      "How much does online coaching cost?",
+      "coaching",
+      /£200 for 4 weeks or £500 for 12 weeks/,
+    ],
+    ["What is the price of 12-week coaching?", "coaching", /£500 for 12 weeks/],
+    ["How much are the weekly PDFs?", "routine-pdf", /£25/],
+    ["How much do the £25 PDFs cost?", "routine-pdf", /£25/],
+    ["What's the cost of the £50 plan?", "customised", /£50/],
+    ["What is the price for a customised 7-day plan?", "customised", /£50/],
+    ["How much does the £250 programme cost?", "twelve-week", /£250/],
+    ["What are the prices?", "packages", /£250/],
+    ["How much are the programmes?", "packages", /£250/],
+    [
+      "  PLEASE how MUCH does your 12–week programme cost?!  ",
+      "twelve-week",
+      /£250/,
+    ],
+    ["Can you tell me how much delivery costs?", undefined, undefined],
+  ]) {
+    const result = answerQuestion(question);
+    assert.equal(result.guide, guide, question);
+    assert.equal(result.handoff, guide === undefined, question);
+    if (expected) assert.match(result.answer.reply, expected, question);
+  }
+});
+
+test("price wording does not override decisions or unfamiliar personal questions", () => {
+  for (const [question, topic] of [
+    ["How much does it cost to cancel coaching?", "refund"],
+    ["How much is the refund for the £25 PDF?", "refund"],
+    ["How much is coaching if my shoulder hurts?", "plan-change"],
+    ["How much does it cost to change my plan?", "plan-change"],
+    ["How much is the programme if I bought the wrong level?", "wrong-level"],
+    ["How much is coaching if I'm pregnant?", "coaching"],
+    ["How much does it cost and can I join?", "coaching"],
+    ["How much is coaching for my specific goals?", "question"],
+    ["How much does a discount cost?", "question"],
+    ["How much is coaching and is it suitable for me?", "question"],
+  ]) {
+    const result = answerQuestion(question);
+    assert.equal(result.handoff, true, question);
+    assert.equal(result.topic, topic, question);
+    assert.equal(result.guide, undefined, question);
+  }
+  for (const [question, topic] of [
+    ["How much rest between sets?", "rest"],
+    ["How much does the equipment cost?", "equipment"],
+    ["How much is coaching and how do I warm up?", "warmup"],
+  ]) {
+    const result = answerQuestion(question);
+    assert.equal(result.guideTopic, topic, question);
+    assert.match(
+      result.answer.reply,
+      /covered in the programme guides/,
+      question,
+    );
+    assert.equal(result.guide, undefined, question);
+  }
+});
+
 test("level answer matches Josh's confirmed table, including zero reps and muscle-ups", () => {
   const levels = answerQuestion("how is my level decided?").answer.reply;
   assert.match(levels, /Beginner is 0–9 pull-ups, 0–14 dips and 0–19 push-ups/);
