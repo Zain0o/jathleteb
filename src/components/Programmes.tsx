@@ -4,13 +4,21 @@ import type { KeyboardEvent } from "react";
 import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { SquaresFourIcon } from "@phosphor-icons/react/dist/csr/SquaresFour";
-import { EnvelopeSimpleIcon } from "@phosphor-icons/react/dist/csr/EnvelopeSimple";
+import { FilePdfIcon } from "@phosphor-icons/react/dist/csr/FilePdf";
 import { ActionLabel } from "./ActionLabel";
 import { CourseCover, ProgrammePicture } from "../platform/CourseCover";
-import { levels, programmes, coursePrice } from "../data";
-import type { Level } from "../data";
+import {
+  checkout,
+  coursePrice,
+  levelForReps,
+  levels,
+  pdfPrice,
+  programmes,
+} from "../data";
+import type { Level, Reps } from "../data";
 import { Reveal } from "./Motion";
 import { OnlineCoaching } from "./OnlineCoaching";
+import { CustomisedPlan } from "./CustomisedPlan";
 import { BrandLoader } from "./BrandLoader";
 const ProgrammePreview = lazy(
   () => import("./programme-preview/ProgrammePreview"),
@@ -18,7 +26,12 @@ const ProgrammePreview = lazy(
 
 function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [reps, setReps] = useState({ pull: 0, dip: 0, push: 0 });
+  const [reps, setReps] = useState<Reps>({
+    pullups: 0,
+    dips: 0,
+    pushups: 0,
+    muscleups: 0,
+  });
   const [result, setResult] = useState<Level | null>(null);
   return (
     <>
@@ -56,21 +69,16 @@ function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            setResult(
-              reps.pull >= 20 && reps.dip >= 30 && reps.push >= 50
-                ? "advanced"
-                : reps.pull >= 8 && reps.dip >= 15 && reps.push >= 30
-                  ? "intermediate"
-                  : "beginner",
-            );
+            setResult(levelForReps(reps));
           }}
         >
           <div className="rep-inputs">
             {(
               [
-                ["pull", "Pull-ups"],
-                ["dip", "Dips"],
-                ["push", "Push-ups"],
+                ["pullups", "Pull-ups"],
+                ["dips", "Dips"],
+                ["pushups", "Push-ups"],
+                ["muscleups", "Muscle-ups"],
               ] as const
             ).map(([key, label]) => (
               <label key={key} htmlFor={`reps-${key}`}>
@@ -112,8 +120,9 @@ function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
           </div>
         )}
         <p className="small-print">
-          A guide to choosing your programme level. Personalised online coaching
-          is available at every level. For help choosing,{" "}
+          Most of your four answers decide your level, and a tie goes to the
+          lower level. Personalised online coaching and the customised plan are
+          available at every level. For help choosing,{" "}
           <a href="mailto:jathleteb@gmail.com">ask Josh</a>.
         </p>
       </dialog>
@@ -283,7 +292,7 @@ export function Programmes() {
                 </div>
               </div>
               <div className="price">
-                <span className="price-from">From </span>£25
+                <span className="price-from">From </span>£{pdfPrice}
               </div>
               <p className="offer-description">{p.pdfCopy}</p>
               <ul className="offer-features">
@@ -298,27 +307,29 @@ export function Programmes() {
               </ul>
               <div className="entry">
                 <span>Starting point</span>
-                <p>{p.pdfEntry}</p>
+                <p>{p.entry}</p>
               </div>
               <a
                 className="button button-outline action-control"
-                href={`mailto:jathleteb@gmail.com?subject=${encodeURIComponent(`${p.name} PDF programme enquiry`)}`}
+                href={checkout.catalogue(level)}
               >
                 <ActionLabel
-                  label="Ask about PDF plans"
-                  detail={`${p.name} plan · email Josh`}
-                  icon={<EnvelopeSimpleIcon size={22} />}
+                  label="Buy the PDF"
+                  detail={`${p.name} plans · secure checkout`}
+                  icon={<FilePdfIcon size={22} />}
                 />
               </a>
             </article>
           </div>
         </div>
         <OnlineCoaching />
+        <CustomisedPlan />
       </div>
       <p className="small-print price-note">
         Courses are £{coursePrice} each. The learning platform currently uses
-        free, labelled sample lessons while final content and checkout are
-        prepared. No live payments are taken in the preview. For a plan built
+        free, labelled sample lessons while final course content is prepared.
+        PDF plans, the customised plan and online coaching are bought on the{" "}
+        <a href={checkout.catalogue()}>learning platform</a>. For a plan built
         around you, explore <a href="#coaching">personalised online coaching</a>
         .
       </p>

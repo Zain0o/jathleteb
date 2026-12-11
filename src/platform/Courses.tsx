@@ -37,7 +37,16 @@ export function Courses({
   onJoin: (course: Course, consent?: boolean) => Promise<void>;
   busy: boolean;
 }) {
-  const [level, setLevel] = useState("all");
+  // The landing page links here with ?level= so its PDF buttons open the
+  // catalogue already filtered to the level the visitor was viewing.
+  const [level, setLevel] = useState(() => {
+    const requested = new URLSearchParams(location.search).get("level");
+    return requested === "beginner" ||
+      requested === "intermediate" ||
+      requested === "advanced"
+      ? requested
+      : "all";
+  });
   // Paid programmes whose purchase terms the customer has ticked.
   const [agreed, setAgreed] = useState<string[]>([]);
   const visible = courses.filter(

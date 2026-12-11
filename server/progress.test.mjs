@@ -9,6 +9,7 @@ import { buildApp } from "./app.mjs";
 import { digest } from "./security.mjs";
 import { blockProgress } from "./progress.mjs";
 import { levelForReps, placementFor } from "./training-policy.mjs";
+import { levelForReps as landingLevel, programmes } from "../src/data.ts";
 
 const DAY = 86400000;
 const order = (plan, days, repeats = 0, now = Date.parse("2026-12-10")) => ({
@@ -68,6 +69,39 @@ test("the retest uses the same four-answer rule as the intake quiz", () => {
   // The intake quiz still gives the same answer.
   const answers = { ...reps(12, 20, 30, 2), needsDiscussion: false };
   assert.equal(placementFor(answers).level, "intermediate");
+});
+
+test("the landing level finder matches the platform quiz at every boundary", () => {
+  // Values either side of each boundary in Josh's confirmed level table.
+  const pulls = [0, 1, 9, 10, 20, 21, 40];
+  const dips = [0, 1, 14, 15, 30, 31, 50];
+  const pushes = [0, 1, 19, 20, 50, 51, 80];
+  const muscles = [0, 1, 5, 6, 12];
+  for (const pullups of pulls)
+    for (const dipCount of dips)
+      for (const pushups of pushes)
+        for (const muscleups of muscles) {
+          const reps = { pullups, dips: dipCount, pushups, muscleups };
+          assert.equal(
+            landingLevel(reps),
+            levelForReps(reps).level,
+            JSON.stringify(reps),
+          );
+        }
+  // The landing level cards show the same table.
+  assert.match(
+    programmes.beginner.entry,
+    /0-9 pull-ups, 0-14 dips, 0-19 push-ups/,
+  );
+  assert.match(programmes.beginner.entry, /assisted or negative reps/);
+  assert.match(
+    programmes.intermediate.entry,
+    /10-20 pull-ups, 15-30 dips, 20-50 push-ups and 1-5 muscle-ups/,
+  );
+  assert.match(
+    programmes.advanced.entry,
+    /21\+ pull-ups, 31\+ dips, 51\+ push-ups and 6\+ muscle-ups/,
+  );
 });
 
 test("Josh repeats a week for a coaching client and the client sees their training week", async (t) => {

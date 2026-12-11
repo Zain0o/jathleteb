@@ -1,6 +1,44 @@
 export type Level = "beginner" | "intermediate" | "advanced";
 export const levels: Level[] = ["beginner", "intermediate", "advanced"];
 export const coursePrice = 250;
+// Paid products are bought on the learning platform. The catalogue is open to
+// signed-out visitors; buying asks them to create an account first.
+export const checkout = {
+  catalogue: (level?: Level) =>
+    level ? `/learn/courses?level=${level}` : "/learn/courses",
+  coaching: "/learn/courses#coaching-plans-title",
+};
+export const pdfPrice = 25;
+export const customisedPlan = {
+  price: 50,
+  includes: [
+    "A 7-day split built around your answers",
+    "Sets, reps, rest and assistance adjusted to you",
+    "Reviewed by Josh and delivered as a PDF",
+  ],
+};
+export type Reps = {
+  pullups: number;
+  dips: number;
+  pushups: number;
+  muscleups: number;
+};
+// Josh's confirmed level table, the same rule as levelForReps in
+// server/training-policy.mjs and the platform quiz: the level most of the four
+// answers fall in, the lower level on a tie. Zero pull-ups, dips or push-ups
+// starts at Beginner with assisted or negative reps.
+export function levelForReps(reps: Reps): Level {
+  if (!reps.pullups || !reps.dips || !reps.pushups) return "beginner";
+  const counts = [0, 0, 0];
+  for (const vote of [
+    reps.pullups <= 9 ? 0 : reps.pullups <= 20 ? 1 : 2,
+    reps.dips <= 14 ? 0 : reps.dips <= 30 ? 1 : 2,
+    reps.pushups <= 19 ? 0 : reps.pushups <= 50 ? 1 : 2,
+    reps.muscleups === 0 ? 0 : reps.muscleups <= 5 ? 1 : 2,
+  ])
+    counts[vote]++;
+  return levels[counts.indexOf(Math.max(...counts))];
+}
 export const onlineCoaching = {
   fourWeekPrice: 200,
   twelveWeekPrice: 500,
@@ -23,8 +61,8 @@ export const programmes = {
     coaching:
       "https://jathlete-b-site-6dbc.thinkific.com/courses/copy-of-beginner-12-week-calisthenics-programme-1",
     pdf: "https://jathleteb.sellfy.store/p/beginner-calisthenics-plan/",
-    entry: "No entry requirements. Start where you are.",
-    pdfEntry: "For those just starting their calisthenics journey.",
+    entry:
+      "0-9 pull-ups, 0-14 dips, 0-19 push-ups and no muscle-ups yet. Can’t do a rep? Start here with assisted or negative reps.",
     coachingCopy:
       "Build the foundations with a clear plan for your first 12 weeks.",
     pdfCopy:
@@ -36,8 +74,7 @@ export const programmes = {
     coaching:
       "https://jathlete-b-site-6dbc.thinkific.com/courses/copy-of-intermediate-12-week-calisthenics-programme-1",
     pdf: "https://jathleteb.sellfy.store/p/intermediate-calisthenics-programme/",
-    entry: "8 pull-ups, 15 dips and 30 push-ups.",
-    pdfEntry: "Guide: 8-10 clean pull-ups and 20-30 clean dips.",
+    entry: "10-20 pull-ups, 15-30 dips, 20-50 push-ups and 1-5 muscle-ups.",
     coachingCopy:
       "Go beyond the basics with progressive strength and endurance work.",
     pdfCopy:
@@ -49,8 +86,7 @@ export const programmes = {
     coaching:
       "https://jathlete-b-site-6dbc.thinkific.com/courses/ai-placeholder-1",
     pdf: "https://jathleteb.sellfy.store/p/advanced-calisthenics-programme/",
-    entry: "20 pull-ups, 30 dips and 50 push-ups.",
-    pdfEntry: "Guide: 15-20 clean pull-ups, a muscle-up and 30+ dips.",
+    entry: "21+ pull-ups, 31+ dips, 51+ push-ups and 6+ muscle-ups.",
     coachingCopy:
       "Push your strength and endurance with a structured, demanding training block.",
     pdfCopy:
@@ -64,7 +100,6 @@ export const programmes = {
     coaching: string;
     pdf: string;
     entry: string;
-    pdfEntry: string;
     coachingCopy: string;
     pdfCopy: string;
     lessons: number;
@@ -171,8 +206,7 @@ export const faqs = [
   },
   {
     question: "What is the difference between a course, coaching and a PDF?",
-    answer:
-      "Beginner, Intermediate and Advanced courses each follow a structured curriculum for that level. Personalised online coaching is a separate service with a plan built around you, ongoing support and feedback from Josh. A PDF is a standalone training plan. The learning platform currently contains labelled sample lessons while the finished course content is prepared.",
+    answer: `Beginner, Intermediate and Advanced courses each follow a structured curriculum for that level. Personalised online coaching is a separate service with a plan built around you, ongoing support and feedback from Josh. A PDF is a standalone training plan. The £${customisedPlan.price} customised plan is a 7-day split Josh builds around your answers and delivers as a PDF. The learning platform currently contains labelled sample lessons while the finished course content is prepared.`,
   },
   {
     question: "How much are the courses?",
@@ -180,11 +214,10 @@ export const faqs = [
   },
   {
     question: "How much is online coaching?",
-    answer: `Online coaching is £${onlineCoaching.fourWeekPrice} for 4 weeks or £${onlineCoaching.twelveWeekPrice} for 12 weeks, with a limited number of places. Message COACHING to Josh on Instagram to enquire. These are the coaching service prices; the sample courses in this platform preview are free to explore and do not take payments.`,
+    answer: `Online coaching is £${onlineCoaching.fourWeekPrice} for 4 weeks or £${onlineCoaching.twelveWeekPrice} for 12 weeks, with a limited number of places. Choose your plan and pay through secure checkout on the learning platform. The sample courses in the platform preview are free to explore.`,
   },
   {
     question: "Where do I buy my programme?",
-    answer:
-      "For personalised coaching, use the enquiry link to Josh’s Instagram and message COACHING. The programme preview buttons open the JATHLETEB learning platform, where you can explore labelled sample courses. Direct Stripe checkout and finished course content are still being prepared; no live payments are taken in the preview.",
+    answer: `PDF plans, the £${customisedPlan.price} customised plan and online coaching are bought through secure checkout on the JATHLETEB learning platform. The programme preview buttons open labelled sample courses while the finished course content is prepared.`,
   },
 ];

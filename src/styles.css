@@ -925,7 +925,7 @@ html:has(dialog[open]) {
 }
 .rep-inputs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   margin: 28px 0;
 }
@@ -1415,6 +1415,7 @@ html:has(dialog[open]) {
     font-size: 12px;
   }
   .rep-inputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
   .rep-inputs input {

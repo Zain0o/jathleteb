@@ -1,6 +1,6 @@
-import { InstagramLogoIcon } from "@phosphor-icons/react/dist/csr/InstagramLogo";
+import { CreditCardIcon } from "@phosphor-icons/react/dist/csr/CreditCard";
 import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
-import { onlineCoaching } from "../data";
+import { checkout, onlineCoaching } from "../data";
 import { ActionLabel } from "./ActionLabel";
 import { ProgrammePicture } from "../platform/CourseCover";
 import "../coaching.css";
@@ -46,17 +46,13 @@ export function OnlineCoaching() {
       </ul>
       <a
         className="button button-primary action-control"
-        href={onlineCoaching.enquiryUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        title="Send COACHING to Josh on Instagram"
+        href={checkout.coaching}
       >
         <ActionLabel
-          label="Enquire on Instagram"
-          detail="Send ‘COACHING’ to Josh"
-          icon={<InstagramLogoIcon size={22} />}
+          label="Choose a coaching plan"
+          detail={`£${onlineCoaching.fourWeekPrice} or £${onlineCoaching.twelveWeekPrice} · secure checkout`}
+          icon={<CreditCardIcon size={22} />}
         />
-        <span className="sr-only"> (opens in a new tab)</span>
       </a>
     </article>
   );
