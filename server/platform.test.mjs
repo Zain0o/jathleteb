@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { openTestDatabase } from "./test-support/database.mjs";
 import { buildApp } from "./app.mjs";
+import { rateLimitIp } from "./proxy.mjs";
 import { seedCourses } from "./seed.mjs";
 import { passwordHash } from "./security.mjs";
 
@@ -80,6 +81,125 @@ test("API limits stay active without rate-limiting public page assets", async (t
   for (let i = 0; i < 185; i++)
     if ((await app.inject("/api/health")).statusCode === 429) limited = true;
   assert.equal(limited, true);
+});
+
+test("Cloudflare IP validation is opt-in and normalizes valid addresses", () => {
+  const request = (value) => ({
+    headers: { "cf-connecting-ip": value },
+    ip: "192.0.2.1",
+    raw: { socket: { remoteAddress: "192.0.2.1" } },
+  });
+  assert.equal(rateLimitIp(request("203.0.113.1"), {}), "192.0.2.1");
+  assert.equal(
+    rateLimitIp(request("203.0.113.1"), { trustCloudflareIp: true }),
+    "203.0.113.1",
+  );
+  assert.equal(
+    rateLimitIp(request("2001:0db8:0:0:0:0:0:1"), { trustCloudflareIp: true }),
+    "2001:db8::1",
+  );
+  for (const value of [
+    undefined,
+    "",
+    "unknown",
+    "1.2.3.4, 5.6.7.8",
+    "1.2.3.4:80",
+    ["1.2.3.4"],
+    "fe80::1%eth0",
+  ])
+    assert.equal(
+      rateLimitIp(request(value), { trustCloudflareIp: true }),
+      "192.0.2.1",
+    );
+});
+
+test("proxy opt-in separates login and API buckets; Stripe survives visitor exhaustion", async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "jathleteb-proxy-"));
+  const db = await openTestDatabase();
+  t.after(async () => {
+    await db.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+  for (const trustCloudflareIp of [false, true]) {
+    await t.test(
+      trustCloudflareIp ? "trusted Cloudflare" : "headers ignored by default",
+      async () => {
+        const stripe = new Stripe("sk_test_local_fixture");
+        const secret = "whsec_proxy_fixture";
+        const app = await buildApp({
+          db,
+          stripe,
+          config: {
+            origin: "http://127.0.0.1:5173",
+            devMail: true,
+            mediaDirectory: directory,
+            trustCloudflareIp,
+            stripeWebhookSecret: secret,
+          },
+        });
+        try {
+          const headers = (ip) => ({
+            origin: "http://127.0.0.1:5173",
+            "cf-connecting-ip": ip,
+            "x-forwarded-for": ip,
+          });
+          const login = (ip) =>
+            app.inject({
+              method: "POST",
+              url: "/api/auth/login",
+              headers: headers(ip),
+              payload: {
+                email: "absent@example.com",
+                password: "wrong-password-123",
+              },
+            });
+          for (let i = 0; i < 12; i++)
+            assert.equal((await login("203.0.113.1")).statusCode, 401);
+          assert.equal((await login("203.0.113.1")).statusCode, 429);
+          assert.equal(
+            (await login("203.0.113.2")).statusCode,
+            trustCloudflareIp ? 401 : 429,
+          );
+          const health = (ip) =>
+            app.inject({ url: "/api/health", headers: headers(ip) });
+          for (let i = 0; i < 180; i++)
+            assert.equal((await health("203.0.113.1")).statusCode, 200);
+          // Blocked visitor traffic must not consume even the webhook's larger quota.
+          for (let i = 0; i < 1005; i++)
+            assert.equal((await health("203.0.113.1")).statusCode, 429);
+          assert.equal(
+            (await health("203.0.113.2")).statusCode,
+            trustCloudflareIp ? 200 : 429,
+          );
+          const payload = JSON.stringify({
+            id: `evt_proxy_${trustCloudflareIp}`,
+            type: "fixture.ignored",
+            data: { object: { id: "fixture" } },
+          });
+          const webhook = (signature) =>
+            app.inject({
+              method: "POST",
+              url: "/api/stripe/webhook",
+              payload,
+              headers: {
+                ...headers("203.0.113.1"),
+                "content-type": "application/json",
+                "stripe-signature": signature,
+              },
+            });
+          assert.equal((await webhook("invalid")).statusCode, 400);
+          const signature = stripe.webhooks.generateTestHeaderString({
+            payload,
+            secret,
+          });
+          assert.equal((await webhook(signature)).statusCode, 200);
+          assert.equal((await webhook(signature)).statusCode, 200);
+        } finally {
+          await app.close();
+        }
+      },
+    );
+  }
 });
 
 test("accounts, access, coaching, private media and payment fulfilment", async (t) => {

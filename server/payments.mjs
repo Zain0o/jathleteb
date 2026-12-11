@@ -115,7 +115,17 @@ export async function paymentRoutes(
   );
   app.post(
     "/api/stripe/webhook",
-    { config: { rateLimit: { max: 1000, timeWindow: "1 minute" } } },
+    {
+      config: {
+        rateLimit: {
+          max: 1000,
+          timeWindow: "1 minute",
+          // Visitor requests must never consume the payment delivery bucket.
+          keyGenerator: (request) =>
+            `stripe-webhook:${app.rateLimitIp(request)}`,
+        },
+      },
+    },
     async (request) => {
       if (!stripe || !config.stripeWebhookSecret)
         fail(503, "Payments are not configured.");

@@ -32,6 +32,7 @@ const config = {
   production,
   origin,
   serveWebsite: process.env.SERVE_WEBSITE === "1",
+  trustCloudflareIp: process.env.TRUST_CLOUDFLARE_IP === "1",
   trustedProxy: process.env.TRUSTED_PROXY_CIDR
     ? process.env.TRUSTED_PROXY_CIDR.split(",")
         .map((value) => value.trim())
