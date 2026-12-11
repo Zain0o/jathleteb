@@ -8,6 +8,13 @@ import { NavigationSearch } from "./ui/NavigationSearch";
 import { MobileNavigation } from "./ui/MobileNavigation";
 import { PolicyLinks } from "../legal/PolicyLinks";
 import "./workspace.css";
+// Pages outside the rail still name themselves in the breadcrumb, like their tab title.
+const extraPages = [
+  ["/assistant", "Ask JathleteB"],
+  ["/trial", "Free trial"],
+  ["/training", "Your training"],
+  ["/security", "Coach security"],
+] as const;
 export function Shell({
   children,
   path,
@@ -29,7 +36,8 @@ export function Shell({
       ? "Course player"
       : path.includes("/admin")
         ? "Coach studio"
-        : "Workspace");
+        : (extraPages.find(([name]) => path === prefix + name)?.[1] ??
+          "Workspace"));
   // The rail highlights My courses inside a course, so the breadcrumb names
   // the same parent.
   const coursesLabel = workspacePages.find(

@@ -13,6 +13,14 @@
   aspect-ratio: 16 / 9;
   overflow: hidden;
 }
+/* Portrait video (Josh's phone-shot technique clips) keeps its own shape
+   instead of sitting in a thin strip inside a 16:9 frame. */
+.lesson-media .protected-video-frame.is-portrait {
+  --portrait-height: min(70dvh, 640px);
+  aspect-ratio: 9 / 16;
+  width: min(100%, calc(var(--portrait-height) * 9 / 16));
+  margin-inline: auto;
+}
 .protected-video-frame:fullscreen {
   width: 100vw;
   height: 100dvh;
@@ -22,6 +30,11 @@
 }
 .protected-video-frame:fullscreen video {
   max-height: none;
+}
+.lesson-media .protected-video-frame.is-portrait:fullscreen {
+  width: 100vw;
+  aspect-ratio: auto;
+  margin-inline: 0;
 }
 .protected-video-frame video {
   display: block;

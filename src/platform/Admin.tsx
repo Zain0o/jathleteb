@@ -560,7 +560,12 @@ export function Admin() {
           {tab === "Students" && (
             <>
               <h2>STUDENTS</h2>
-              <div className="academy-table-wrap">
+              <div
+                className="academy-table-wrap"
+                role="region"
+                aria-label="Students"
+                tabIndex={0}
+              >
                 <table>
                   <thead>
                     <tr>
@@ -777,7 +782,12 @@ export function Admin() {
                 reps. No reason is recorded here.
               </p>
               {data.coachingClients?.length ? (
-                <div className="academy-table-wrap">
+                <div
+                  className="academy-table-wrap"
+                  role="region"
+                  aria-label="Coaching clients"
+                  tabIndex={0}
+                >
                   <table>
                     <thead>
                       <tr>
@@ -862,7 +872,12 @@ export function Admin() {
                 plan yourself, then mark the retest handled.
               </p>
               {data.retests?.length ? (
-                <div className="academy-table-wrap">
+                <div
+                  className="academy-table-wrap"
+                  role="region"
+                  aria-label="Retests after week 12"
+                  tabIndex={0}
+                >
                   <table>
                     <thead>
                       <tr>
@@ -938,7 +953,12 @@ export function Admin() {
                 contacted.
               </p>
               {data.waitlist?.length ? (
-                <div className="academy-table-wrap">
+                <div
+                  className="academy-table-wrap"
+                  role="region"
+                  aria-label="Coaching waiting list"
+                  tabIndex={0}
+                >
                   <table>
                     <thead>
                       <tr>
@@ -992,7 +1012,12 @@ export function Admin() {
                 first PDF download and, for a £50 plan, when it reached the
                 account and when its PDF was downloaded.
               </p>
-              <div className="academy-table-wrap">
+              <div
+                className="academy-table-wrap"
+                role="region"
+                aria-label="Purchases"
+                tabIndex={0}
+              >
                 <table>
                   <thead>
                     <tr>
@@ -1142,7 +1167,12 @@ export function Admin() {
                   {busy ? "Uploading…" : "Upload file"}
                 </button>
               </form>
-              <div className="academy-table-wrap">
+              <div
+                className="academy-table-wrap"
+                role="region"
+                aria-label="Uploaded media"
+                tabIndex={0}
+              >
                 <table>
                   <thead>
                     <tr>

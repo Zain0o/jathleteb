@@ -26,7 +26,8 @@ export function ProtectedVideo({
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [fullscreen, setFullscreen] = useState(false),
-    [needsPlay, setNeedsPlay] = useState(false);
+    [needsPlay, setNeedsPlay] = useState(false),
+    [portrait, setPortrait] = useState(false);
   useEffect(() => {
     setFullscreen(Boolean(frame.current?.requestFullscreen));
   }, []);
@@ -144,7 +145,7 @@ export function ProtectedVideo({
     <div className="protected-lesson">
       <div
         ref={frame}
-        className="protected-video-frame"
+        className={`protected-video-frame${portrait ? " is-portrait" : ""}`}
         onContextMenu={(event) => event.preventDefault()}
         onDragStart={(event) => event.preventDefault()}
       >
@@ -161,6 +162,13 @@ export function ProtectedVideo({
               src={grant.url}
               aria-label={title}
               onEnded={onEnded}
+              onLoadedMetadata={(event) =>
+                // Phone-shot technique videos are tall; give them a tall frame.
+                setPortrait(
+                  event.currentTarget.videoHeight >
+                    event.currentTarget.videoWidth,
+                )
+              }
               onPlay={() => setNeedsPlay(false)}
               onError={() => {
                 release();

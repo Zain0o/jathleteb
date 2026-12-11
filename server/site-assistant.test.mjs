@@ -209,3 +209,21 @@ test("price wording does not override decisions or unfamiliar personal questions
     assert.equal(result.guide, undefined, question);
   }
 });
+
+test("level answer matches Josh's confirmed table, including zero reps and muscle-ups", () => {
+  const levels = answerQuestion("how is my level decided?").answer.reply;
+  assert.match(levels, /Beginner is 0–9 pull-ups, 0–14 dips and 0–19 push-ups/);
+  assert.match(
+    levels,
+    /Intermediate is 10–20 pull-ups, 15–30 dips and 20–50 push-ups/,
+  );
+  assert.match(
+    levels,
+    /Advanced is 21 or more pull-ups, 31 or more dips and 51 or more push-ups/,
+  );
+  assert.match(
+    levels,
+    /0 is Beginner, 1–5 is Intermediate and 6 or more is Advanced/,
+  );
+  assert.match(levels, /Beginner with assisted or negative reps/);
+});

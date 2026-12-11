@@ -46,7 +46,7 @@ Every media GET/HEAD/range request still checks the application session and cour
 
 ## Payment and email rehearsal before launch
 
-Create Stripe **sandbox** prices: £250 one-time for each finished course, £200 monthly for coaching, £500 one-time for 12 weeks. Keep coaching separate from courses. Add course Price IDs in coach studio; configure coaching Price IDs, Stripe key/signing secret and synthetic private destination on the API host. Configure Stripe's Customer Portal cancellation/payment-method features. Customer portal sessions use only a server-owned saved customer reference.
+Create Stripe **sandbox** prices: £250 one-time for each 12-week programme, £25 one-time for each weekly PDF, £50 one-time for the customised plan, £200 one-time for 4-week coaching and £500 one-time for 12-week coaching (a monthly £200 price is only needed for existing subscribers). Keep coaching separate from courses. Add course Price IDs in coach studio; configure coaching Price IDs, Stripe key/signing secret and synthetic private destination on the API host. Configure Stripe's Customer Portal cancellation/payment-method features. Customer portal sessions use only a server-owned saved customer reference.
 
 Test register → actual verification email → sign-in → each purchase → signed webhook → purchase history → entitled lesson/check-in/WhatsApp access. Exercise delayed payment, retry, cancellation, renewal, failed renewal, refund/dispute, wrong user, password reset and account deletion on the deployed origin. A return URL never grants access. Sandbox adapters and local test emails are not evidence of provider delivery. Keep live payment opt-in off until this rehearsal, final content, prices and policies are approved.
 
