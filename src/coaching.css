@@ -89,6 +89,37 @@
 .offer-coaching > .button {
   margin-top: auto;
 }
+/* The customised plan suits every level, so on wide screens it sits below the
+   level panel and coaching as one horizontal card. */
+.offers-layout > .offer-customised {
+  grid-column: 1 / -1;
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  column-gap: calc(var(--offer-padding) * 1.5);
+  background: var(--surface);
+  border: 1px solid var(--surface);
+}
+.offer-customised .course-banner {
+  margin: calc(-1 * var(--offer-padding));
+  margin-right: 0;
+  min-height: 100%;
+}
+.offer-customised .offer-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.offer-customised .offer-body > .button {
+  margin-top: auto;
+  width: 100%;
+  max-width: 440px;
+  min-height: 60px;
+  gap: 18px;
+  padding-inline: 20px;
+  font-size: 17px;
+  white-space: normal;
+}
 @media (max-width: 1100px) and (min-width: 1000px) {
   .offers-layout .offer {
     --offer-padding: 22px;
@@ -112,6 +143,17 @@
   }
   .offers-layout > .offer-coaching {
     margin-top: 20px;
+  }
+  .offers-layout > .offer-customised {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .offer-customised .course-banner {
+    margin: calc(-1 * var(--offer-padding));
+    margin-bottom: 0;
+    min-height: 250px;
+  }
+  .offer-customised .offer-body > .button {
+    max-width: none;
   }
 }
 @media (max-width: 767px) {

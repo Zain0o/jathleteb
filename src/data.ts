@@ -1,6 +1,44 @@
 export type Level = "beginner" | "intermediate" | "advanced";
 export const levels: Level[] = ["beginner", "intermediate", "advanced"];
 export const coursePrice = 250;
+// Paid products are bought on the learning platform. The catalogue is open to
+// signed-out visitors; buying asks them to create an account first.
+export const checkout = {
+  catalogue: (level?: Level) =>
+    level ? `/learn/courses?level=${level}` : "/learn/courses",
+  coaching: "/learn/courses#coaching-plans-title",
+};
+export const pdfPrice = 25;
+export const customisedPlan = {
+  price: 50,
+  includes: [
+    "A 7-day split built around your answers",
+    "Sets, reps, rest and assistance adjusted to you",
+    "Reviewed by Josh and delivered as a PDF",
+  ],
+};
+export type Reps = {
+  pullups: number;
+  dips: number;
+  pushups: number;
+  muscleups: number;
+};
+// Josh's confirmed level table, the same rule as levelForReps in
+// server/training-policy.mjs and the platform quiz: the level most of the four
+// answers fall in, the lower level on a tie. Zero pull-ups, dips or push-ups
+// starts at Beginner with assisted or negative reps.
+export function levelForReps(reps: Reps): Level {
+  if (!reps.pullups || !reps.dips || !reps.pushups) return "beginner";
+  const counts = [0, 0, 0];
+  for (const vote of [
+    reps.pullups <= 9 ? 0 : reps.pullups <= 20 ? 1 : 2,
+    reps.dips <= 14 ? 0 : reps.dips <= 30 ? 1 : 2,
+    reps.pushups <= 19 ? 0 : reps.pushups <= 50 ? 1 : 2,
+    reps.muscleups === 0 ? 0 : reps.muscleups <= 5 ? 1 : 2,
+  ])
+    counts[vote]++;
+  return levels[counts.indexOf(Math.max(...counts))];
+}
 export const onlineCoaching = {
   fourWeekPrice: 200,
   twelveWeekPrice: 500,
@@ -23,8 +61,8 @@ export const programmes = {
     coaching:
       "https://jathlete-b-site-6dbc.thinkific.com/courses/copy-of-beginner-12-week-calisthenics-programme-1",
     pdf: "https://jathleteb.sellfy.store/p/beginner-calisthenics-plan/",
-    entry: "No entry requirements. Start where you are.",
-    pdfEntry: "For those just starting their calisthenics journey.",
+    entry:
+      "0-9 pull-ups, 0-14 dips, 0-19 push-ups and no muscle-ups yet. Can’t do a rep? Start here with assisted or negative reps.",
     coachingCopy:
       "Build the foundations with a clear plan for your first 12 weeks.",
     pdfCopy:
@@ -36,8 +74,7 @@ export const programmes = {
     coaching:
       "https://jathlete-b-site-6dbc.thinkific.com/courses/copy-of-intermediate-12-week-calisthenics-programme-1",
     pdf: "https://jathleteb.sellfy.store/p/intermediate-calisthenics-programme/",
-    entry: "8 pull-ups, 15 dips and 30 push-ups.",
-    pdfEntry: "Guide: 8-10 clean pull-ups and 20-30 clean dips.",
+    entry: "10-20 pull-ups, 15-30 dips, 20-50 push-ups and 1-5 muscle-ups.",
     coachingCopy:
       "Go beyond the basics with progressive strength and endurance work.",
     pdfCopy:
@@ -49,8 +86,7 @@ export const programmes = {
     coaching:
       "https://jathlete-b-site-6dbc.thinkific.com/courses/ai-placeholder-1",
     pdf: "https://jathleteb.sellfy.store/p/advanced-calisthenics-programme/",
-    entry: "20 pull-ups, 30 dips and 50 push-ups.",
-    pdfEntry: "Guide: 15-20 clean pull-ups, a muscle-up and 30+ dips.",
+    entry: "21+ pull-ups, 31+ dips, 51+ push-ups and 6+ muscle-ups.",
     coachingCopy:
       "Push your strength and endurance with a structured, demanding training block.",
     pdfCopy:
@@ -64,7 +100,6 @@ export const programmes = {
     coaching: string;
     pdf: string;
     entry: string;
-    pdfEntry: string;
     coachingCopy: string;
     pdfCopy: string;
     lessons: number;
