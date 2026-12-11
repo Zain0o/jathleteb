@@ -193,6 +193,8 @@ for (const engine of [chromium, webkit]) {
           };
         } else if (path === "/api/auth/logout") data = { ok: true };
         else if (path === "/api/courses") data = { courses: [] };
+        else if (path === "/api/retests") data = { retests: [] };
+        else if (path === "/api/support") data = { requests: [] };
         else if (path === "/api/coaching")
           data = { checkout: "not-connected", orders: [] };
         else if (path === "/api/dashboard")
