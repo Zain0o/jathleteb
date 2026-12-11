@@ -117,7 +117,8 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
               pushups: Number(f.get("pushups")),
               muscleups: Number(f.get("muscleups")),
               needsDiscussion: f.get("needsDiscussion") === "on",
-              aiConsent: f.get("aiConsent") === "on",
+              // Customers are not offered AI drafting; always send no permission.
+              aiConsent: false,
             };
             try {
               const result = await api<{
@@ -298,16 +299,6 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                     ))}
                   </fieldset>
                 )}
-                <label className="academy-checkbox">
-                  <input name="aiConsent" type="checkbox" />
-                  <span>
-                    Optional: Josh may use an AI service (Groq) to prepare a
-                    draft from my training answers. Josh reviews it before I
-                    receive it. Injury answers are never sent to the AI service.
-                    Leave this unchecked for manual review. Do not enter other
-                    sensitive personal details.
-                  </span>
-                </label>
               </fieldset>
               <p className="academy-help">
                 This sends your details to Josh. It does not buy a package or
