@@ -2,6 +2,7 @@ import { InstagramLogoIcon } from "@phosphor-icons/react/dist/csr/InstagramLogo"
 import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
 import { onlineCoaching } from "../data";
 import { ActionLabel } from "./ActionLabel";
+import { ProgrammePicture } from "../platform/CourseCover";
 import "../coaching.css";
 
 export function OnlineCoaching() {
@@ -11,9 +12,15 @@ export function OnlineCoaching() {
       className="offer offer-coaching"
       aria-labelledby="coaching-heading"
     >
-      <div className="offer-title">
-        <h3 id="coaching-heading">Online coaching</h3>
-        <span>Personalised · all levels</span>
+      <div className="course-banner">
+        <ProgrammePicture
+          kind="coaching"
+          sizes="(min-width: 1000px) 33vw, 100vw"
+        />
+        <div className="offer-title">
+          <h3 id="coaching-heading">Online coaching</h3>
+          <span>Personalised · all levels</span>
+        </div>
       </div>
       <div className="coaching-prices" aria-label="Online coaching prices">
         <div className="price">

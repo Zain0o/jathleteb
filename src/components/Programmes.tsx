@@ -6,7 +6,7 @@ import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { SquaresFourIcon } from "@phosphor-icons/react/dist/csr/SquaresFour";
 import { EnvelopeSimpleIcon } from "@phosphor-icons/react/dist/csr/EnvelopeSimple";
 import { ActionLabel } from "./ActionLabel";
-import { CourseCover } from "../platform/CourseCover";
+import { CourseCover, ProgrammePicture } from "../platform/CourseCover";
 import { levels, programmes, coursePrice } from "../data";
 import type { Level } from "../data";
 import { Reveal } from "./Motion";
@@ -271,9 +271,16 @@ export function Programmes() {
               </button>
             </article>
             <article className="offer offer-pdf">
-              <div className="offer-title">
-                <h3>PDF programme</h3>
-                <span>Train at your own pace</span>
+              <div className="course-banner">
+                <ProgrammePicture
+                  kind="pdf"
+                  level={level}
+                  sizes="(min-width: 1000px) 33vw, (min-width: 768px) 50vw, 100vw"
+                />
+                <div className="offer-title">
+                  <h3>PDF programme</h3>
+                  <span>Train at your own pace</span>
+                </div>
               </div>
               <div className="price">
                 <span className="price-from">From </span>£25

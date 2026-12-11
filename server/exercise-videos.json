@@ -5,6 +5,10 @@
       "title": "Australian pull",
       "exercises": ["Australian pulls"]
     },
+    "australian-pulls-to-push-ups": {
+      "title": "Australian pulls into push-ups",
+      "exercises": ["Australian pulls into push-ups"]
+    },
     "burpees": {
       "title": "Burpees",
       "exercises": ["Burpees"]
@@ -52,6 +56,10 @@
       "title": "Dip hold",
       "exercises": ["Dip hold"]
     },
+    "dips": {
+      "title": "Dips",
+      "exercises": ["Dips", "Bodyweight dips", "Max dips test"]
+    },
     "elevated-pike-push-up": {
       "title": "Elevated pike push-ups",
       "exercises": ["Elevated pike push-ups"]
@@ -83,6 +91,10 @@
     "high-pulls": {
       "title": "High pulls",
       "exercises": ["High pulls"]
+    },
+    "hip-flexor-lifts": {
+      "title": "Hip flexor lifts",
+      "exercises": ["Hip flexor lifts"]
     },
     "hollow-body-hold": {
       "title": "Hollow body hold",
@@ -119,13 +131,13 @@
       "title": "Pause-rep push-ups",
       "exercises": ["Pause-rep push-ups"]
     },
-    "pike-holds": {
-      "title": "Pike hold",
-      "exercises": ["Pike hold (top)"]
-    },
-    "pike-holds-at-the-bottom": {
+    "pike-holds-at-bottom": {
       "title": "Pike hold (bottom)",
       "exercises": ["Pike hold (bottom)"]
+    },
+    "pike-holds-at-top": {
+      "title": "Pike hold (top)",
+      "exercises": ["Pike hold (top)"]
     },
     "pike-push-ups": {
       "title": "Pike push-ups",
@@ -135,9 +147,17 @@
       "title": "Plank",
       "exercises": ["Plank"]
     },
+    "pseudo-push-up": {
+      "title": "Pseudo push-ups",
+      "exercises": ["Pseudo push-ups"]
+    },
     "pull-ups": {
       "title": "Pull-ups",
       "exercises": ["Pull-ups", "Bodyweight pull-ups", "Max pull-ups test"]
+    },
+    "pulls-to-push-ups": {
+      "title": "Pull-ups into push-ups",
+      "exercises": ["Pull-ups into push-ups", "Pull-ups into push-ups ladder"]
     },
     "push-ups": {
       "title": "Push-ups",
@@ -174,6 +194,10 @@
     "straight-bar-dips": {
       "title": "Straight bar dips",
       "exercises": ["Straight bar dips"]
+    },
+    "wall-walks": {
+      "title": "Wall walks",
+      "exercises": ["Wall walks"]
     },
     "weighted-dip": {
       "title": "Weighted dips",
