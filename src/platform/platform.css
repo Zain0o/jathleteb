@@ -652,6 +652,9 @@
   color: #d8ebbd !important;
 }
 .academy-table-wrap {
+  /* Containing block for the absolutely positioned .sr-only labels inside the
+     tables, which otherwise stretch the whole page sideways on mobile. */
+  position: relative;
   overflow-x: auto;
   margin: 24px 0;
   border: 1px solid var(--line);
@@ -1390,6 +1393,21 @@
 .coaching-purchase {
   max-width: none;
   margin-block: 32px;
+}
+/* Account page: keep the retest card and the card after it from touching. */
+.level-retest {
+  max-width: none;
+  margin-bottom: 32px;
+}
+.level-retest-item {
+  display: grid;
+  gap: 8px;
+}
+.level-retest-item > h3 {
+  margin: 0;
+}
+.account-deletion + .support-form {
+  margin-top: 32px;
 }
 #coaching-plans-title {
   scroll-margin-top: 96px;

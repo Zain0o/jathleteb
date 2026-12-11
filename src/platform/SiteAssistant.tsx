@@ -55,6 +55,7 @@ export function SiteAssistant({
     };
   }, [guideTopic, requestId, demo]);
   const prefix = demo ? "/learn/demo" : "/learn";
+  const reply = guideReply ?? exchange?.match.answer.reply ?? "";
   function ask(raw: string) {
     const question = raw.trim();
     if (!question || delivery === "sending") return;
@@ -135,7 +136,7 @@ export function SiteAssistant({
         {exchange && (
           <div className="assistant-answer" aria-live="polite">
             <h2>{exchange.question}</h2>
-            <p>{guideReply ?? exchange.match.answer.reply}</p>
+            <p>{reply}</p>
             {exchange.match.guide === "recommendation" && (
               <div
                 className="assistant-starters"
@@ -207,7 +208,10 @@ export function SiteAssistant({
                 <>
                   <p>
                     {exchange.match.handoff
-                      ? "Send it below and you'll hear back within 48 hours."
+                      ? // Most handoff answers already say this; don't repeat it.
+                        /hear back within 48 hours/.test(reply)
+                        ? ""
+                        : "Send it below and you'll hear back within 48 hours."
                       : "Need advice about your own situation?"}{" "}
                     Only the question shown above will be shared.
                   </p>
