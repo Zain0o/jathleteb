@@ -203,7 +203,8 @@ export async function accountRoutes(app, { db, config, stripe }) {
           max: 5,
           timeWindow: "15 minutes",
           hook: "preHandler",
-          keyGenerator: (request) => request.user?.id ?? request.ip,
+          keyGenerator: (request) =>
+            request.user?.id ?? app.rateLimitIp(request),
         },
       },
     },

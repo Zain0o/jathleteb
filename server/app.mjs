@@ -7,6 +7,7 @@ import staticPlugin from "@fastify/static";
 import helmet from "@fastify/helmet";
 import Stripe from "stripe";
 import path from "node:path";
+import { rateLimitIp } from "./proxy.mjs";
 import { readFile } from "node:fs/promises";
 import { authRoutes } from "./auth.mjs";
 import { learningRoutes } from "./learning.mjs";
@@ -36,9 +37,11 @@ export async function buildApp({
     bodyLimit: 1024 * 1024,
     trustProxy: config.trustedProxy ?? false,
   });
+  app.decorate("rateLimitIp", (request) => rateLimitIp(request, config));
   await app.register(helmet, { contentSecurityPolicy: false });
   await app.register(cookie);
   await app.register(rateLimit, {
+    keyGenerator: app.rateLimitIp,
     max: 180,
     timeWindow: "1 minute",
     allowList: (request) => !request.url.startsWith("/api/"),

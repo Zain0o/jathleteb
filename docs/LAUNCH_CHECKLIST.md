@@ -28,3 +28,30 @@
 13. **Domain**: Cloudflare DNS for `jathleteb.com` (preserve mail records), then update `index.html`, `public/sitemap.xml`, `public/robots.txt` and the origin in the build from `jathleteb-site.vercel.app`.
 14. **Rehearse** on the final origin in Stripe test mode, then one small live payment and refund, before announcing.
 15. **CI check**: add `npm run check:guide-bundle` to `.github/workflows/quality.yml` (needs the GitHub `workflow` scope).
+
+## Client IPs and rate limits
+
+Both proxy settings are off by default: without them, forwarding headers are
+ignored and rate limits use the socket IP. Behind Render's proxy this can put
+multiple visitors in the same bucket.
+
+For Cloudflare, set `TRUST_CLOUDFLARE_IP=1` only after origin access controls
+ensure requests can arrive only through your trusted Cloudflare path and that
+Cloudflare overwrites `CF-Connecting-IP`. DNS proxying alone does not block the
+direct Render URL. Verify that direct-origin requests are rejected before
+enabling this setting; if this cannot be guaranteed, leave it at `0`.
+This mode accepts a single valid IPv4 or IPv6 address, preserves the limiter's IPv6 /64 subnet buckets and IPv4-mapped address normalization,
+and falls back to the normal request IP for missing or invalid headers.
+
+Alternatively, `TRUSTED_PROXY_CIDR` accepts a comma-separated list of controlled
+proxy IPs/CIDRs for Fastify's right-to-left `X-Forwarded-For` trust-chain handling.
+Use only proxies that sanitize forwarding headers; never trust every address or
+a shared Render ingress without origin access controls. Cloudflare's valid
+header takes precedence when both settings are enabled.
+
+Verify two distinct client IPs get independent login limits (12 requests per
+15 minutes) and API limits (180 per minute). Spoofed headers must not change
+buckets with both settings off. Stripe delivery has its own 1,000-per-minute
+bucket per resolved IP, so visitor traffic cannot consume it; signature
+verification and event deduplication still apply. These are in-memory limits
+per server process, not a distributed limit across replicas.

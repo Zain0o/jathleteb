@@ -83,7 +83,7 @@ export async function mfaRoutes(app, { db, config, issueSession }) {
       rateLimit: {
         max: 10,
         timeWindow: "15 minutes",
-        keyGenerator: (request) => request.user?.id ?? request.ip,
+        keyGenerator: (request) => request.user?.id ?? app.rateLimitIp(request),
       },
     },
   };
