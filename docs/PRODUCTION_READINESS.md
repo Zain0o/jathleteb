@@ -1,5 +1,7 @@
 # Production readiness — 12 November 2026
 
+> Update, 11 December 2026: see the [launch checklist](LAUNCH_CHECKLIST.md) for what is still open now.
+
 > Security update, 13 November: required app-level coach MFA is now implemented. Josh's hosted enrolment and provider-account MFA remain outstanding. See [coach security](COACH_SECURITY.md); the original audit below remains a dated snapshot.
 
 > Later update, 12 November: the reviewed application is now deployed to the live-checkout service, a hosted-data recovery drill and API/email/checkout-expiry rehearsals have passed, and custom domains are prepared but unverified. The owner has also confirmed the company/address, coach email and alert recipient, and chosen free preparation only; the policies contain the company details and a coach account is prepared pending password setup and verification. See [production operations progress](PRODUCTION_OPERATIONS.md) for current evidence and unresolved access/launch gates. The table below records the earlier audit snapshot. Public launch is still not ready.
