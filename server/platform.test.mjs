@@ -96,7 +96,20 @@ test("Cloudflare IP validation is opt-in and normalizes valid addresses", () => 
   );
   assert.equal(
     rateLimitIp(request("2001:0db8:0:0:0:0:0:1"), { trustCloudflareIp: true }),
-    "2001:db8::1",
+    "2001:db8::",
+  );
+  for (const value of ["2001:db8::1", "2001:db8::2"])
+    assert.equal(
+      rateLimitIp(request(value), { trustCloudflareIp: true }),
+      "2001:db8::",
+    );
+  assert.equal(
+    rateLimitIp(request("::ffff:203.0.113.1"), { trustCloudflareIp: true }),
+    "203.0.113.1",
+  );
+  assert.equal(
+    rateLimitIp({ ...request(undefined), ip: "2001:db8::1234" }, {}),
+    "2001:db8::",
   );
   for (const value of [
     undefined,

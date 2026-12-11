@@ -40,7 +40,7 @@ ensure requests can arrive only through your trusted Cloudflare path and that
 Cloudflare overwrites `CF-Connecting-IP`. DNS proxying alone does not block the
 direct Render URL. Verify that direct-origin requests are rejected before
 enabling this setting; if this cannot be guaranteed, leave it at `0`.
-This mode accepts a single valid IPv4 or IPv6 address, normalizes IPv6 spelling,
+This mode accepts a single valid IPv4 or IPv6 address, preserves the limiter's IPv6 /64 subnet buckets and IPv4-mapped address normalization,
 and falls back to the normal request IP for missing or invalid headers.
 
 Alternatively, `TRUSTED_PROXY_CIDR` accepts a comma-separated list of controlled

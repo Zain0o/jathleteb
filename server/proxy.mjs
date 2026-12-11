@@ -1,11 +1,10 @@
 import { isIP } from "node:net";
+import { normalizeIP } from "@fastify/rate-limit";
 
 function normalizeIp(value) {
   if (typeof value !== "string" || value.includes("%")) return null;
-  const version = isIP(value);
-  if (version === 4) return value;
-  if (version === 6) return new URL(`http://[${value}]/`).hostname.slice(1, -1);
-  return null;
+  // Preserve the plugin defaults: IPv6 /64 buckets and mapped IPv4 folding.
+  return isIP(value) ? normalizeIP(value) : null;
 }
 
 // Header syntax is not proof of provenance: opt-in requires a protected origin.
