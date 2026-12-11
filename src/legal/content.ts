@@ -138,14 +138,14 @@ export const policies: Record<
       {
         title: "Who can receive it",
         paragraphs: [
-          "Josh and authorised service administrators can access the information needed to run your training service. The hosting provider (Vercel for the website), the configured database/media host, Stripe for checkout, and Resend when used for account emails process the relevant information to deliver those features. Final backend hosting, storage locations and any overseas-transfer safeguards must be identified before launch; they are not yet confirmed in this preview.",
+          "Josh and authorised service administrators can access the information needed to run your training service. The planned production providers are Render in Frankfurt for the app and server, Supabase in London (eu-west-2) for the database and storage, Stripe for payments, and Resend for email. These providers process the relevant information to deliver those features. Final service-provider arrangements and any overseas-transfer safeguards must be confirmed before public launch.",
           "Instagram enquiries and WhatsApp coaching take place with those services under their own privacy terms. Private WhatsApp access is released only to the entitled paid coaching customer. Joining a WhatsApp group may make your profile or phone number visible to its members according to WhatsApp’s settings; check these before joining. Your check-ins or photos are not public testimonials without separate permission.",
         ],
       },
       {
         title: "Sensitive information",
         paragraphs: [
-          "Share training feedback only. Do not submit medical records, diagnoses, injury details or other sensitive personal information through the current forms. If coaching later requires health information, Josh must first explain the purpose, provide a suitable confidential route and establish the additional legal condition needed to handle it. Permission for ordinary account processing does not automatically authorise processing health information. Contact Josh if sensitive information has been sent by mistake.",
+          "The training intake allows optional brief notes about injuries or movement limitations so Josh can adjust your training safely. Keep these notes relevant to your training; do not share full medical records, a medical history or sensitive clinical documents. Injury or movement limitation notes can be health information. Permission for ordinary account processing does not automatically authorise processing health information. Contact Josh if you have shared sensitive information beyond what is needed for your training by mistake.",
         ],
       },
       {
