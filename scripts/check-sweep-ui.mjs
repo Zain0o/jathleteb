@@ -470,9 +470,12 @@ async function checkTrackingDrafts(browser, label) {
     );
     try {
       await page.goto(origin + (skill ? "/learn/progress" : "/learn/checkins"));
-      const field = page.getByLabel(skill ? "Skill" : "Your update", {
-        exact: true,
-      });
+      const field = page.getByLabel(
+        skill ? "Skill" : "How it felt (optional)",
+        {
+          exact: true,
+        },
+      );
       await field.fill("First training update");
       if (skill) await page.getByLabel("Result", { exact: true }).fill("10");
       const submitted = page.waitForRequest(
