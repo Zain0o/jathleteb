@@ -4,32 +4,67 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "dev:api": "node --env-file-if-exists=.env server/index.mjs",
+    "coach:create": "node --env-file-if-exists=.env server/create-coach.mjs",
+    "test:platform": "node --test server/platform.test.mjs server/coaching.test.mjs server/account.test.mjs server/release.test.mjs server/storage.test.mjs server/static.test.mjs server/confirmations.test.mjs server/mfa.test.mjs server/plan-reviews.test.mjs server/programmes.test.mjs server/products.test.mjs server/coaching-blocks.test.mjs server/swaps.test.mjs server/exercise-videos.test.mjs server/trial-support.test.mjs server/trial-weeks.test.mjs server/site-assistant.test.mjs server/assistant-guides.test.mjs server/progress.test.mjs",
+    "test:postgres": "node --test server/concurrency.test.mjs",
+    "test:session-ui": "node scripts/check-session-race.mjs",
+    "test:sweep-ui": "node scripts/check-sweep-ui.mjs",
+    "test:workflow": "node --test scripts/workflow.test.mjs scripts/ship-pr.test.mjs scripts/browser-policy.test.mjs scripts/ci-profile.test.mjs scripts/quick-check.test.mjs scripts/platform-ci.test.mjs scripts/checkin-questions.test.mjs",
+    "check:quick": "node scripts/quick-check.mjs",
+    "hooks:install": "node scripts/install-hooks.mjs",
+    "ci:profile": "node scripts/ci-profile.mjs",
+    "ci:benchmark": "node scripts/benchmark-platform.mjs",
+    "check:dagger": "node scripts/dagger-check.mjs",
+    "pr:verify": "node scripts/verify-pr.mjs",
+    "pr:ship": "node scripts/ship-pr.mjs",
     "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build && node scripts/prerender.mjs && node scripts/verify-security.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "check": "tsc -b",
     "verify:content": "node scripts/verify-content.mjs",
-    "verify:security": "node scripts/verify-security.mjs"
+    "verify:security": "node scripts/verify-security.mjs",
+    "test:plan-review-ui": "node scripts/check-plan-review-ui.mjs",
+    "test:programme-ui": "node scripts/check-programme-ui.mjs",
+    "test:trial-ui": "node scripts/check-trial-ui.mjs",
+    "check:guide-bundle": "node scripts/check-guide-bundle.mjs"
   },
   "dependencies": {
-    "@fontsource/barlow-condensed": "^5.3.0",
-    "@fontsource/manrope": "^5.3.0",
+    "@electric-sql/pglite": "^0.5.13",
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/helmet": "^13.2.0",
+    "@fastify/multipart": "^10.1.6",
+    "@fastify/rate-limit": "^11.2.1",
+    "@fastify/static": "^10.1.8",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/manrope": "^5.3.2",
     "@phosphor-icons/react": "^2.1.10",
-    "motion": "^14.7.1",
+    "fastify": "^5.12.7",
+    "motion": "^14.14.0",
     "ogl": "^1.0.11",
+    "otpauth": "9.6.0",
+    "pg": "^8.23.1",
+    "qrcode-generator": "2.0.4",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "stripe": "^23.1.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
-    "@playwright/test": "^1.64.1",
-    "@types/react": "^19.3.0",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.1.2",
-    "lighthouse": "^13.5.0",
-    "prettier": "^3.9.10",
-    "sharp": "^0.35.5",
+    "@vitejs/plugin-react": "^6.3.1",
+    "lighthouse": "^13.7.0",
+    "prettier": "^3.10.2",
+    "sharp": "^0.35.6",
     "typescript": "^7.0.2",
-    "vite": "^8.3.5"
+    "vite": "^8.4.1"
+  },
+  "overrides": {
+    "@fastify/static": {
+      "glob": "^14.0.3"
+    }
   }
 }

@@ -1,3 +1,4 @@
+import { clickedBackdrop } from "./dialogBackdrop";
 import {
   Component,
   lazy,
@@ -32,6 +33,22 @@ class CarouselBoundary extends Component<
   }
 }
 
+// From 768px the static cards start at the section's content edge, in line
+// with the heading; narrower screens centre one card at a time.
+const startAligned = () => matchMedia("(min-width: 768px)").matches;
+function cardScroll(track: HTMLElement, card: HTMLElement) {
+  if (startAligned())
+    return (
+      card.offsetLeft -
+      (Number.parseFloat(getComputedStyle(track).scrollPaddingInlineStart) || 0)
+    );
+  return card.offsetLeft - track.clientWidth / 2 + card.clientWidth / 2;
+}
+
+function clampScroll(track: HTMLElement, left: number) {
+  return Math.min(Math.max(left, 0), track.scrollWidth - track.clientWidth);
+}
+
 export function TrainingCarousel() {
   const shell = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -44,7 +61,16 @@ export function TrainingCarousel() {
     "pending",
   );
   const [active, setActive] = useState(0);
+  // Card the buttons or arrow keys asked for while the track scrolls to it.
+  // Scroll events during that scroll must not overwrite the announced card.
+  const requested = useRef<number | null>(null);
   const [viewed, setViewed] = useState(0);
+  // The closed lightbox renders no <img>, so its photo is only fetched once
+  // someone opens it instead of competing with the hero on first load.
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  // Set when the static track holds focus as the enhanced carousel takes
+  // over; the track then becomes inert and focus must move with it.
+  const moveFocus = useRef(false);
   const onError = useCallback(() => {
     api.current = null;
     setPhase("static");
@@ -52,7 +78,12 @@ export function TrainingCarousel() {
   const onReady = useCallback((handle: CarouselApi) => {
     api.current = handle;
   }, []);
-  const onReveal = useCallback(() => setPhase("enhanced"), []);
+  const onReveal = useCallback(() => {
+    moveFocus.current = Boolean(
+      track.current?.contains(document.activeElement),
+    );
+    setPhase("enhanced");
+  }, []);
 
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)");
@@ -87,6 +118,13 @@ export function TrainingCarousel() {
   }, []);
 
   const enhanced = !reduce && phase === "enhanced";
+  useEffect(() => {
+    if (!enhanced || !moveFocus.current) return;
+    moveFocus.current = false;
+    shell.current
+      ?.querySelector<HTMLElement>(".flex-carousel")
+      ?.focus({ preventScroll: true });
+  }, [enhanced]);
   function goTo(index: number) {
     const next = (index + trainingPhotos.length) % trainingPhotos.length;
     if (enhanced && api.current) {
@@ -94,13 +132,61 @@ export function TrainingCarousel() {
       return;
     }
     const el = track.current?.children[next] as HTMLElement | undefined;
-    if (el && track.current)
+    if (el && track.current) {
+      const target = clampScroll(track.current, cardScroll(track.current, el));
+      // Near the end several start-aligned cards share the last scroll
+      // position, so stepping between them does not move the track.
+      requested.current =
+        Math.abs(track.current.scrollLeft - target) > 2 ? next : null;
       track.current.scrollTo({
-        left:
-          el.offsetLeft - track.current.clientWidth / 2 + el.clientWidth / 2,
+        left: target,
         behavior: reduce ? "instant" : "smooth",
       });
+    }
     setActive(next);
+  }
+  function step(delta: 1 | -1) {
+    if (enhanced && api.current) {
+      if (delta > 0) api.current.next();
+      else api.current.previous();
+      return;
+    }
+    // Every press moves one card and wraps at either end, so the announced
+    // position reaches every photo even where the track itself cannot move.
+    goTo(active + delta);
+  }
+
+  function syncActive() {
+    const el = track.current;
+    if (enhanced || !el) return;
+    const pending = requested.current;
+    if (pending !== null) {
+      const card = el.children[pending] as HTMLElement | undefined;
+      const target = card ? clampScroll(el, cardScroll(el, card)) : 0;
+      if (Math.abs(el.scrollLeft - target) > 2) return;
+      requested.current = null;
+      return;
+    }
+    // At the end, keep a trailing card that was stepped to rather than
+    // snapping the announcement back to the first card at that edge.
+    const max = el.scrollWidth - el.clientWidth;
+    const current = el.children[active] as HTMLElement | undefined;
+    if (
+      current &&
+      el.scrollLeft >= max - 2 &&
+      cardScroll(el, current) >= max - 2
+    )
+      return;
+    let closest = 0;
+    let distance = Infinity;
+    Array.from(el.children).forEach((child, index) => {
+      const d = Math.abs(cardScroll(el, child as HTMLElement) - el.scrollLeft);
+      if (d < distance) {
+        closest = index;
+        distance = d;
+      }
+    });
+    setActive(closest);
   }
 
   return (
@@ -122,48 +208,49 @@ export function TrainingCarousel() {
           onKeyDown={(e) => {
             if (e.key === "ArrowRight") {
               e.preventDefault();
-              goTo(active + 1);
+              step(1);
             }
             if (e.key === "ArrowLeft") {
               e.preventDefault();
-              goTo(active - 1);
+              step(-1);
             }
           }}
-          onScroll={() => {
-            if (enhanced || !track.current) return;
-            const centre =
-              track.current.scrollLeft + track.current.clientWidth / 2;
-            let closest = 0;
-            let distance = Infinity;
-            Array.from(track.current.children).forEach((child, index) => {
-              const el = child as HTMLElement;
-              const d = Math.abs(el.offsetLeft + el.clientWidth / 2 - centre);
-              if (d < distance) {
-                closest = index;
-                distance = d;
-              }
-            });
-            setActive(closest);
+          onPointerDown={() => (requested.current = null)}
+          onWheel={() => (requested.current = null)}
+          onTouchStart={() => (requested.current = null)}
+          onFocus={() => (requested.current = null)}
+          onScroll={syncActive}
+          onScrollEnd={() => {
+            // Covers a smooth scroll cut short by focus, resizing or the
+            // browser, so the label never stays on an unreached card.
+            requested.current = null;
+            syncActive();
           }}
         >
           {trainingPhotos.map((photo, index) => (
             <a
               className="carousel-static-photo"
-              href={photo.src}
+              href={photo.full}
               key={photo.src}
               aria-label={`View ${photo.title}`}
               onClick={(e) => {
                 e.preventDefault();
                 setViewed(index);
+                setLightboxOpen(true);
                 lightbox.current?.showModal();
               }}
             >
               <img
                 src={photo.src}
+                srcSet={`${photo.src} ${photo.srcWidth}w, ${photo.full} ${photo.width}w`}
+                // Cards cover a box up to 320 x 365 CSS px (310 px tall on
+                // phones), so a square photo is drawn up to that height wide.
+                sizes="(max-width: 767px) 310px, 365px"
                 alt={photo.alt}
-                width="900"
-                height="1100"
+                width={photo.width}
+                height={photo.height}
                 loading="lazy"
+                decoding="async"
               />
               <span>{photo.title}</span>
             </a>
@@ -210,20 +297,14 @@ export function TrainingCarousel() {
           <button
             className="icon-button"
             aria-label="Previous training photo"
-            onClick={() => {
-              if (enhanced && api.current) api.current.previous();
-              else goTo(active - 1);
-            }}
+            onClick={() => step(-1)}
           >
             <ArrowLeftIcon size={23} />
           </button>
           <button
             className="icon-button"
             aria-label="Next training photo"
-            onClick={() => {
-              if (enhanced && api.current) api.current.next();
-              else goTo(active + 1);
-            }}
+            onClick={() => step(1)}
           >
             <ArrowRightIcon size={23} />
           </button>
@@ -236,8 +317,9 @@ export function TrainingCarousel() {
         ref={lightbox}
         className="photo-dialog"
         aria-label={trainingPhotos[viewed].title}
+        onClose={() => setLightboxOpen(false)}
         onClick={(e) => {
-          if (e.target === lightbox.current) lightbox.current?.close();
+          if (clickedBackdrop(e)) lightbox.current?.close();
         }}
       >
         <button
@@ -247,10 +329,13 @@ export function TrainingCarousel() {
         >
           <XIcon size={27} />
         </button>
-        <img
-          src={trainingPhotos[viewed].src}
-          alt={trainingPhotos[viewed].alt}
-        />
+        {lightboxOpen && (
+          <img
+            src={trainingPhotos[viewed].full}
+            alt={trainingPhotos[viewed].alt}
+            decoding="async"
+          />
+        )}
         <p>{trainingPhotos[viewed].title}</p>
       </dialog>
     </div>

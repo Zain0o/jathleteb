@@ -1,0 +1,74 @@
+.brand-loader {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  padding-block: 24px;
+}
+/* A square in the wordmark's accent colour, echoing its period. */
+.brand-loader .brand-loader-mark {
+  display: block;
+  width: 14px;
+  height: 14px;
+  background: var(--lime, var(--accent));
+  animation: brand-loading-pulse 1.5s ease-in-out infinite alternate;
+}
+.brand-loader .brand-loader-label {
+  font-family: var(--body);
+  font-size: 11px;
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.hero-loading {
+  position: absolute;
+  top: 20px;
+  right: var(--frame-right);
+  pointer-events: none;
+}
+.hero-loading .brand-loader {
+  flex-direction: row;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--bg);
+}
+.hero-loading .brand-loader-mark {
+  width: 10px;
+  height: 10px;
+}
+.academy-footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 25px;
+  margin-bottom: 18px;
+}
+.academy-footer > p {
+  font-size: 11px;
+  color: var(--muted);
+}
+.academy-auth-footer {
+  margin-top: 30px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.academy-footer-brand + .policy-links {
+  margin-top: 0;
+}
+@keyframes brand-loading-pulse {
+  from {
+    opacity: 0.45;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-loader .brand-loader-mark {
+    animation: none;
+  }
+}

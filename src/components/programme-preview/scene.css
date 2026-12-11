@@ -1,0 +1,156 @@
+.programme-scene {
+  & .ss-stage {
+    --ss-font: Manrope, sans-serif;
+    --ss-surface: #1c211b;
+    --ss-canvas: #121412;
+    --ss-chrome: #252b23;
+    --ss-line: #394134;
+    --ss-text-strong: #f1f1eb;
+    --ss-text: #c0c7ba;
+    --ss-text-faint: #a9b0a5;
+    --ss-radius-window: 6px;
+    overflow: hidden;
+    background: #121412;
+  }
+  .ps-window {
+    position: absolute;
+    left: 112px;
+    top: 24px;
+    width: 664px;
+    height: 430px;
+    border: 1px solid #394134;
+    background: var(--ss-surface);
+    border-radius: 6px;
+    box-shadow: none;
+  }
+  .ps-window .ss-window__body {
+    display: flex;
+  }
+  .ps-sidebar {
+    width: 130px;
+    flex: none;
+    padding: 24px 20px;
+    background: #171b16;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    border-right: 1px solid #394134;
+  }
+  .ps-sidebar-label {
+    font-size: 12px;
+    color: var(--ss-text-faint);
+  }
+  .ps-main {
+    min-width: 0;
+    flex: 1;
+    padding: 24px;
+  }
+  .ps-course-title {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 32px;
+    line-height: 1.1;
+    color: #f1f1eb;
+    margin-bottom: 20px;
+    text-transform: uppercase;
+  }
+  .ps-lesson {
+    margin: 0 -12px;
+    border-radius: 4px;
+    border-bottom: 1px solid #394134;
+    --ss-row-title: 13px;
+    --ss-row-line: 18px;
+    will-change: auto;
+  }
+  .ps-lesson[data-selected] {
+    background: #303a25;
+    border-color: transparent;
+  }
+  .ps-lesson svg {
+    color: #c2ed60;
+  }
+  .ps-filler {
+    margin: 0 -12px;
+    opacity: 0.6;
+    will-change: auto;
+  }
+  .ps-detail {
+    position: absolute;
+    bottom: 24px;
+    left: 24px;
+    width: 196px;
+    background: #2c3525;
+    border: 1px solid #596747;
+    padding: 20px;
+    border-radius: 6px;
+    box-shadow: 0 12px 28px #0004;
+  }
+  .ps-progress-label,
+  .ps-progress-foot {
+    font-size: 12px;
+    line-height: 1.5;
+    color: #c0c7ba;
+  }
+  .ps-progress-count {
+    font-family: var(--display);
+    font-size: 58px;
+    font-weight: 800;
+    line-height: 1.1;
+    margin: 8px 0 12px;
+    color: #c2ed60;
+    font-variant-numeric: tabular-nums;
+  }
+  .ps-progress-count span {
+    color: #b0b9a6;
+    font-size: 26px;
+  }
+  .ps-progress-track {
+    height: 4px;
+    background: #4a5640;
+    margin-bottom: 12px;
+  }
+  .ps-progress-track > span {
+    display: block;
+    width: 25%;
+    height: 100%;
+    background: #c2ed60;
+  }
+  .ps-mobile {
+    position: absolute;
+    left: 16px;
+    top: 16px;
+    width: 288px;
+    min-height: 520px;
+    padding: 20px;
+    background: #1c211b;
+    border: 1px solid #394134;
+    border-radius: 6px;
+  }
+  .ps-mobile-top {
+    color: #a9b0a5;
+    font-size: 12px;
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+  .ps-mobile .ps-course-title {
+    font-size: 28px;
+    margin-bottom: 8px;
+  }
+  .ps-mobile .ps-progress {
+    margin-bottom: 12px;
+  }
+  .ps-mobile .ps-progress-count {
+    font-size: 44px;
+    margin-block: 4px 8px;
+  }
+  .ps-mobile .ps-progress-count span {
+    font-size: 24px;
+  }
+  .ps-mobile .ps-progress-foot {
+    display: none;
+  }
+  .ps-mobile .ps-lesson {
+    --ss-row-title: 12px;
+    --ss-row-line: 17px;
+  }
+}

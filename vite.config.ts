@@ -6,6 +6,7 @@ export default defineConfig({
   build: { target: "es2022", sourcemap: false },
   optimizeDeps: { entries: ["index.html"] },
   server: {
+    proxy: { "/api": "http://127.0.0.1:3001" },
     watch: { ignored: ["**/accumulated/**", "**/research/**", "**/design/**"] },
   },
 });

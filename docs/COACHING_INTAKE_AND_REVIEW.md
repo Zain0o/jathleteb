@@ -1,0 +1,46 @@
+# Coaching intake and plan review
+
+Implemented from Josh's questionnaire and follow-up confirmation on 4 December 2026. This is the first integrated delivery slice, not a claim that the entire package catalogue is ready to sell.
+
+## Available now
+
+- Signed-in, email-verified customers submit experience, available days, four rep counts, whether they want weighted calisthenics, any current injury or reason they cannot train (with an optional short note), package interest and optional AI permission at `/learn/training`. Only the £50 customised plan and online coaching ask for a goal: Endurance, Strength or Build muscle / look. Equipment is no longer asked (Josh: customers need the kit, no swaps); older requests that contain it still load and an old client that still sends it is accepted. Programmes link to this page. Submission is not a purchase or reservation.
+- Placement uses Josh's rep thresholds, most votes and the lower level on a tie. A customer who cannot do one pull-up, dip or push-up is placed in Beginner with the easier options from Josh's Beginner guide (band or slow lowers, band or bench dips, hands-raised push-ups) and a gentle pointer to the £50 plan or coaching. An injury or pain answer flags the request for Josh to review first and blocks AI drafting; unclear answers and the discussion checkbox still need review. Weighted programmes need 10 clean pull-ups, 15 dips and 20 squats (Josh's screenshot cut off the squat word). Muscle-ups follow Josh's confirmed table (5 December): 0 is Beginner, 1–5 Intermediate, 6+ Advanced, so zero muscle-ups no longer needs review.
+- Coach Studio → Plan reviews shows requests and private drafts. Only customised and coaching requests can have drafts; fixed PDF and 12-week programme requests cannot.
+- Josh selects a source level after reviewing the answers. Source snapshots come from Josh's final £25 weekly PDFs (6 December 2026); the intermediate Monday dips (5 × 15–20) are now correct in the PDF itself, so no override is applied. The ten 12-week programmes are delivered separately as paid course content (see [12-week programmes](PROGRAMMES.md)).
+- Manual edits and AI revisions increment the version and clear approval. Stale writes and approvals fail. Sending requires approval of that exact version and a server/provider-verified current online coaching purchase belonging to the customer.
+- A customised (£50) plan can be sent only against a confirmed, unrefunded £50 order that has not already delivered a plan; each order delivers exactly one plan (see [products](PRODUCTS.md)). Customers download a delivered plan as a PDF, and the first download is recorded.
+- Josh reviews the draft side by side with its starting point: the original programme for a first version, or the last sent version for an update. Changed lines are highlighted. He also writes (or starts from a standard) message to the customer; editing the plan or the message clears approval, and approving never sends anything.
+- Coaching plans get follow-on versions: after a version is sent, **Start an updated version** opens a private draft from it. The customer keeps seeing the last sent version until Josh approves and sends the update. Every sent version and its message is kept unchanged in `plan_deliveries` (migration `0015-plan-versions`); the account and PDF show the latest. Customised (£50) plans are delivered once and cannot be revised.
+- Sending publishes an immutable plan version in that customer's account. A separate email button sends a sign-in link, not private plan content. Notification retries use a stable provider idempotency key, stop after 23 hours and never claim delivery in local dev-mail mode. No automatic email is triggered by approval.
+- Requests and drafts cascade on account deletion. Coach routes use existing role, MFA, CSRF and audit controls. Customers never receive unpublished draft bodies or source snapshots.
+
+Coaching blocks, the 25-client cap, the waiting list, late notices and check-in questions are described in [coaching blocks](COACHING_BLOCKS.md).
+
+## Optional AI connection — disabled by default
+
+Server-only `GROQ_API_KEY`, `AI_FREE_TIER_VERIFIED=1` and `AI_DATA_SETTINGS_VERIFIED=1` are all required. The flags attest operator verification; they cannot establish billing state themselves. Before enabling, verify the actual account remains on Groq Free without a paid upgrade, its retention controls and the applicable privacy/international-transfer arrangements. Keep the feature disabled if any of those checks are incomplete.
+
+The adapter uses Groq's documented OpenAI-compatible endpoint and the production `openai/gpt-oss-120b` model. It has a timeout, a small coach-request rate limit, no tools, no automatic retries and no paid fallback. It passes the training answers, source, previous draft and coach feedback; it does not add the customer's account name or email. Free-text fields can still contain identifying information, so the intake explicitly asks customers not to include it. AI requires optional customer permission and is blocked for a request marked for suitability discussion or reporting an injury, and injury notes are never sent to the provider.
+
+Output is an untrusted private draft. Josh must check exercise choice, volume, progression, missing details and suitability. The prompt prohibits weightlifting beyond weighted dips/pull-ups/squats, universal high-volume starting targets, training through pain, medical advice and fabricated missing programme weeks. A prompt is not a clinical validation system; no generated plan is delivered automatically.
+
+Provider references checked 4 December 2026:
+
+- https://console.groq.com/docs/openai
+- https://console.groq.com/docs/models
+
+No live provider key or free account has been verified by this implementation. Model quality, real free-tier quotas and live delivery remain deployment acceptance checks.
+
+## Customer questions
+
+The public programme page and catalogue link to `/learn/assistant`. Visitors can compare the four packages, choose the support they want and look up programme or exercise guidance. Answers come from Josh’s questionnaire and final guides. Lookup runs in the browser and uses no provider account, model tokens or chat storage. Personal or unresolved questions offer a handoff. A verified customer presses **Send this question to Josh** to create a ticket in Coach Studio → Messages. Josh’s reply appears under **Message Josh** in the customer’s account. The sample workspace cannot send tickets.
+
+## Still required for the complete product
+
+- Upload the three level guides and nutrition guide as course PDFs, add Stripe Prices and publish the ten imported 12-week programmes, and supply technique videos.
+- Confirm unsupported day counts (Josh gave splits for 1–2, 3 and 4 days), initial turnaround (he chose 48 hours), support/access duration, the squat minimum for weighted work (the screenshot was cut off), a minimum-age check (13, parental consent for under-18s unclear; no age question exists yet) and how injury answers are handled as health data. No 24-hour delivery promise is made.
+- The assistant and standard customer message use neutral wording until Josh supplies his voice (`TODO(Josh)` in `PlanReviews.tsx`); AI drafting does not write the message yet. Finish the ongoing revision workflow for already-delivered coaching plans. Current sent versions remain immutable; this slice does not yet create follow-on versions.
+- Finalise customer-facing messages and notification automation, and review proposed refund wording before publication. The questionnaire's blanket refund/setup-fee clauses are not adopted here.
+
+The course-branch release remains a preview. Production promotion and activating providers are separate from implementing this workflow.

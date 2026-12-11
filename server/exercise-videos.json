@@ -1,0 +1,215 @@
+{
+  "_note": "Exercise name (exactly as in server/programmes/*.json) to technique video. Keys are file slugs; videos are uploaded privately with scripts/import-exercise-videos.mjs. Assumptions are listed in docs/EXERCISE_VIDEOS.md.",
+  "videos": {
+    "australian-pull": {
+      "title": "Australian pull",
+      "exercises": ["Australian pulls"]
+    },
+    "australian-pulls-to-push-ups": {
+      "title": "Australian pulls into push-ups",
+      "exercises": ["Australian pulls into push-ups"]
+    },
+    "burpees": {
+      "title": "Burpees",
+      "exercises": ["Burpees"]
+    },
+    "calf-raises": {
+      "title": "Calf raises",
+      "exercises": ["Calf raises"]
+    },
+    "chin-above-the-bar-hold-forehead-to-bar-hold-dead-hang": {
+      "title": "Chin above the bar hold, forehead to bar hold, dead hang",
+      "exercises": ["Chin-above-bar, forehead-to-bar and dead hang holds"]
+    },
+    "chin-above-the-bar-hold-to-dead-hang": {
+      "title": "Chin above the bar hold to dead hang",
+      "exercises": [
+        "Chin-above-bar hold into dead hang",
+        "Chin-above-bar hold and dead hang"
+      ]
+    },
+    "chin-up-hold": {
+      "title": "Chin-up hold",
+      "exercises": ["Chin-up hold"]
+    },
+    "chin-ups-outside": {
+      "title": "Chin-ups",
+      "exercises": ["Chin-ups"]
+    },
+    "cossack-squats": {
+      "title": "Cossack squats",
+      "exercises": ["Cossack squats / side lunges"]
+    },
+    "dead-hang": {
+      "title": "Dead hang",
+      "exercises": ["Dead hang"]
+    },
+    "dead-stop-pull-ups": {
+      "title": "Dead-stop pull-ups",
+      "exercises": ["Dead-stop pull-ups"]
+    },
+    "diamond-push-ups": {
+      "title": "Diamond push-ups",
+      "exercises": ["Diamond push-ups"]
+    },
+    "dip-hold": {
+      "title": "Dip hold",
+      "exercises": ["Dip hold"]
+    },
+    "dips": {
+      "title": "Dips",
+      "exercises": ["Dips", "Bodyweight dips", "Max dips test"]
+    },
+    "elevated-pike-push-up": {
+      "title": "Elevated pike push-ups",
+      "exercises": ["Elevated pike push-ups"]
+    },
+    "forehead-to-bar-hold": {
+      "title": "Forehead-to-bar hold",
+      "exercises": ["Forehead-to-bar hold"]
+    },
+    "forehead-to-bar-to-dead-hang": {
+      "title": "Forehead-to-bar hold into dead hang",
+      "exercises": ["Forehead-to-bar hold into dead hang"]
+    },
+    "glute-kickbacks": {
+      "title": "Glute kickbacks",
+      "exercises": ["Glute kickbacks"]
+    },
+    "good-mornings": {
+      "title": "Good mornings",
+      "exercises": ["Good mornings"]
+    },
+    "hanging-knee-raises": {
+      "title": "Hanging knee raises",
+      "exercises": ["Hanging knee raises"]
+    },
+    "hanging-leg-lifts-controlled": {
+      "title": "Hanging leg raises (controlled)",
+      "exercises": ["Hanging leg raises"]
+    },
+    "high-pulls": {
+      "title": "High pulls",
+      "exercises": ["High pulls"]
+    },
+    "hip-flexor-lifts": {
+      "title": "Hip flexor lifts",
+      "exercises": ["Hip flexor lifts"]
+    },
+    "hollow-body-hold": {
+      "title": "Hollow body hold",
+      "exercises": ["Hollow body hold"]
+    },
+    "horse-stance": {
+      "title": "Horse stance",
+      "exercises": ["Horse stance"]
+    },
+    "leg-compressions": {
+      "title": "Leg compressions",
+      "exercises": ["Leg compressions"]
+    },
+    "lunges": {
+      "title": "Lunges",
+      "exercises": ["Lunges", "Lunges (each leg)"]
+    },
+    "muscle-up": {
+      "title": "Muscle-up",
+      "exercises": ["Muscle-ups", "Muscle-up ladder"]
+    },
+    "muscle-ups-to-straight-bar-dips-to-pull-ups": {
+      "title": "Muscle-ups into straight bar dips into pull-ups",
+      "exercises": ["Muscle-ups into straight bar dips into pull-ups"]
+    },
+    "negative-pulls": {
+      "title": "Negative pull-ups",
+      "exercises": [
+        "Negative pull-ups (3–5 sec down)",
+        "Negative pull-ups (5 sec down)"
+      ]
+    },
+    "pause-rep-push-ups": {
+      "title": "Pause-rep push-ups",
+      "exercises": ["Pause-rep push-ups"]
+    },
+    "pike-holds-at-bottom": {
+      "title": "Pike hold (bottom)",
+      "exercises": ["Pike hold (bottom)"]
+    },
+    "pike-holds-at-top": {
+      "title": "Pike hold (top)",
+      "exercises": ["Pike hold (top)"]
+    },
+    "pike-push-ups": {
+      "title": "Pike push-ups",
+      "exercises": ["Pike push-ups"]
+    },
+    "plank": {
+      "title": "Plank",
+      "exercises": ["Plank"]
+    },
+    "pseudo-push-up": {
+      "title": "Pseudo push-ups",
+      "exercises": ["Pseudo push-ups"]
+    },
+    "pull-ups": {
+      "title": "Pull-ups",
+      "exercises": ["Pull-ups", "Bodyweight pull-ups", "Max pull-ups test"]
+    },
+    "pulls-to-push-ups": {
+      "title": "Pull-ups into push-ups",
+      "exercises": ["Pull-ups into push-ups", "Pull-ups into push-ups ladder"]
+    },
+    "push-ups": {
+      "title": "Push-ups",
+      "exercises": ["Push-ups"]
+    },
+    "resistance-band-hamstrings-curls": {
+      "title": "Resistance band hamstring curls",
+      "exercises": ["Resistance band hamstring curls"]
+    },
+    "resistance-band-lunges": {
+      "title": "Resistance band lunges",
+      "exercises": ["Resistance band lunges"]
+    },
+    "scapular-pull": {
+      "title": "Scapula pulls",
+      "exercises": ["Scapula pulls"]
+    },
+    "shoulder-taps": {
+      "title": "Shoulder taps",
+      "exercises": ["Shoulder taps"]
+    },
+    "sissy-squats": {
+      "title": "Sissy squats",
+      "exercises": ["Sissy squats"]
+    },
+    "squats": {
+      "title": "Squats",
+      "exercises": [
+        "Squats",
+        "Bodyweight squats",
+        "Squats (every minute on the minute)"
+      ]
+    },
+    "straight-bar-dips": {
+      "title": "Straight bar dips",
+      "exercises": ["Straight bar dips"]
+    },
+    "wall-walks": {
+      "title": "Wall walks",
+      "exercises": ["Wall walks"]
+    },
+    "weighted-dip": {
+      "title": "Weighted dips",
+      "exercises": ["Weighted dips"]
+    },
+    "weighted-pull": {
+      "title": "Weighted pull-ups",
+      "exercises": ["Weighted pull-ups"]
+    },
+    "weighted-squats": {
+      "title": "Weighted squats",
+      "exercises": ["Weighted squats"]
+    }
+  }
+}

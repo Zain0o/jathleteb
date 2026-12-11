@@ -13,6 +13,8 @@
       content="Build strength. Own your bodyweight. Explore Josh's 12-week calisthenics coaching and downloadable programmes for beginner, intermediate and advanced training."
     />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="JATHLETEB" />
+    <meta property="og:locale" content="en_GB" />
     <meta property="og:title" content="JATHLETEB | Built by the basics." />
     <meta
       property="og:description"
@@ -22,30 +24,57 @@
       property="og:image"
       content="https://jathleteb-site.vercel.app/images/social.jpg"
     />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Josh lowering into a dip on parallel bars at an outdoor calisthenics area beside a running track"
+    />
     <meta property="og:url" content="https://jathleteb-site.vercel.app/" />
     <link rel="canonical" href="https://jathleteb-site.vercel.app/" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta
+      name="twitter:image:alt"
+      content="Josh lowering into a dip on parallel bars at an outdoor calisthenics area beside a running track"
+    />
+    <link rel="icon" type="image/svg+xml" href="/wordmark-initial.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link
       rel="preload"
       as="image"
       href="/images/hero.avif"
       imagesrcset="/images/hero-small.avif 640w, /images/hero-medium.avif 800w, /images/hero.avif 1200w"
-      imagesizes="(max-width: 767px) 100vw, 65vw"
+      imagesizes="(max-width: 767px) 100vw, (max-width: 1100px) 62vw, (min-width: 1720px) 930px, 58vw"
       type="image/avif"
       fetchpriority="high"
     />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "Person",
-        "name": "Josh",
-        "alternateName": "JATHLETEB",
-        "jobTitle": "Calisthenics athlete and trainer",
-        "sameAs": [
-          "https://www.instagram.com/jathleteb/",
-          "https://www.tiktok.com/@jathleteb",
-          "https://www.youtube.com/@jathleteb"
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://jathleteb-site.vercel.app/#website",
+            "url": "https://jathleteb-site.vercel.app/",
+            "name": "JATHLETEB",
+            "inLanguage": "en-GB",
+            "publisher": { "@id": "https://jathleteb-site.vercel.app/#josh" }
+          },
+          {
+            "@type": "Person",
+            "@id": "https://jathleteb-site.vercel.app/#josh",
+            "name": "Josh",
+            "alternateName": "JATHLETEB",
+            "jobTitle": "Calisthenics athlete and trainer",
+            "url": "https://jathleteb-site.vercel.app/",
+            "image": "https://jathleteb-site.vercel.app/images/social.jpg",
+            "sameAs": [
+              "https://www.instagram.com/jathleteb/",
+              "https://www.tiktok.com/@jathleteb",
+              "https://www.youtube.com/@jathleteb"
+            ]
+          }
         ]
       }
     </script>

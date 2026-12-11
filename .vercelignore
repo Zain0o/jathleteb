@@ -6,4 +6,9 @@ docs
 node_modules
 .git
 *.tsbuildinfo
+.platform-data
+.env*
+server
+Dockerfile
+.dockerignore
 ACCUMULATED_INVENTORY.md

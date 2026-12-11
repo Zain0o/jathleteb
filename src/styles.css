@@ -1,5 +1,6 @@
 /* Layers: page 0; hero foreground 1; navigation 10; native dialogs top layer. */
 :root {
+  -webkit-text-size-adjust: 100%;
   font-family: "Manrope", sans-serif;
   color: #f1f1eb;
   background: #121412;
@@ -14,6 +15,7 @@
   --accent: #c2ed60;
   --accent-text: #121412;
   --display: "Barlow Condensed", Impact, sans-serif;
+  --body: "Manrope", sans-serif;
   --gutter: clamp(22px, 4.2vw, 72px);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
@@ -41,6 +43,9 @@ body {
 button,
 a,
 input,
+select,
+textarea,
+label,
 summary {
   -webkit-tap-highlight-color: transparent;
 }
@@ -55,6 +60,8 @@ input {
 button {
   color: inherit;
   cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
 }
 button:disabled {
   cursor: default;
@@ -91,6 +98,7 @@ h2 span,
 }
 p {
   line-height: 1.8;
+  text-wrap: pretty;
 }
 svg {
   flex-shrink: 0;
@@ -101,7 +109,10 @@ button {
 button,
 a,
 summary,
-input {
+input,
+select,
+textarea,
+label {
   touch-action: manipulation;
 }
 button:focus-visible,
@@ -213,6 +224,7 @@ input:focus-visible,
   display: block;
   overflow: hidden;
   width: fit-content;
+  max-width: 100%;
 }
 .header-actions {
   display: flex;
@@ -232,8 +244,8 @@ input:focus-visible,
 .button {
   display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 28px;
+  justify-content: center;
+  gap: 12px;
   min-height: 60px;
   padding: 17px 25px;
   font-size: 18px;
@@ -271,7 +283,7 @@ input:focus-visible,
 .text-link {
   display: inline-flex;
   align-items: center;
-  gap: 22px;
+  gap: 10px;
   font-family: var(--display);
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -283,10 +295,22 @@ input:focus-visible,
   padding: 6px 0;
   border-bottom: 1px solid var(--line);
   width: fit-content;
+  transition:
+    color 180ms ease,
+    border-color 180ms ease;
 }
-.text-link svg {
-  color: var(--accent);
-  transition: transform 200ms var(--ease);
+.text-link::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 180ms var(--ease);
+}
+.text-link:focus-visible::after {
+  transform: scaleX(1);
 }
 .hero {
   position: relative;
@@ -314,14 +338,17 @@ input:focus-visible,
   margin-left: -0.012em;
   font-weight: 800;
 }
+/* Each line fits on one row at normal spacing. Letting it wrap, rather than
+   forcing one row inside the clipping mask, keeps every letter readable when
+   someone increases letter or word spacing (WCAG 1.4.12). */
 .hero-line {
   display: block;
   width: fit-content;
-  white-space: nowrap;
+  max-width: 100%;
   padding-bottom: 0.07em;
 }
 .hero-content > p {
-  font-size: clamp(14px, 1.2vw, 19px);
+  font-size: clamp(15px, 1.2vw, 19px);
   line-height: 1.7;
   max-width: 520px;
   margin-top: 24px;
@@ -412,22 +439,19 @@ input:focus-visible,
 }
 .principles {
   margin: 38px 0 28px;
+  display: grid;
+  gap: 16px;
+  border-left: 3px solid var(--accent);
+  padding-left: 22px;
 }
-.principles a {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-  padding: 21px 0;
-  border-bottom: 1px solid var(--line);
+.principles p {
   font-size: clamp(17px, 1.9vw, 28px);
+  line-height: 1.3;
   font-family: var(--display);
   text-transform: uppercase;
   font-weight: 700;
   letter-spacing: 0.02em;
-}
-.principles svg {
-  color: var(--accent);
+  text-wrap: balance;
 }
 .programme-section {
   border-top: 1px solid var(--line);
@@ -438,16 +462,28 @@ input:focus-visible,
 .programme-section h2 {
   font-size: clamp(55px, 8vw, 126px);
 }
+.programme-intro {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 16px;
+}
+.programme-intro p {
+  color: var(--muted);
+  font-size: clamp(15px, 1.3vw, 18px);
+}
 .level-tabs {
   display: flex;
-  gap: 38px;
-  margin: 42px 0 32px;
+  gap: clamp(18px, 3vw, 42px);
+  margin: 24px 0 24px;
   border-bottom: 1px solid var(--line);
 }
 .level-tabs button {
+  min-height: 48px;
   position: relative;
   display: flex;
-  gap: 20px;
   align-items: center;
   font-family: var(--display);
   font-size: 25px;
@@ -456,6 +492,7 @@ input:focus-visible,
   padding: 14px 0 20px;
   color: var(--muted);
   letter-spacing: 0.02em;
+  transition: color 160ms ease;
 }
 .level-tabs button::after {
   content: "";
@@ -475,12 +512,17 @@ input:focus-visible,
 .level-tabs button[aria-selected="true"]::after {
   transform: scaleX(1);
 }
-.level-number {
-  font-family: "Manrope", sans-serif;
-  font-size: 10px;
-  font-weight: 400;
-  align-self: start;
-  margin-top: 5px;
+.level-tabs[data-input="keyboard"] button::after {
+  transition: none;
+}
+@media (forced-colors: active) {
+  .level-tabs button[aria-selected="true"]::after {
+    background: SelectedItem;
+    forced-color-adjust: none;
+  }
+  .level-tabs button[aria-selected="true"] {
+    text-decoration: underline 3px;
+  }
 }
 .offer-grid {
   display: grid;
@@ -493,7 +535,8 @@ input:focus-visible,
   flex-direction: column;
   min-width: 0;
 }
-.offer-coaching {
+.offer-coaching,
+.offer-course {
   background: var(--surface);
   border: 1px solid var(--surface);
 }
@@ -513,7 +556,7 @@ input:focus-visible,
   font-weight: 700;
 }
 .offer-title > span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .price {
@@ -532,6 +575,10 @@ input:focus-visible,
   font-weight: 400;
   margin-left: 8px;
 }
+.price > .price-from {
+  margin: 0 0.4em 0 0;
+  font-size: 14px;
+}
 .offer-description {
   font-size: 14px;
   line-height: 1.8;
@@ -549,11 +596,12 @@ input:focus-visible,
   grid-template-columns: 1fr 1fr;
 }
 .offer-features li {
-  font-size: 12px;
+  font-size: 13px;
   display: flex;
   gap: 9px;
   align-items: center;
   line-height: 1.5;
+  text-wrap: pretty;
 }
 .offer-features svg {
   color: var(--accent);
@@ -568,7 +616,7 @@ input:focus-visible,
   border-top: 1px solid var(--line);
 }
 .entry > span {
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -584,17 +632,6 @@ input:focus-visible,
   width: 100%;
   padding-inline: 20px;
   white-space: normal;
-}
-.programme-bottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 28px;
-  gap: 24px;
-}
-.programme-bottom > p {
-  font-size: 14px;
-  color: var(--muted);
 }
 .small-print {
   font-size: 11px;
@@ -703,23 +740,72 @@ input:focus-visible,
   justify-content: space-between;
   gap: 30px;
   padding: 24px 0;
+  text-wrap: balance;
+  transition: color 160ms ease;
 }
 .faq-list summary::-webkit-details-marker {
   display: none;
 }
 .faq-list summary svg {
+  flex: none;
   color: var(--muted);
-  transition: transform 180ms var(--ease);
+  transition:
+    transform 180ms var(--ease),
+    color 160ms ease;
+}
+.faq-list details[open] summary {
+  color: var(--accent);
 }
 .faq-list details[open] summary svg {
   transform: rotate(45deg);
   color: var(--accent);
 }
 .faq-list details > p {
-  max-width: 800px;
-  font-size: 14px;
+  max-width: 65ch;
+  font-size: 16px;
+  line-height: 1.7;
   color: var(--muted);
   padding: 0 50px 25px 0;
+}
+/* FAQ answers open with a short bridge instead of snapping. Browsers without
+   size interpolation keep the instant height change and still fade the text. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    .faq-list details {
+      interpolate-size: allow-keywords;
+    }
+    .faq-list details::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition:
+        block-size 260ms var(--ease),
+        content-visibility 260ms allow-discrete;
+    }
+    .faq-list details[open]::details-content {
+      block-size: auto;
+    }
+  }
+  .faq-list details[open] > p {
+    animation: faq-answer-in 240ms var(--ease);
+  }
+  @keyframes faq-answer-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+}
+@media (min-width: 1000px) {
+  .faq-section {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr);
+    align-items: start;
+    gap: clamp(48px, 6vw, 96px);
+    border-top: 1px solid var(--line);
+  }
+  .faq-list {
+    margin-top: 0;
+  }
 }
 .contact-section {
   text-align: center;
@@ -752,7 +838,7 @@ input:focus-visible,
   margin-left: auto;
 }
 .site-footer p {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 dialog {
@@ -839,7 +925,7 @@ html:has(dialog[open]) {
 }
 .rep-inputs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   margin: 28px 0;
 }
@@ -885,6 +971,38 @@ html:has(dialog[open]) {
 .finder-dialog > .small-print {
   font-size: 11px;
 }
+/* Occasional dialogs and the finder result fade in rather than appearing in a
+   single frame, like the programme preview. Closing stays immediate. */
+@media (prefers-reduced-motion: no-preference) {
+  .finder-dialog[open],
+  .photo-dialog[open] {
+    animation: dialog-in 200ms var(--ease);
+  }
+  .finder-dialog[open]::backdrop,
+  .photo-dialog[open]::backdrop {
+    animation: dialog-backdrop-in 200ms ease-out;
+  }
+  .finder-result {
+    animation: finder-result-in 240ms var(--ease);
+  }
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  @keyframes dialog-backdrop-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes finder-result-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
 @media (hover: hover) and (pointer: fine) {
   .desktop-nav a:hover::after {
     transform: scaleX(1);
@@ -898,8 +1016,12 @@ html:has(dialog[open]) {
     color: var(--bg);
     border-color: var(--text);
   }
-  .text-link:hover svg {
-    transform: translate(3px, -3px);
+  .text-link:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .text-link:hover::after {
+    transform: scaleX(1);
   }
   .training-frame:hover img {
     transform: scale(1.04);
@@ -908,19 +1030,26 @@ html:has(dialog[open]) {
   .footer-socials a:hover {
     color: var(--accent);
   }
+  .faq-list summary:hover,
+  .faq-list summary:hover svg {
+    color: var(--accent);
+  }
+  .level-tabs button:not([aria-selected="true"]):hover {
+    color: var(--text);
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .hero-line {
-    animation: hero-in 900ms var(--ease) both;
+    animation: hero-in 700ms var(--ease) both;
   }
   .hero-line:nth-child(2) {
-    animation-delay: 90ms;
+    animation-delay: 80ms;
   }
   .hero-content > p {
-    animation: hero-in 850ms 160ms var(--ease) both;
+    animation: hero-in 650ms 140ms var(--ease) both;
   }
   .hero-actions {
-    animation: hero-in 800ms 230ms var(--ease) both;
+    animation: hero-in 600ms 200ms var(--ease) both;
   }
   @keyframes hero-in {
     from {
@@ -957,7 +1086,7 @@ html:has(dialog[open]) {
     font-size: 17px;
     letter-spacing: 0.07em;
   }
-  .hero-visual img {
+  .hero-visual > img {
     object-position: 50% 48%;
     scale: 1.12;
     transform-origin: 50% 100%;
@@ -1060,7 +1189,7 @@ html:has(dialog[open]) {
     bottom: auto;
     top: 0;
   }
-  .hero-visual img {
+  .hero-visual > img {
     object-position: 50% 68%;
     height: 100%;
     scale: 1.18;
@@ -1072,8 +1201,8 @@ html:has(dialog[open]) {
       linear-gradient(90deg, var(--bg) 0%, transparent 55%);
   }
   .hero-content > p {
-    font-size: 13px;
-    line-height: 1.8;
+    font-size: 15px;
+    line-height: 1.7;
     margin-top: 20px;
   }
   .hero-actions {
@@ -1109,12 +1238,13 @@ html:has(dialog[open]) {
     grid-template-columns: 1fr;
     gap: 35px;
   }
+  /* Portrait crop so the whole handstand, feet to hands, fits on phones. */
   .athlete-photo {
-    aspect-ratio: 5/4;
-    max-height: 440px;
+    aspect-ratio: 4/5;
+    max-height: 460px;
   }
   .athlete-photo img {
-    object-position: center 47%;
+    object-position: center 30%;
   }
   .athlete-copy h2 {
     font-size: clamp(40px, 9.1vw, 68px);
@@ -1127,9 +1257,8 @@ html:has(dialog[open]) {
   .principles {
     margin: 25px 0 20px;
   }
-  .principles a {
+  .principles p {
     font-size: 21px;
-    padding-block: 18px;
   }
   .programme-section h2 {
     font-size: clamp(48px, 10.5vw, 78px);
@@ -1144,10 +1273,6 @@ html:has(dialog[open]) {
     gap: 6px;
     padding-bottom: 15px;
   }
-  .level-number {
-    font-size: 8px;
-    margin-top: 4px;
-  }
   .offer-grid {
     grid-template-columns: 1fr;
     gap: 18px;
@@ -1159,9 +1284,6 @@ html:has(dialog[open]) {
     flex-direction: row;
     align-items: center;
   }
-  .offer-title > span {
-    font-size: 10px;
-  }
   .offer h3 {
     font-size: 24px;
   }
@@ -1170,7 +1292,6 @@ html:has(dialog[open]) {
     margin-top: 15px;
   }
   .offer-description {
-    font-size: 13px;
     min-height: 0;
   }
   .offer-features {
@@ -1179,25 +1300,13 @@ html:has(dialog[open]) {
     margin-block: 24px;
   }
   .offer-features li {
-    font-size: 11px;
     gap: 7px;
   }
   .offer > .button {
     font-size: 18px;
   }
-  .programme-bottom {
-    margin-top: 20px;
-    gap: 15px;
-  }
-  .programme-bottom > p {
-    font-size: 12px;
-  }
-  .programme-bottom .text-link {
-    font-size: 17px;
-    gap: 12px;
-  }
   .price-note {
-    font-size: 10px;
+    font-size: 12px;
   }
   .training-grid {
     grid-template-columns: 1.2fr 0.8fr;
@@ -1255,7 +1364,7 @@ html:has(dialog[open]) {
     gap: 18px;
   }
   .faq-list details > p {
-    font-size: 13px;
+    font-size: 15px;
     padding-right: 15px;
   }
   .contact-section {
@@ -1294,7 +1403,6 @@ html:has(dialog[open]) {
   }
   .site-footer p {
     width: 100%;
-    font-size: 10px;
   }
   .finder-dialog {
     padding: 30px 22px;
@@ -1307,6 +1415,7 @@ html:has(dialog[open]) {
     font-size: 12px;
   }
   .rep-inputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
   .rep-inputs input {
@@ -1349,16 +1458,8 @@ html:has(dialog[open]) {
   .offer {
     padding: 22px;
   }
-  .offer-title > span {
-    font-size: 9px;
-  }
   .offer-features {
     grid-template-columns: 1fr;
-  }
-  .programme-bottom {
-    align-items: start;
-    flex-direction: column;
-    gap: 4px;
   }
   .training-frame {
     height: 260px;
@@ -1424,7 +1525,7 @@ html:has(dialog[open]) {
     bottom: 0;
     right: 0;
   }
-  .hero-visual img {
+  .hero-visual > img {
     height: 100%;
     scale: 1.08;
     object-position: 50% 44%;
@@ -1455,9 +1556,6 @@ html:has(dialog[open]) {
   }
 }
 @media (max-width: 359px) {
-  .level-number {
-    display: none;
-  }
   .level-tabs button {
     font-size: 17px;
   }
@@ -1501,7 +1599,7 @@ html:has(dialog[open]) {
     animation: none !important;
     transition: none !important;
   }
-  .hero-visual img {
+  .hero-visual > img {
     transform: none !important;
   }
 }

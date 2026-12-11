@@ -2,6 +2,8 @@
 
 Checked 27 October 2026. Original Linktree: https://linktr.ee/jathleteb
 
+Client clarification, 29 October 2026: the supplied poster describes a separate personalised online coaching service at £200/month or £500/12 weeks. It does not replace the Beginner, Intermediate and Advanced courses; the client confirmed keeping each course at £250. See [client brand and coaching information](CLIENT_BRAND_AND_COACHING.md). The original research below retains the older product terminology as dated evidence.
+
 ## Verified first-party information
 
 Josh calls himself a calisthenics athlete and trainer. In the instructor biography repeated on all three Thinkific course pages, he says his passion for training began young and that he is sharing the knowledge gained through training. This is the basis for the site's biography.

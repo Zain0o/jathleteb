@@ -1,0 +1,177 @@
+.offers-layout {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 20px;
+}
+.offers-layout .level-tabs {
+  grid-column: 1 / span 2;
+}
+.offers-layout .programme-panel {
+  grid-column: 1 / span 2;
+  min-width: 0;
+}
+.offers-layout .offer-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  height: 100%;
+}
+.offers-layout > .offer-coaching {
+  grid-column: 3;
+  grid-row: 2;
+}
+.offers-layout .offer {
+  --offer-padding: 28px;
+  padding: var(--offer-padding);
+}
+.offers-layout .offer-title {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+.course-banner {
+  position: relative;
+  isolation: isolate;
+  margin: calc(-1 * var(--offer-padding));
+  margin-bottom: 0;
+  min-height: 250px;
+  display: flex;
+  align-items: end;
+  padding: 28px var(--offer-padding) 18px;
+  background: var(--surface);
+}
+.course-banner img,
+.course-banner::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.course-banner img {
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+.course-banner::after {
+  content: "";
+  background: linear-gradient(0deg, #10130ff0, #10130fb8 38%, transparent 85%);
+}
+.offers-layout .course-banner .offer-title {
+  flex-direction: column;
+  gap: 0;
+}
+.course-banner .offer-title > span {
+  color: var(--text);
+}
+.offers-layout .offer-features {
+  grid-template-columns: 1fr;
+}
+.offers-layout .offer-features svg {
+  flex-shrink: 0;
+}
+.offers-layout .offer > .button {
+  font-size: 17px;
+  min-height: 60px;
+}
+.offer-coaching .coaching-prices {
+  margin-top: 22px;
+  margin-bottom: 0;
+  gap: 12px;
+}
+.offer-coaching .coaching-prices > .price + .price {
+  padding-left: 12px;
+}
+.offer-coaching .coaching-prices .price {
+  font-size: clamp(40px, 4.5vw, 64px);
+}
+.offer-coaching .coaching-prices .price span {
+  font-size: 11px;
+  margin-left: 0;
+}
+.offer-coaching > .button {
+  margin-top: auto;
+}
+/* The customised plan suits every level, so on wide screens it sits below the
+   level panel and coaching as one horizontal card. */
+.offers-layout > .offer-customised {
+  grid-column: 1 / -1;
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  column-gap: calc(var(--offer-padding) * 1.5);
+  background: var(--surface);
+  border: 1px solid var(--surface);
+}
+.offer-customised .course-banner {
+  margin: calc(-1 * var(--offer-padding));
+  margin-right: 0;
+  min-height: 100%;
+}
+.offer-customised .offer-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.offer-customised .offer-body > .button {
+  margin-top: auto;
+  width: 100%;
+  max-width: 440px;
+  min-height: 60px;
+  gap: 18px;
+  padding-inline: 20px;
+  font-size: 17px;
+  white-space: normal;
+}
+@media (max-width: 1100px) and (min-width: 1000px) {
+  .offers-layout .offer {
+    --offer-padding: 22px;
+  }
+  .offer-coaching .coaching-prices {
+    gap: 10px;
+  }
+  .offer-coaching .coaching-prices > .price + .price {
+    padding-left: 12px;
+  }
+}
+@media (max-width: 999px) {
+  .offers-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .offers-layout .level-tabs,
+  .offers-layout .programme-panel,
+  .offers-layout > .offer-coaching {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .offers-layout > .offer-coaching {
+    margin-top: 20px;
+  }
+  .offers-layout > .offer-customised {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .offer-customised .course-banner {
+    margin: calc(-1 * var(--offer-padding));
+    margin-bottom: 0;
+    min-height: 250px;
+  }
+  .offer-customised .offer-body > .button {
+    max-width: none;
+  }
+}
+@media (max-width: 767px) {
+  .offers-layout .offer-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .offers-layout .offer {
+    --offer-padding: 26px;
+  }
+}
+@media (max-width: 360px) {
+  .offer-customised .offer-body > .button {
+    gap: 8px;
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 350px) {
+  .offers-layout .offer {
+    --offer-padding: 20px;
+  }
+}

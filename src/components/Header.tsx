@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
+import { BrandMark } from "./BrandMark";
+import { UserCircleIcon } from "@phosphor-icons/react/dist/csr/UserCircle";
 
 const nav = [
   { href: "#athlete", label: "The athlete" },
@@ -24,19 +25,27 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
         header.current?.offsetHeight ?? 90,
         innerHeight * 0.4,
       );
+      // Track every section inside the band, including leaving ones, so an
+      // instant jump never leaves a stale highlight. The hero, FAQ and contact
+      // sections resolve to no highlight. querySelectorAll keeps document order.
+      const sections = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          "#top, #athlete, #programmes, #training, .faq-section, .contact-section",
+        ),
+      );
+      const inBand = new Set<Element>();
       observer = new IntersectionObserver(
         (entries) => {
           for (const entry of entries)
-            if (entry.isIntersecting)
-              setActive(
-                entry.target.id === "top" ? null : `#${entry.target.id}`,
-              );
+            if (entry.isIntersecting) inBand.add(entry.target);
+            else inBand.delete(entry.target);
+          const current = sections.filter((el) => inBand.has(el)).at(-1);
+          const href = current?.id ? `#${current.id}` : null;
+          setActive(nav.some((n) => n.href === href) ? href : null);
         },
         { rootMargin: `-${inset}px 0px -35% 0px`, threshold: 0 },
       );
-      document
-        .querySelectorAll("#top, #athlete, #programmes, #training")
-        .forEach((el) => observer?.observe(el));
+      sections.forEach((el) => observer?.observe(el));
     };
     const resize = new ResizeObserver(observe);
     if (header.current) resize.observe(header.current);
@@ -86,7 +95,7 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
           href={notFound ? "/" : "#top"}
           aria-label="Jathleteb home"
         >
-          JATHLETEB<span aria-hidden="true">.</span>
+          <BrandMark />
         </a>
         <nav className="desktop-nav" aria-label="Main navigation">
           {nav.map((n, index) => (
@@ -105,20 +114,21 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
           ))}
         </nav>
         <div className="header-actions">
-          <a
-            href={`${base}#programmes`}
-            className="button button-outline header-cta"
-          >
-            Train with Josh <ArrowUpRightIcon size={17} />
+          <a href="/learn" className="button button-outline header-cta">
+            <UserCircleIcon size={20} aria-hidden="true" />
+            My training
           </a>
           <button
             ref={menuTrigger}
             className="menu-control menu-toggle"
-            aria-label="Open navigation"
+            aria-label="Open navigation menu"
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
-            onClick={() => {
-              dialog.current?.showModal();
+            onClick={(event) => {
+              if (!dialog.current) return;
+              dialog.current.dataset.input =
+                event.detail === 0 ? "keyboard" : "pointer";
+              dialog.current.showModal();
               dialog.current
                 ?.querySelector<HTMLButtonElement>(".menu-dismiss")
                 ?.focus({ preventScroll: true });
@@ -162,16 +172,16 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
         }}
         onCancel={(e) => {
           e.preventDefault();
-          dismiss();
+          close();
         }}
       >
         <div className="menu-top">
-          <span className="wordmark">
-            JATHLETEB<span>.</span>
+          <span className="wordmark" role="img" aria-label="Jathleteb">
+            <BrandMark />
           </span>
           <button
             className="menu-control menu-dismiss"
-            onClick={dismiss}
+            onClick={(event) => (event.detail === 0 ? close() : dismiss())}
             aria-label="Close navigation"
           >
             <span>Close</span>
@@ -187,7 +197,6 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
             <a
               href={`${base}${n.href}`}
               key={n.href}
-              aria-label={n.label}
               aria-current={active === n.href ? "location" : undefined}
               style={{ "--item": index } as React.CSSProperties}
               onClick={() => {
@@ -201,7 +210,6 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
               <span className="menu-item-mask">
                 <span className="menu-item-label">{n.label}</span>
               </span>
-              <ArrowUpRightIcon aria-hidden="true" />
             </a>
           ))}
         </nav>
@@ -211,14 +219,13 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
             <br />
             <b>the basics.</b>
           </span>
-          <span className="menu-stamp">J.</span>
         </div>
         <a
-          href={`${base}#programmes`}
+          href="/learn"
           className="button button-primary"
           onClick={() => close(false)}
         >
-          Train with Josh <ArrowUpRightIcon />
+          My training
         </a>
         <p className="menu-meta">Calisthenics coaching with Josh.</p>
       </dialog>

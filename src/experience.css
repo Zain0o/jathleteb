@@ -16,10 +16,10 @@
   transition:
     color 180ms ease,
     border-color 180ms ease,
-    transform 180ms var(--ease);
+    transform 160ms var(--ease);
 }
 .social-logos a:active {
-  transform: scale(0.94);
+  transform: scale(0.97);
 }
 .social-rail .social-logos {
   margin-left: auto;
@@ -72,6 +72,17 @@
   height: min(365px, 48svh);
   object-fit: cover;
   background: var(--surface);
+}
+/* Wider screens show several cards, so the first one starts at the section's
+   content edge, in line with the heading, instead of being centred. */
+@media (min-width: 768px) {
+  .carousel-static-track {
+    padding-inline: 0;
+    scroll-padding-inline: 0;
+  }
+  .carousel-static-photo {
+    scroll-snap-align: start;
+  }
 }
 .carousel-static-photo span {
   display: block;
@@ -186,14 +197,26 @@
   color: var(--muted);
 }
 
+/* The 404 fills whatever space the shared header and footer leave, so it
+   needs no hard-coded footer height and the footer always meets the bottom. */
+#root:has(.not-found) {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+#root:has(.not-found) > main {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
 .not-found {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  min-height: calc(100svh - 210px);
+  flex: 1 0 auto;
   display: flex;
   align-items: center;
-  padding: 100px var(--gutter) 120px;
+  padding: clamp(32px, 5svh, 100px) var(--gutter) clamp(40px, 7svh, 120px);
   padding-inline: var(--frame-left) var(--frame-right);
 }
 .not-found-code {
@@ -227,7 +250,8 @@
   margin-bottom: 28px;
 }
 .not-found h1 {
-  font-size: clamp(70px, 9.5vw, 150px);
+  /* Height-aware so short laptop windows keep the page on one screen. */
+  font-size: clamp(70px, min(9.5vw, 14svh), 150px);
   line-height: 0.86;
   letter-spacing: -0.035em;
 }
@@ -288,23 +312,23 @@
     height: 1px;
     background: var(--accent);
     transform-origin: left;
-    animation: campaign-trace 1050ms var(--ease) both;
+    animation: campaign-trace 800ms var(--ease) both;
     pointer-events: none;
   }
   .hero-line-mask .hero-line {
-    animation: campaign-type 950ms 100ms var(--ease) both;
+    animation: campaign-type 720ms 60ms var(--ease) both;
   }
   .hero-line-mask:nth-child(2) .hero-line {
-    animation-delay: 190ms;
+    animation-delay: 150ms;
   }
   .hero-content > p {
-    animation-delay: 340ms;
+    animation-delay: 240ms;
   }
   .hero-actions {
-    animation-delay: 420ms;
+    animation-delay: 320ms;
   }
   .hero-visual {
-    animation: campaign-portrait 1050ms var(--ease) both;
+    animation: campaign-portrait 800ms var(--ease) both;
   }
   .not-found-code span {
     animation: campaign-404 1000ms var(--ease) both;
@@ -390,7 +414,7 @@
     margin-top: 8px;
   }
   .carousel-hint {
-    font-size: 11px;
+    font-size: 12px;
     max-width: 160px;
     line-height: 1.7;
   }
@@ -419,8 +443,7 @@
     gap: 4px;
   }
   .not-found {
-    padding-block: 65px 90px;
-    min-height: calc(100svh - 180px);
+    padding-block: clamp(40px, 8svh, 65px) clamp(48px, 10svh, 90px);
   }
   .not-found h1 {
     font-size: clamp(65px, 17vw, 110px);

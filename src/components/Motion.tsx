@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { m, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { BrandLoader } from "./BrandLoader";
 
 export function Reveal({
   children,
@@ -11,12 +11,10 @@ export function Reveal({
   className?: string;
   delay?: number;
 }) {
-  const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el || reduce || matchMedia("(prefers-reduced-motion: reduce)").matches)
-      return;
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let animation: Animation | undefined;
     const observer = new IntersectionObserver(
       (entries) => {
@@ -42,7 +40,7 @@ export function Reveal({
       observer.disconnect();
       animation?.cancel();
     };
-  }, [reduce, delay]);
+  }, [delay]);
   return (
     <div ref={ref} className={className}>
       {children}
@@ -51,26 +49,68 @@ export function Reveal({
 }
 
 export function HeroImage() {
+  const portrait = useRef<HTMLImageElement>(null);
+  const [showLoader, setShowLoader] = useState(false);
+  useEffect(() => {
+    const image = portrait.current;
+    if (!image || image.complete) return;
+    const timer = window.setTimeout(() => setShowLoader(!image.complete), 250);
+    return () => window.clearTimeout(timer);
+  }, []);
   const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start start", "end start"],
-  });
-  const y = useTransform(scrollYProgress, [0, 1], ["0%", "12%"]);
+  // Scroll parallax: the portrait moves down by up to 12% of its height while
+  // the hero scrolls from the top of the viewport until its bottom edge
+  // reaches it. The CSS `scale` property is separate, so it is unaffected.
+  useEffect(() => {
+    const visual = ref.current;
+    const image = portrait.current;
+    if (!visual || !image) return;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const { top, height } = visual.getBoundingClientRect();
+      const progress = reduce.matches
+        ? 0
+        : Math.min(1, Math.max(0, -top / Math.max(height, 1)));
+      image.style.transform = progress
+        ? `translateY(${progress * 12}%)`
+        : "none";
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    addEventListener("scroll", schedule, { passive: true });
+    addEventListener("resize", schedule);
+    reduce.addEventListener("change", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      removeEventListener("scroll", schedule);
+      removeEventListener("resize", schedule);
+      reduce.removeEventListener("change", schedule);
+    };
+  }, []);
   return (
     <div ref={ref} className="hero-visual">
-      <m.img
-        style={{ y: reduce ? 0 : y }}
+      <img
+        ref={portrait}
+        onLoad={() => setShowLoader(false)}
+        onError={() => setShowLoader(false)}
         src="/images/hero.avif"
         srcSet="/images/hero-small.avif 640w, /images/hero-medium.avif 800w, /images/hero.avif 1200w"
-        sizes="(max-width: 767px) 100vw, 65vw"
+        sizes="(max-width: 767px) 100vw, (max-width: 1100px) 62vw, (min-width: 1720px) 930px, 58vw"
         alt="Josh at the outdoor calisthenics bars"
         width="1200"
         height="1800"
         fetchPriority="high"
       />
       <div className="hero-fade" />
+      {showLoader && (
+        <div className="hero-loading">
+          <BrandLoader label="Loading portrait…" />
+        </div>
+      )}
     </div>
   );
 }

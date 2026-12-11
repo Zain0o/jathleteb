@@ -1,0 +1,84 @@
+"""
+JATHLETEB checks, executed in containers on the local laptop.
+"""
+type JathletebChecks {
+  let source: Directory!
+  let auditRun: File!
+
+  new(ws: Workspace!) {
+    self.source = ws.directory("/", include: [
+      "package.json", "package-lock.json", "src/**", "public/**", "server/**",
+      "scripts/**", "research/linktree.json", "vercel.json", "index.html",
+      "tsconfig.json", "vite.config.ts",
+    ])
+    self.auditRun = ws.file("/.dagger/local-run-id")
+    self
+  }
+
+  let dependencies: Container! { container
+    .from("node:24-bookworm-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c")
+    .withWorkdir("/app")
+    .withEnvVariable("CI", "true")
+    .withMountedCache("/root/.npm", cacheVolume("jathleteb-npm"))
+    .withFile("package.json", source.file("package.json"))
+    .withFile("package-lock.json", source.file("package-lock.json"))
+    .withExec(["npm", "ci", "--no-audit", "--no-fund"])
+  }
+
+  let app: Container! { dependencies.withDirectory("/app", source) }
+
+  """Git for hook integration tests; cached before source, with no host Git state."""
+  let testApp: Container! { dependencies
+    .withExec(["sh", "-ec", "apt-get update && apt-get install --yes --no-install-recommends git"])
+    .withDirectory("/app", source)
+  }
+
+  """Validate original product links, media and customer-facing content."""
+  pub content: Void @check {
+    app.withExec(["npm", "run", "verify:content"]).sync
+    null
+  }
+
+  """Run the TypeScript compiler."""
+  pub types: Void @check {
+    app.withExec(["npm", "run", "check"]).sync
+    null
+  }
+
+  """Test account, progress, media, payment and coaching access boundaries."""
+  pub platform: Void @check {
+    app.withExec(["node", "scripts/platform-ci.mjs"]).sync
+    testApp.withExec(["npm", "run", "test:workflow"]).sync
+    null
+  }
+
+  """Exercise real PostgreSQL billing concurrency and account-token lock ordering."""
+  pub postgres: Void @check {
+    let database = container
+      .from("postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b")
+      .withEnvVariable("POSTGRES_HOST_AUTH_METHOD", "trust")
+      .withExposedPort(5432)
+      .asService
+    app
+      .withServiceBinding("postgres", database)
+      .withEnvVariable("TEST_POSTGRES_URL", "postgres://postgres@postgres/postgres")
+      .withExec(["npm", "run", "test:postgres"])
+      .sync
+    null
+  }
+
+  """Build the website and verify production security headers and artifacts."""
+  pub build: Void @check {
+    app.withExec(["npm", "run", "build"]).sync
+    null
+  }
+
+  """Refresh npm advisories on every wrapper invocation; fail on high/critical issues."""
+  pub audit: Void @check {
+    dependencies
+      .withFile("/local-audit-run-id", auditRun)
+      .withExec(["npm", "audit", "--audit-level=high"])
+      .sync
+    null
+  }
+}

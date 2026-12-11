@@ -1,0 +1,137 @@
+.policy-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+.policy-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+  font-family: var(--body);
+  font-size: 12px;
+  line-height: 1.5;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.site-footer:has(> .policy-links) {
+  flex-wrap: wrap;
+  row-gap: 18px;
+}
+.site-footer .policy-links {
+  flex: 0 0 100%;
+  width: 100%;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.academy-footer .policy-links {
+  margin-top: 12px;
+}
+.policy-page {
+  padding-top: clamp(32px, 6vw, 90px);
+  min-height: 100svh;
+}
+.policy-kicker {
+  margin-top: 40px;
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.policy-page h1 {
+  margin-block: 20px;
+  max-width: 1100px;
+  font-size: clamp(48px, 7vw, 100px);
+  line-height: 0.98;
+  overflow-wrap: anywhere;
+}
+.policy-intro {
+  color: var(--muted);
+  font-size: clamp(16px, 2vw, 21px);
+  margin-bottom: 24px;
+}
+.policy-layout {
+  margin-top: 48px;
+  display: grid;
+  grid-template-columns: minmax(180px, 0.75fr) minmax(0, 2fr);
+  gap: clamp(24px, 6vw, 90px);
+}
+.policy-layout > nav {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.policy-layout > nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .policy-links a:hover,
+  .policy-layout > nav a:hover {
+    color: var(--lime, var(--accent));
+  }
+}
+.policy-layout section {
+  scroll-margin-top: calc(110px + var(--safe-top));
+  margin-bottom: 40px;
+}
+.policy-layout h2 {
+  font-size: clamp(25px, 3vw, 36px);
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  margin-bottom: 20px;
+}
+.policy-layout p {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.85;
+  margin-bottom: 16px;
+  max-width: 76ch;
+  overflow-wrap: anywhere;
+}
+.policy-contact a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* The longest table of contents is 380px; short landscape windows keep it
+   in flow so no link is ever pinned out of reach. */
+@media (min-width: 701px) and (min-height: 560px) {
+  .policy-layout > nav {
+    position: sticky;
+    top: calc(var(--header-height) + 24px);
+    align-self: start;
+  }
+}
+@media (max-width: 700px) {
+  .policy-layout {
+    grid-template-columns: 1fr;
+    margin-top: 30px;
+  }
+  .policy-layout > nav {
+    border-block: 1px solid var(--line);
+    padding-block: 16px;
+  }
+  .policy-layout p {
+    font-size: 14px;
+  }
+  .policy-kicker {
+    font-size: 10px;
+  }
+}
+@media (max-width: 410px) {
+  /* Keep the longer licence link on its own row while the body font loads. */
+  .policy-links {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+  }
+  .policy-links a:last-child {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,7 +1,6 @@
-import { LazyMotion, domAnimation, MotionConfig } from "motion/react";
-import { ArrowRightIcon } from "@phosphor-icons/react/dist/csr/ArrowRight";
-import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
+import { EnvelopeSimpleIcon } from "@phosphor-icons/react/dist/csr/EnvelopeSimple";
+import { ActionLabel } from "./components/ActionLabel";
 import { Header } from "./components/Header";
 import { HeroImage, Reveal } from "./components/Motion";
 import { Programmes } from "./components/Programmes";
@@ -9,6 +8,9 @@ import { faqs } from "./data";
 import { SocialLinks } from "./components/SocialLinks";
 import { TrainingCarousel } from "./components/TrainingCarousel";
 import { NotFound } from "./components/NotFound";
+import { SiteFooter } from "./components/SiteFooter";
+import { PolicyPage } from "./legal/PolicyPage";
+import type { PolicyKey } from "./legal/content";
 
 function Hero() {
   return (
@@ -29,11 +31,17 @@ function Hero() {
           Calisthenics coaching and programmes with Josh.
         </p>
         <div className="hero-actions">
-          <a className="button button-primary" href="#programmes">
-            Find your programme <ArrowUpRightIcon size={23} />
+          <a
+            className="button button-primary action-control"
+            href="#programmes"
+          >
+            <ActionLabel
+              label="Find your programme"
+              detail="Courses, PDF plans and coaching"
+            />
           </a>
           <a className="text-link" href="#athlete">
-            Meet Josh <ArrowRightIcon size={20} />
+            Meet Josh
           </a>
         </div>
       </div>
@@ -51,10 +59,16 @@ function Athlete() {
       <Reveal className="athlete-photo">
         <img
           src="/images/athlete.webp"
+          srcSet="/images/athlete-640.webp 640w, /images/athlete.webp 933w"
+          // Rendered width of .athlete-photo: the full column on phones up to
+          // its 460px (4:5) height cap, then 0.87 of the two-column grid,
+          // capped by the 1720px section.
+          sizes="(max-width: 411px) calc(100vw - 44px), (max-width: 767px) 368px, (max-width: 1100px) calc(42.6vw - 21px), (min-width: 1720px) 681px, 39.4vw"
           alt="Josh holding a handstand on outdoor parallel bars"
           width="933"
           height="1400"
           loading="lazy"
+          decoding="async"
         />
         <span className="photo-edge" aria-hidden="true" />
       </Reveal>
@@ -74,20 +88,14 @@ function Athlete() {
         </Reveal>
         <div className="principles">
           <Reveal>
-            <a href="#programmes">
-              Strength that carries over.
-              <ArrowUpRightIcon size={26} />
-            </a>
+            <p>Strength that carries over.</p>
           </Reveal>
           <Reveal delay={0.06}>
-            <a href="#programmes">
-              Progress you can build on.
-              <ArrowUpRightIcon size={26} />
-            </a>
+            <p>Progress you can build on.</p>
           </Reveal>
         </div>
-        <a href="#programmes" className="text-link">
-          Train with Josh <ArrowRightIcon size={22} />
+        <a href="#coaching" className="text-link">
+          Train with Josh
         </a>
       </div>
     </section>
@@ -156,48 +164,49 @@ function Contact() {
           </h2>
           <div className="closing-actions">
             <a href="#programmes" className="button button-primary">
-              Find your programme <ArrowUpRightIcon size={23} />
+              Find your programme
             </a>
             <a href="mailto:jathleteb@gmail.com" className="text-link">
-              Email Josh <ArrowUpRightIcon size={22} />
+              <EnvelopeSimpleIcon size={20} aria-hidden="true" />
+              Email Josh
             </a>
           </div>
         </Reveal>
       </section>
-      <footer className="site-footer">
-        <a href="#" className="wordmark" aria-label="Jathleteb home">
-          JATHLETEB<span>.</span>
-        </a>
-        <SocialLinks className="footer-socials" />
-        <p>© {new Date().getFullYear()} JATHLETEB</p>
-      </footer>
     </>
   );
 }
 
-export function App({ notFound = false }: { notFound?: boolean }) {
+export function App({
+  notFound = false,
+  policy,
+}: {
+  notFound?: boolean;
+  policy?: PolicyKey;
+}) {
   return (
-    <LazyMotion features={domAnimation} strict>
-      <MotionConfig reducedMotion="user">
-        <a className="skip-link" href="#main">
-          Skip to content
-        </a>
-        <Header notFound={notFound} />
-        <main id="main">
-          {notFound ? (
-            <NotFound />
-          ) : (
-            <>
-              <Hero />
-              <Athlete />
-              <Programmes />
-              <Training />
-              <Questions />
-              <Contact />
-            </>
-          )}
-        </main>
-      </MotionConfig>
-    </LazyMotion>
+    <>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <Header notFound={notFound || Boolean(policy)} />
+      <main id="main">
+        {policy ? (
+          <PolicyPage policy={policy} />
+        ) : notFound ? (
+          <NotFound />
+        ) : (
+          <>
+            <Hero />
+            <Athlete />
+            <Programmes />
+            <Training />
+            <Questions />
+            <Contact />
+          </>
+        )}
+      </main>
+      <SiteFooter />
+    </>
   );
 }

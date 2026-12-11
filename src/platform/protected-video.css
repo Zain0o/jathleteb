@@ -1,0 +1,145 @@
+.lesson-media .protected-lesson {
+  padding: 0;
+  text-align: left;
+  width: 100%;
+  min-width: 0;
+}
+.lesson-media .protected-video-frame {
+  position: relative;
+  isolation: isolate;
+  padding: 0;
+  background: #080a08;
+  text-align: left;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+/* Portrait video (Josh's phone-shot technique clips) keeps its own shape
+   instead of sitting in a thin strip inside a 16:9 frame. */
+.lesson-media .protected-video-frame.is-portrait {
+  --portrait-height: min(70dvh, 640px);
+  aspect-ratio: 9 / 16;
+  width: min(100%, calc(var(--portrait-height) * 9 / 16));
+  margin-inline: auto;
+}
+.protected-video-frame:fullscreen {
+  width: 100vw;
+  height: 100dvh;
+  aspect-ratio: auto;
+  display: grid;
+  place-items: center;
+}
+.protected-video-frame:fullscreen video {
+  max-height: none;
+}
+.lesson-media .protected-video-frame.is-portrait:fullscreen {
+  width: 100vw;
+  aspect-ratio: auto;
+  margin-inline: 0;
+}
+.protected-video-frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.lesson-media .protected-video-start {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: flex-start;
+  padding: clamp(18px, 4vw, 40px);
+  text-align: left;
+  height: 100%;
+  justify-content: center;
+}
+.academy .protected-video-start p {
+  color: var(--lime);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+.lesson-media .protected-video-start h2 {
+  font-size: clamp(22px, 4vw, 36px);
+}
+.lesson-media .video-watermark {
+  position: absolute;
+  top: 12%;
+  right: 5%;
+  display: grid;
+  gap: 3px;
+  max-width: 80%;
+  padding: 6px 10px;
+  background: #10140fb3;
+  color: #fff;
+  pointer-events: none;
+  font-family: var(--body);
+  font-size: clamp(9px, 1.1vw, 13px);
+  line-height: 1.5;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+  opacity: 0.75;
+  z-index: 2;
+}
+.video-watermark strong {
+  font-family: var(--display);
+  font-size: 18px;
+  letter-spacing: 0.06em;
+}
+.lesson-media .video-watermark > span {
+  font: inherit;
+  color: #fff;
+}
+.lesson-media .video-licence-note {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 14px 18px;
+  text-align: left;
+}
+.academy .video-licence-note p {
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.video-licence-note a {
+  color: var(--lime);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.video-licence-note button {
+  flex-shrink: 0;
+  font-size: 11px;
+}
+.lesson-media .academy-error {
+  margin: 14px;
+}
+.lesson-media .video-play-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 18px;
+  flex-wrap: wrap;
+  text-align: left;
+}
+.academy .video-play-prompt p {
+  font-size: 12px;
+  color: var(--muted);
+}
+.video-print-notice {
+  display: none;
+}
+@media (max-width: 560px) {
+  .lesson-media .video-licence-note {
+    flex-wrap: wrap;
+  }
+}
+@media print {
+  .protected-video-frame,
+  .video-licence-note {
+    display: none !important;
+  }
+  .video-print-notice {
+    display: block;
+  }
+}

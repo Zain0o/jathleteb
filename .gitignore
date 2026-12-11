@@ -8,3 +8,7 @@ research/raw/
 design/
 .DS_Store
 *.tsbuildinfo
+.platform-data/
+
+# Per-run local Dagger audit cache key
+.dagger/local-run-id
