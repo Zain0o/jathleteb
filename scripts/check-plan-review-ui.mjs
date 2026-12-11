@@ -155,10 +155,11 @@ try {
     for (const name of ["Endurance", "Strength", "Build muscle / look"])
       await expect(goal.getByRole("radio", { name })).toBeVisible();
     await goal.getByRole("radio", { name: "Endurance" }).check();
-    assert.equal(
-      await page.getByRole("checkbox", { name: /Optional/ }).isChecked(),
-      false,
-    );
+    // Customers are not offered AI drafting, so the intake has no consent box.
+    await expect(
+      page.getByRole("checkbox", { name: /Optional|AI/ }),
+    ).toHaveCount(0);
+    await expect(page.getByText(/Groq|AI service/)).toHaveCount(0);
     await page
       .getByRole("button", { name: "Send my training details" })
       .click();

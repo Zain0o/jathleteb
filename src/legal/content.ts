@@ -123,10 +123,9 @@ export const policies: Record<
         ],
       },
       {
-        title: "Training intake and optional draft assistance",
+        title: "Training intake",
         paragraphs: [
-          "Your training intake records your experience, available days, rep counts, whether you want weighted calisthenics, whether an injury or anything else is stopping you training (with a short optional note), your requested package, your goal if you choose a personalised plan, and whether you want a suitability discussion. An injury answer can be health information, so keep any note brief and do not include a medical history. Josh reviews injury answers himself before anything else, and they are never sent to the AI draft service. Josh can see your answers and review your starting level. Private draft plans are not visible to other customers.",
-          "AI draft assistance is optional and disabled until provider arrangements are verified. If you opt in and it is enabled, Groq receives your training answers together with programme material and draft feedback to help prepare a plan for Josh. We do not add your account name or email to that request; avoid including identifying details in free-text answers. Josh reviews and approves a draft before separately sending it to your account. You can choose manual review, or contact Josh to withdraw permission for future AI processing. Provider data settings, retention and any international-transfer arrangements must be verified before this feature is enabled.",
+          "Your training intake records your experience, available days, rep counts, whether you want weighted calisthenics, whether an injury or anything else is stopping you training (with a short optional note), your requested package, your goal if you choose a personalised plan, and whether you want a suitability discussion. An injury answer can be health information, so keep any note brief and do not include a medical history. Josh reviews injury answers himself before anything else. Josh can see your answers and review your starting level. Private draft plans are not visible to other customers.",
         ],
       },
       {
