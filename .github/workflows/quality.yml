@@ -54,6 +54,7 @@ jobs:
           RELEASE_TEST_DATABASE_URL: postgres://postgres:disposable_ci_only@127.0.0.1:5432/jathleteb_ci
       - run: npm run test:workflow
       - run: npm run build
+      - run: npm run check:guide-bundle
       - run: npm audit --audit-level=high
       - name: Stop containers
         if: ${{ always() }}
