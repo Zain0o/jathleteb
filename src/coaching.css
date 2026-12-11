@@ -164,6 +164,12 @@
     --offer-padding: 26px;
   }
 }
+@media (max-width: 360px) {
+  .offer-customised .offer-body > .button {
+    gap: 8px;
+    padding-inline: 14px;
+  }
+}
 @media (max-width: 350px) {
   .offers-layout .offer {
     --offer-padding: 20px;

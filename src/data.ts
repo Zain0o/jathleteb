@@ -206,8 +206,7 @@ export const faqs = [
   },
   {
     question: "What is the difference between a course, coaching and a PDF?",
-    answer:
-      "Beginner, Intermediate and Advanced courses each follow a structured curriculum for that level. Personalised online coaching is a separate service with a plan built around you, ongoing support and feedback from Josh. A PDF is a standalone training plan. The learning platform currently contains labelled sample lessons while the finished course content is prepared.",
+    answer: `Beginner, Intermediate and Advanced courses each follow a structured curriculum for that level. Personalised online coaching is a separate service with a plan built around you, ongoing support and feedback from Josh. A PDF is a standalone training plan. The £${customisedPlan.price} customised plan is a 7-day split Josh builds around your answers and delivers as a PDF. The learning platform currently contains labelled sample lessons while the finished course content is prepared.`,
   },
   {
     question: "How much are the courses?",
@@ -215,11 +214,10 @@ export const faqs = [
   },
   {
     question: "How much is online coaching?",
-    answer: `Online coaching is £${onlineCoaching.fourWeekPrice} for 4 weeks or £${onlineCoaching.twelveWeekPrice} for 12 weeks, with a limited number of places. Message COACHING to Josh on Instagram to enquire. These are the coaching service prices; the sample courses in this platform preview are free to explore and do not take payments.`,
+    answer: `Online coaching is £${onlineCoaching.fourWeekPrice} for 4 weeks or £${onlineCoaching.twelveWeekPrice} for 12 weeks, with a limited number of places. Choose your plan and pay through secure checkout on the learning platform. The sample courses in the platform preview are free to explore.`,
   },
   {
     question: "Where do I buy my programme?",
-    answer:
-      "For personalised coaching, use the enquiry link to Josh’s Instagram and message COACHING. The programme preview buttons open the JATHLETEB learning platform, where you can explore labelled sample courses. Direct Stripe checkout and finished course content are still being prepared; no live payments are taken in the preview.",
+    answer: `PDF plans, the £${customisedPlan.price} customised plan and online coaching are bought through secure checkout on the JATHLETEB learning platform. The programme preview buttons open labelled sample courses while the finished course content is prepared.`,
   },
 ];
