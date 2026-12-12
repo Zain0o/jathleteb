@@ -89,6 +89,19 @@ for (const engine of [chromium, webkit]) {
       await expect(
         demoPage.getByRole("heading", { name: "MAKE EVERY REP COUNT." }),
       ).toBeVisible();
+      await demoPage.evaluate(() => document.fonts.ready);
+      const start = demoPage.locator(".continue-course .academy-button");
+      const bounds = await start.boundingBox();
+      const navigation = await demoPage
+        .locator(".workspace-mobile-nav")
+        .boundingBox();
+      assert.ok(
+        bounds &&
+          navigation &&
+          bounds.y >= 0 &&
+          bounds.y + bounds.height <= navigation.y,
+        "The first lesson action must be visible above the mobile navigation",
+      );
       await demoPage.getByRole("link", { name: /Start learning/ }).click();
       await demoPage
         .getByRole("button", { name: "Continue", exact: true })
@@ -139,6 +152,56 @@ for (const engine of [chromium, webkit]) {
     } finally {
       releaseDemoSession();
       await demoPage.close();
+    }
+    const catalogue = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      serviceWorkers: "block",
+    });
+    try {
+      await restrictFixture(catalogue);
+      await catalogue.route("**/api/**", (route) => {
+        const path = new URL(route.request().url()).pathname;
+        if (path === "/api/session")
+          return route.fulfill({ json: { user: null, csrf: null } });
+        if (path === "/api/courses")
+          return route.fulfill({
+            json: {
+              courses: ["beginner", "advanced", "any"].map((level) => ({
+                id: level,
+                title: level,
+                level,
+                sample: true,
+                image: "/images/athlete.webp",
+              })),
+            },
+          });
+        return route.abort();
+      });
+      await catalogue.goto(origin + "/learn/courses?level=beginner");
+      await expect(catalogue.locator(".course-catalogue article")).toHaveCount(
+        2,
+      );
+      await expect(catalogue.locator("h1")).toHaveCount(1);
+      const filters = catalogue.getByRole("group", {
+        name: "Filter programmes",
+      });
+      for (const [level, count] of [
+        ["Beginner", 2],
+        ["Intermediate", 1],
+        ["Advanced", 2],
+        ["All programmes", 3],
+      ]) {
+        const filter = filters.getByRole("button", {
+          name: new RegExp(`^${level}$`, "i"),
+        });
+        await filter.click();
+        await expect(filter.locator("small")).toHaveText(String(count));
+        await expect(
+          catalogue.locator(".course-catalogue article"),
+        ).toHaveCount(count);
+      }
+    } finally {
+      await catalogue.close();
     }
     for (const action of ["login", "register"]) {
       const page = await browser.newPage({
@@ -221,9 +284,13 @@ for (const engine of [chromium, webkit]) {
         await page
           .getByLabel("Email address", { exact: true })
           .fill("qa@example.invalid");
-        await page
-          .getByLabel("Password", { exact: true })
-          .fill("Private local fixture password!");
+        const password = page.getByLabel("Password", { exact: true });
+        await password.fill("Private local fixture password!");
+        await page.getByRole("button", { name: "Show password" }).click();
+        await expect(password).toHaveAttribute("type", "text");
+        await page.getByRole("button", { name: "Hide password" }).click();
+        await expect(password).toHaveAttribute("type", "password");
+        await expect(password).toHaveValue("Private local fixture password!");
         await page
           .getByRole("button", {
             name: action === "login" ? "Sign in" : "Create account",

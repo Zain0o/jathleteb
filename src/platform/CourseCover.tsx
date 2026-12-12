@@ -73,7 +73,7 @@ export function ProgrammePicture({
       srcSet={`${base}-640.webp 640w, ${base}-1200.webp 1200w`}
       sizes={sizes}
       alt={picture.alt}
-      style={{ objectPosition: `${picture.focus}% 20%` }}
+      style={{ objectPosition: `${picture.focus}% var(--cover-y, 20%)` }}
       width={1200}
       height={800}
       decoding="async"
