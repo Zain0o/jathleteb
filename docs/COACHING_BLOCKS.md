@@ -10,7 +10,7 @@ Implements Josh's 4 December 2026 coaching answers.
 | 12-week coaching     | £500  | `COACHING_TWELVE_WEEK_PRICE_ID` | 84 days | yes                 |
 | Monthly subscription | £200  | `COACHING_MONTHLY_PRICE_ID`     | monthly | no (legacy)         |
 
-Both blocks are one-off payments (Stripe `one_time` Prices for exactly £200 and £500, checked on every checkout). Check-ins and private WhatsApp support need a current, Stripe-verified block, exactly as before; access ends 28 or 84 days after the payment is confirmed. Coaching shows as "connected" once the four-week and twelve-week Prices, the webhook secret and the WhatsApp destination are configured.
+Both blocks are one-off payments (Stripe `one_time` Prices for exactly £200 and £500, checked on every checkout). Check-ins and private WhatsApp support need a current, Stripe-verified block, exactly as before; access ends 28 or 84 days after the payment is confirmed. Coaching shows as "connected" once Stripe, the four-week and twelve-week Prices, the webhook secret and the WhatsApp destination are configured.
 
 ### Existing monthly subscribers
 
@@ -30,7 +30,7 @@ Consent version `2026-12-10` uses Josh's coaching refund terms: within 14 days o
 
 ## Late notices
 
-Josh does not promise an initial turnaround. From Coach Studio he can tell a customer that their plan (Plan reviews, before sending) or a check-in reply (Check-ins, before replying) is taking longer than expected. The customer sees "taking longer than expected, expect it by …" 48 hours after the notice. The notice disappears once the plan is sent or the reply saved.
+Josh does not promise an initial turnaround. From Coach Studio he can tell a customer that their plan (Plan reviews, before sending) or a check-in reply (Check-ins, before replying) is taking longer than expected. The notice immediately shows a deadline 48 hours from when Josh sent it. The notice disappears once the plan is sent or the reply saved.
 
 ## Check-ins
 
@@ -57,7 +57,7 @@ Josh (4 Dec): "if someone misses a week or more, or has been ill, they repeat th
 Josh (4 Dec): "after week 12, they rest a few days and retest. If their pull-ups, dips, push-ups and muscle-ups now put most of them in the next level, they move up."
 
 - Applies to the 12-week programme and 12-week coaching, not 4-week blocks. The customer's account shows **Retest after week 12** once they have a 12-week programme they have opened or a 12-week coaching block. It opens once week 12 is done: for coaching that is 12 weeks plus any weeks repeated after payment; for a programme (which has no start date of its own) it is 12 weeks after they first opened it. It does not depend on the block still being current.
-- The customer enters the same four rep counts as the intake quiz. The server applies the quiz's rule (`levelForReps`: most answers decide, a tie goes to the lower level, a zero rep is Beginner) and records the result. They can correct it until Josh marks it handled.
+- The customer enters the same four rep counts as the intake quiz. The server applies the quiz's rule (`levelForReps`: most answers decide, a tie goes to the lower level, zero pull-ups, dips or push-ups forces Beginner, while zero muscle-ups contributes one Beginner vote) and records the result. They can correct it until Josh marks it handled.
 - Outcome: **move up** if the level is higher than their current one, **stay** otherwise (nobody moves down), or **review** when their starting level is unknown (no sent coaching plan or placement). Their current level is the programme's level, or the source level of their latest sent coaching plan.
 - Coach Studio → Purchases → **Retests after week 12** lists them with the four answers. Nothing changes automatically: Josh swaps the programme (**Swap free**) or starts the next plan, then marks the retest handled.
 
@@ -74,7 +74,7 @@ Josh (4 Dec): "after week 12, they rest a few days and retest. If their pull-ups
 
 ## Open questions for Josh
 
-- **Pain or injury question:** Josh wants check-ins to ask about pain or injury. That is health information, which the privacy notice currently asks customers not to send. It is left out until Josh decides and the privacy notice and lawful basis are updated; the form tells customers to stop a painful exercise and message Josh.
+- **Pain or injury question**. The privacy notice covers optional brief injury notes at intake. Check-ins currently ask customers to avoid medical details. Confirm the handling and privacy wording with Josh before adding a separate check-in question.
 - When a plan or reply should count as late (the notice is sent manually for now).
 - How waiting-list contacts should be made, and whether renewal pricing differs.
 - Whether 25 counts 4-week and 12-week clients together (it does now).
