@@ -29,10 +29,12 @@ export function Courses({
   user,
   demo,
   prefix = "/learn",
+  embedded = false,
 }: {
   user: User | null;
   demo: boolean;
   prefix?: string;
+  embedded?: boolean;
   courses: Course[];
   onJoin: (course: Course, consent?: boolean) => Promise<void>;
   busy: boolean;
@@ -49,34 +51,35 @@ export function Courses({
   });
   // Paid programmes whose purchase terms the customer has ticked.
   const [agreed, setAgreed] = useState<string[]>([]);
-  const visible = courses.filter(
-    (course) =>
-      level === "all" || course.level === level || course.level === "any",
-  );
+  const matchesLevel = (course: Course, filter: string) =>
+    filter === "all" || course.level === filter || course.level === "any";
+  const visible = courses.filter((course) => matchesLevel(course, level));
   const counts = Object.fromEntries(
     ["all", "beginner", "intermediate", "advanced"].map((key) => [
       key,
-      key === "all"
-        ? courses.length
-        : courses.filter((course) => course.level === key).length,
+      courses.filter((course) => matchesLevel(course, key)).length,
     ]),
   );
   return (
     <>
-      <div className="academy-heading">
-        <h1>
-          FIND YOUR NEXT LEVEL<span>.</span>
-        </h1>
-        <p>One clear path. Your own pace.</p>
+      <div className="catalogue-heading">
+        {embedded ? (
+          <h2>
+            TRAINING PROGRAMMES<span>.</span>
+          </h2>
+        ) : (
+          <h1>
+            FIND YOUR NEXT LEVEL<span>.</span>
+          </h1>
+        )}
+        {!demo && (
+          <nav aria-label="Programme help">
+            <a href={`${prefix}/trial`}>Free trial</a>
+            <a href="/learn/assistant">Ask JathleteB</a>
+            <a href="/learn/training">Training details</a>
+          </nav>
+        )}
       </div>
-      {!demo && (
-        <p className="academy-notice">
-          Not sure where to start? <a href="/learn/assistant">Ask JathleteB</a>,{" "}
-          <a href="/learn/training">Share your training details with Josh</a> or{" "}
-          <a href={`${prefix}/trial`}>try a 12-week programme free</a>.
-        </p>
-      )}
-      <Recommendation />
       <ProgrammeFilters value={level} onChange={setLevel} counts={counts} />
       <p className="workspace-result-count" role="status">
         {visible.length} {visible.length === 1 ? "programme" : "programmes"}
@@ -171,11 +174,15 @@ export function Courses({
                     }
                     onClick={() => void onJoin(c, consented)}
                   >
-                    {c.enrolled
-                      ? "Open programme"
-                      : c.sample
-                        ? "Explore sample course"
-                        : buyLabels[product]}
+                    {!user && !demo
+                      ? c.sample
+                        ? "Create an account to preview"
+                        : "Create an account to buy"
+                      : c.enrolled
+                        ? "Open programme"
+                        : c.sample
+                          ? "Explore sample course"
+                          : buyLabels[product]}
                   </button>
                 )}
               </div>
@@ -183,6 +190,7 @@ export function Courses({
           );
         })}
       </div>
+      <Recommendation />
       <CoachingPlans user={user} demo={demo} />
     </>
   );

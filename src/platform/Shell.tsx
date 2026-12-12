@@ -138,9 +138,9 @@ export function Shell({
         </header>
         <main id="academy-main" className="academy-main" tabIndex={-1}>
           {demo && (
-            <p className="academy-notice">
-              Sample workspace · no real purchases · changes reset when you
-              reload or leave this preview.
+            <p className="sample-notice">
+              <strong>Sample workspace</strong> No purchases. Changes reset when
+              you reload or leave.
             </p>
           )}
           {children}
