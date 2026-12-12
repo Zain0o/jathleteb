@@ -125,15 +125,14 @@
 }
 .campaign-actions .button {
   min-height: 54px;
-  gap: 20px;
-  padding-inline: 23px;
+  padding-inline: 30px;
   font-size: 15px;
 }
 .campaign-actions .josh-link {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: 10px 17px 10px 76px;
+  padding: 10px 24px 10px 78px;
   color: var(--text);
   background: linear-gradient(105deg, #343834, #191c1a 76%);
   border: 1px solid rgb(255 255 255 / 25%);
@@ -168,14 +167,8 @@
   .josh-link:hover .josh-photo::before {
     filter: grayscale(0);
   }
-  .josh-link:hover svg {
-    transform: translate(2px, 2px);
-  }
   .contact-section .josh-link:hover svg {
     transform: translateY(-2px);
-  }
-  .campaign-actions .button-primary:hover svg {
-    transform: translateX(3px);
   }
 }
 @media (max-width: 900px) {
@@ -205,7 +198,7 @@
     min-height: 48px;
     font-size: 13px;
     gap: 7px;
-    padding-inline: 11px;
+    padding-inline: 15px;
   }
   .campaign-actions .josh-link {
     padding-left: 56px;
@@ -218,9 +211,6 @@
   }
 }
 @media (max-width: 389px) {
-  .campaign-actions .button-primary svg {
-    display: none;
-  }
   .campaign-actions .button {
     padding-inline: 9px;
   }

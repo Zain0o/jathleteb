@@ -9,6 +9,8 @@ import { CourseCover, ProgrammePicture } from "../platform/CourseCover";
 import {
   checkout,
   coursePrice,
+  customisedPlan,
+  onlineCoaching,
   levelForReps,
   levels,
   pdfPrice,
@@ -35,7 +37,7 @@ function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
   return (
     <>
       <button
-        className="button button-outline"
+        className="button button-primary"
         aria-haspopup="dialog"
         onClick={() => {
           setResult(null);
@@ -129,6 +131,53 @@ function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
   );
 }
 
+const programmeOptions = [
+  {
+    kind: "12-week",
+    target: "course",
+    name: "12-week course",
+    price: `£${coursePrice}`,
+    detail: "Free preview",
+  },
+  {
+    kind: "pdf",
+    target: "pdf",
+    name: "PDF programme",
+    price: `From £${pdfPrice}`,
+  },
+  {
+    kind: "coaching",
+    target: "coaching",
+    name: "Online coaching",
+    price: `From £${onlineCoaching.fourWeekPrice}`,
+  },
+  {
+    kind: "personalised",
+    target: "customised-plan",
+    name: "Customised plan",
+    price: `£${customisedPlan.price}`,
+  },
+] as const;
+
+function ProgrammeIndex({ level }: { level: Level }) {
+  return (
+    <nav className="programme-index" aria-label="Compare programmes">
+      {programmeOptions.map((option) => (
+        <a key={option.kind} href={`#${option.target}`}>
+          <span className="index-photo" aria-hidden="true">
+            <ProgrammePicture kind={option.kind} level={level} sizes="84px" />
+          </span>
+          <span className="index-name">
+            {option.name}
+            {"detail" in option && <small>{option.detail}</small>}
+          </span>
+          <span className="index-price">{option.price}</span>
+        </a>
+      ))}
+    </nav>
+  );
+}
+
 export function Programmes() {
   const [level, setLevel] = useState<Level>("beginner");
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -177,53 +226,72 @@ export function Programmes() {
       className="section programme-section"
       aria-labelledby="programme-heading"
     >
-      <Reveal>
-        <p className="section-label">Programmes</p>
-        <h2 id="programme-heading">
-          PUT IN THE <span>WORK.</span>
-        </h2>
-        <div className="programme-intro">
-          <p>Choose your level to compare the course and PDF plan.</p>
-          <a className="button button-outline" href="/learn/assistant">
-            <ChatCircleTextIcon size={18} aria-hidden="true" />
-            Ask about a programme
-          </a>
-          <LevelFinder
-            onChoose={(next) => {
-              setLevel(next);
-              refs.current[levels.indexOf(next)]?.focus();
-            }}
-          />
+      <Reveal className="programme-header">
+        <div>
+          <p className="section-label">Programmes</p>
+          <h2 id="programme-heading">
+            WAYS TO <span>TRAIN.</span>
+          </h2>
+          <p>Follow a course, train from a PDF or work directly with Josh.</p>
+          <div className="programme-intro">
+            <LevelFinder
+              onChoose={(next) => {
+                setTabInput("keyboard");
+                setLevel(next);
+                refs.current[levels.indexOf(next)]?.focus();
+              }}
+            />
+            <a className="button button-outline" href="/learn/assistant">
+              <ChatCircleTextIcon size={18} aria-hidden="true" />
+              Ask a question
+            </a>
+          </div>
         </div>
+        <ProgrammeIndex level={level} />
       </Reveal>
-      <div className="offers-layout">
-        <div
-          className="level-tabs"
-          role="tablist"
-          aria-label="Programme level"
-          data-input={tabInput}
-        >
-          {levels.map((l, i) => (
-            <button
-              key={l}
-              id={`tab-${l}`}
-              ref={(el) => {
-                refs.current[i] = el;
-              }}
-              role="tab"
-              aria-selected={l === level}
-              aria-controls="programme-panel"
-              tabIndex={l === level ? 0 : -1}
-              onClick={(event) => {
-                setTabInput(event.detail > 0 ? "pointer" : "keyboard");
-                setLevel(l);
-              }}
-              onKeyDown={(e) => handleKey(e, i)}
-            >
-              {programmes[l].name}
-            </button>
-          ))}
+      <div className="programme-level" id="course">
+        <div>
+          <p className="level-caption">Course &amp; PDF level</p>
+          <div
+            className="level-tabs"
+            role="tablist"
+            aria-label="Programme level"
+            data-input={tabInput}
+          >
+            {levels.map((l, i) => (
+              <button
+                key={l}
+                id={`tab-${l}`}
+                ref={(el) => {
+                  refs.current[i] = el;
+                }}
+                role="tab"
+                aria-selected={l === level}
+                aria-controls="programme-panel"
+                aria-describedby={l === level ? "entry" : undefined}
+                tabIndex={l === level ? 0 : -1}
+                onClick={(event) => {
+                  setTabInput(event.detail > 0 ? "pointer" : "keyboard");
+                  setLevel(l);
+                }}
+                onKeyDown={(e) => handleKey(e, i)}
+              >
+                <span aria-hidden="true" className="level-mark">
+                  {levels.map((step, n) => (
+                    <i key={step} data-filled={n <= i} />
+                  ))}
+                </span>
+                {programmes[l].name}
+              </button>
+            ))}
+          </div>
         </div>
+        <div className="entry" id="entry">
+          <p className="level-caption">Typical reps per set</p>
+          <p>{p.entry}</p>
+        </div>
+      </div>
+      <div className="offers-layout">
         <div
           id="programme-panel"
           role="tabpanel"
@@ -263,10 +331,6 @@ export function Programmes() {
                   </li>
                 ))}
               </ul>
-              <div className="entry">
-                <span>Starting point</span>
-                <p>{p.entry}</p>
-              </div>
               <button
                 className="button button-primary"
                 type="button"
@@ -277,10 +341,10 @@ export function Programmes() {
                 Preview {level} course
               </button>
               <p id="sample-detail" className="checkout-detail">
-                See sample lessons and progress
+                Free sample lessons and progress tracking
               </p>
             </article>
-            <article className="offer offer-pdf">
+            <article className="offer offer-pdf" id="pdf">
               <div className="course-banner">
                 <ProgrammePicture
                   kind="pdf"
@@ -289,11 +353,16 @@ export function Programmes() {
                 />
                 <div className="offer-title">
                   <h3>PDF programme</h3>
-                  <span>Train at your own pace</span>
+                  <span>{p.name} · Self-paced</span>
                 </div>
               </div>
-              <div className="price">
-                <span className="price-from">From </span>£{pdfPrice}
+              <div className="pdf-price">
+                <div className="price">
+                  <span className="price-from">From </span>£{pdfPrice}
+                </div>
+                <a href="#course" className="change-level">
+                  Change level
+                </a>
               </div>
               <p className="offer-description">{p.pdfCopy}</p>
               <ul className="offer-features">
@@ -306,10 +375,6 @@ export function Programmes() {
                   Standalone PDF
                 </li>
               </ul>
-              <div className="entry">
-                <span>Starting point</span>
-                <p>{p.entry}</p>
-              </div>
               <a
                 className="button button-outline"
                 aria-describedby="pdf-detail"
