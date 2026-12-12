@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { lockAccount } from "./account.mjs";
 import { fail } from "./security.mjs";
 import { levelForReps } from "./training-policy.mjs";
 
@@ -16,7 +17,7 @@ export const BLOCK_WEEKS = { "four-week": 4, "twelve-week": 12 };
 const LEVELS = ["beginner", "intermediate", "advanced"];
 
 // A confirmed coaching block that has not been refunded or disputed.
-const PAID_BLOCK = `o.status='paid' AND o.plan IN ('four-week','twelve-week') AND o.confirmed_at IS NOT NULL
+export const PAID_BLOCK = `o.status='paid' AND o.plan IN ('four-week','twelve-week') AND o.confirmed_at IS NOT NULL
   AND NOT EXISTS(SELECT 1 FROM coaching_payment_blocks b WHERE b.payment_intent=o.payment_intent)
   AND NOT EXISTS(SELECT 1 FROM stripe_payment_states p WHERE p.payment_intent=o.payment_intent AND p.status IN ('refunded','disputed'))`;
 const REPEATS = `(SELECT count(*)::int FROM coaching_week_repeats r WHERE r.order_id=o.id) AS repeats`;
@@ -126,10 +127,10 @@ async function retestOptions(db, userId, now = Date.now()) {
         new Date(p.first_opened_at).getTime() + 12 * WEEK,
       ).toISOString(),
     });
-  const twelve = (await blocksFor(db, userId)).find(
+  const blocks = (await blocksFor(db, userId)).filter(
     (o) => o.plan === "twelve-week",
   );
-  if (twelve) {
+  if (blocks.length) {
     const level =
       (
         await db.query(
@@ -146,14 +147,18 @@ async function retestOptions(db, userId, now = Date.now()) {
         )
       ).rows[0]?.level ??
       null;
-    options.push({
-      key: `coaching:${twelve.id}`,
-      source: "coaching",
-      ref: twelve.id,
-      title: "12-week online coaching",
-      level: LEVELS.includes(level) ? level : null,
-      eligibleAt: blockProgress(twelve, now).retestAt,
-    });
+    for (const twelve of blocks)
+      options.push({
+        key: `coaching:${twelve.id}`,
+        source: "coaching",
+        ref: twelve.id,
+        title:
+          blocks.length === 1
+            ? "12-week online coaching"
+            : `12-week online coaching (started ${new Date(twelve.confirmed_at).toISOString().slice(0, 10)})`,
+        level: LEVELS.includes(level) ? level : null,
+        eligibleAt: blockProgress(twelve, now).retestAt,
+      });
   }
   const saved = (
     await db.query(
@@ -209,51 +214,76 @@ export async function progressRoutes(app, { db }) {
       if (!request.user.verified)
         fail(403, "Verify your email before sending your retest.");
       const b = retestBody.parse(request.body);
-      const option = (await retestOptions(db, request.user.id)).find(
-        (o) => o.key === b.key,
-      );
-      if (!option) fail(404, "That retest is not available to you.");
-      if (!option.eligible)
-        fail(
-          409,
-          "Your retest opens once you have finished week 12. Rest for a few days after it, then come back.",
+      return db.transaction(async (tx) => {
+        // Serialize eligibility with refunds, level swaps and account deletion.
+        await lockAccount(tx, request);
+        const option = (await retestOptions(tx, request.user.id)).find(
+          (o) => o.key === b.key,
         );
-      if (option.result?.handled)
-        fail(
-          409,
-          "Josh has already reviewed this retest. Message him if something looks wrong.",
-        );
-      const { level } = levelForReps(b);
-      // Josh moves people up, never down. Without a known starting level
-      // Josh places them himself.
-      const outcome = !option.level
-        ? "review"
-        : LEVELS.indexOf(level) > LEVELS.indexOf(option.level)
-          ? "move-up"
-          : "stay";
-      await db.query(
-        `INSERT INTO level_retests(id,user_id,source,ref,from_level,pullups,dips,pushups,muscleups,result_level,outcome)
+        if (!option) fail(404, "That retest is not available to you.");
+        if (!option.eligible)
+          fail(
+            409,
+            "Your retest opens once you have finished week 12. Rest for a few days after it, then come back.",
+          );
+
+        const { level } = levelForReps(b);
+        // Josh moves people up, never down. Without a known starting level
+        // Josh places them himself.
+        const outcome = !option.level
+          ? "review"
+          : LEVELS.indexOf(level) > LEVELS.indexOf(option.level)
+            ? "move-up"
+            : "stay";
+        // The coach marks the submission ID they actually saw. A correction
+        // replaces it so a stale review cannot silently close the new answers.
+        const saved = await tx.query(
+          `INSERT INTO level_retests(id,user_id,source,ref,from_level,pullups,dips,pushups,muscleups,result_level,outcome)
         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
-        ON CONFLICT (source,ref) DO UPDATE SET from_level=EXCLUDED.from_level,pullups=EXCLUDED.pullups,dips=EXCLUDED.dips,
+        ON CONFLICT (source,ref) DO UPDATE SET id=EXCLUDED.id,from_level=EXCLUDED.from_level,pullups=EXCLUDED.pullups,dips=EXCLUDED.dips,
         pushups=EXCLUDED.pushups,muscleups=EXCLUDED.muscleups,result_level=EXCLUDED.result_level,outcome=EXCLUDED.outcome,created_at=now()
-        WHERE level_retests.handled_at IS NULL AND level_retests.user_id=EXCLUDED.user_id`,
-        [
-          randomUUID(),
-          request.user.id,
-          option.source,
-          option.ref,
-          option.level,
-          b.pullups,
-          b.dips,
-          b.pushups,
-          b.muscleups,
-          level,
-          outcome,
-        ],
-      );
-      return { level, outcome, fromLevel: option.level };
+        WHERE level_retests.handled_at IS NULL AND level_retests.user_id=EXCLUDED.user_id RETURNING id`,
+          [
+            randomUUID(),
+            request.user.id,
+            option.source,
+            option.ref,
+            option.level,
+            b.pullups,
+            b.dips,
+            b.pushups,
+            b.muscleups,
+            level,
+            outcome,
+          ],
+        );
+        if (!saved.rows.length)
+          fail(
+            409,
+            "Josh has already reviewed this retest. Message him if something looks wrong.",
+          );
+        return { level, outcome, fromLevel: option.level };
+      });
     },
   );
+
+  async function lockBlock(tx, id) {
+    // A subquery in the locking statement would see the snapshot from before
+    // the wait. Count repeats in a fresh statement once we own the row.
+    await tx.query("SELECT id FROM coaching_orders WHERE id=$1 FOR UPDATE", [
+      id,
+    ]);
+    const order = (
+      await tx.query(
+        `SELECT o.id,o.user_id,o.plan,o.confirmed_at,${REPEATS} FROM coaching_orders o
+       WHERE o.id=$1 AND ${PAID_BLOCK}`,
+        [id],
+      )
+    ).rows[0];
+    if (!order?.user_id)
+      fail(404, "That is not a current paid coaching block.");
+    return order;
+  }
 
   // Josh has a coaching client repeat their last week. One click per week
   // repeated; nothing about why is recorded.
@@ -266,15 +296,7 @@ export async function progressRoutes(app, { db }) {
         .parse(request.body ?? {});
       const id = z.string().uuid().parse(request.params.id);
       return db.transaction(async (tx) => {
-        const order = (
-          await tx.query(
-            `SELECT o.id,o.user_id,o.plan,o.confirmed_at,${REPEATS} FROM coaching_orders o
-            WHERE o.id=$1 AND ${PAID_BLOCK} FOR UPDATE OF o`,
-            [id],
-          )
-        ).rows[0];
-        if (!order || !order.user_id)
-          fail(404, "That is not a current paid coaching block.");
+        const order = await lockBlock(tx, id);
         const progress = blockProgress(order);
         if (!progress.canRepeat)
           fail(
@@ -298,14 +320,7 @@ export async function progressRoutes(app, { db }) {
     async (request) => {
       const id = z.string().uuid().parse(request.params.id);
       return db.transaction(async (tx) => {
-        const order = (
-          await tx.query(
-            `SELECT o.id,o.plan,o.confirmed_at,${REPEATS} FROM coaching_orders o
-            WHERE o.id=$1 AND ${PAID_BLOCK} FOR UPDATE OF o`,
-            [id],
-          )
-        ).rows[0];
-        if (!order) fail(404, "That is not a current paid coaching block.");
+        const order = await lockBlock(tx, id);
         const removed = await tx.query(
           `DELETE FROM coaching_week_repeats WHERE id=(
             SELECT id FROM coaching_week_repeats WHERE order_id=$1 ORDER BY created_at DESC,id DESC LIMIT 1) RETURNING id`,

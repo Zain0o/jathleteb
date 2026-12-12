@@ -359,7 +359,10 @@ test("coaching places are capped, renewals keep a place, and full coaching offer
   await paidBlock(current, 25);
   const late = await actor();
   assert.equal((await buy(late)).statusCode, 409);
+  assert.equal((await status(current)).full, false);
   assert.equal((await buy(current)).statusCode, 200);
+  await db.query("DELETE FROM coaching_capacity");
+  assert.equal((await buy(current, "twelve-week")).statusCode, 503);
 });
 
 test("Josh can tell a customer their plan or reply is running late", async (t) => {

@@ -128,6 +128,7 @@ test("weekly PDFs, 12-week programmes and £50 plans sell with their own terms a
   let events = 0;
   const webhook = async (type, object) => {
     const payload = JSON.stringify({
+      livemode: false,
       id: `evt_product_${++events}`,
       type,
       data: { object },
@@ -164,6 +165,9 @@ test("weekly PDFs, 12-week programmes and £50 plans sell with their own terms a
     await webhook("checkout.session.completed", {
       id: order.session_id,
       metadata: { orderId: order.id },
+      mode: "payment",
+      client_reference_id: order.id,
+      livemode: false,
       payment_status: "paid",
       amount_total: 5000,
       currency: "gbp",
@@ -220,7 +224,7 @@ test("weekly PDFs, 12-week programmes and £50 plans sell with their own terms a
   assert.ok(notices.some((n) => n.text.includes(purchaseNotices.routine)));
   // The first download of its PDF is recorded once; the coach's is not.
   const pdfId = randomUUID();
-  await writeFile(path.join(directory, pdfId), Buffer.from("%PDF-1.4 fixture"));
+
   await db.query(
     "INSERT INTO media(id,filename,original_name,mime,size) VALUES($1,$1,'routine.pdf','application/pdf',16)",
     [pdfId],
@@ -236,6 +240,14 @@ test("weekly PDFs, 12-week programmes and £50 plans sell with their own terms a
         [buyer.id, "routine-beginner"],
       )
       .then((r) => r.rows[0].first_opened_at);
+  assert.equal(await opened(), null);
+  assert.equal((await buyer.call(`/api/media/${pdfId}`)).statusCode, 404);
+  assert.equal(await opened(), null);
+  await writeFile(path.join(directory, pdfId), Buffer.from("%PDF-1.4 fixture"));
+  assert.equal(
+    (await buyer.call(`/api/media/${pdfId}`, "HEAD")).statusCode,
+    200,
+  );
   assert.equal(await opened(), null);
   assert.equal((await coach.call(`/api/media/${pdfId}`)).statusCode, 200);
   assert.equal(await opened(), null);

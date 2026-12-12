@@ -120,6 +120,19 @@ test("paid guide answers are served only to customers with an active paid enrolm
       [`co_${++n}`, userId, plan, status, daysAgo],
     );
   }
+  for (const table of ["coaching_payment_blocks", "stripe_payment_states"]) {
+    const who = await actor("student");
+    await coachingOrder(who.id, "four-week", "paid", 1);
+    await db.query(
+      "UPDATE coaching_orders SET payment_intent=$1 WHERE user_id=$1",
+      [who.id],
+    );
+    await db.query(
+      `INSERT INTO ${table}(payment_intent,${table === "coaching_payment_blocks" ? "reason" : "status"}) VALUES($1,'disputed')`,
+      [who.id],
+    );
+    assert.deepEqual((await who.call(coachUrl)).json(), { entitled: false });
+  }
   const cases = [
     ["four-week", "paid", 5, true],
     ["twelve-week", "paid", 40, true],

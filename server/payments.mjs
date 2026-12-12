@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { fail } from "./security.mjs";
-import { applyCoachingEvent } from "./coaching.mjs";
+import { applyCoachingEvent, liveMode } from "./coaching.mjs";
 import { lockAccount, finishCheckout } from "./account.mjs";
 import {
   CONSENT_VERSION,
@@ -139,13 +139,20 @@ export async function paymentRoutes(
       } catch {
         fail(400, "Invalid webhook signature.");
       }
+      if (!event.id || !event.data?.object || typeof event.type !== "string")
+        fail(400, "Invalid payment event.");
+      const object = event.data.object;
+      if (
+        event.livemode !== liveMode(config) ||
+        (object.livemode !== undefined && object.livemode !== event.livemode)
+      )
+        fail(400, "Payment environment mismatch.");
       await db.transaction(async (tx) => {
         const inserted = await tx.query(
           "INSERT INTO stripe_events(id) VALUES($1) ON CONFLICT DO NOTHING RETURNING id",
           [event.id],
         );
         if (!inserted.rows[0]) return;
-        const object = event.data.object;
         const intent =
           typeof object.payment_intent === "string"
             ? object.payment_intent
@@ -169,6 +176,19 @@ export async function paymentRoutes(
             "SELECT id FROM users WHERE id=ANY($1::text[]) ORDER BY id FOR UPDATE",
             [owners],
           );
+        // A partial coaching refund may arrive while fulfilment is assigning
+        // the intent. Neither transaction can see the other's uncommitted row.
+        // Serialize by intent even when no order is linked to it yet.
+        if (
+          intent &&
+          (object.metadata?.coachingOrderId ||
+            event.type === "charge.refunded" ||
+            event.type === "charge.dispute.created")
+        )
+          await tx.query(
+            "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+            [intent],
+          );
         if (await applyCoachingEvent(tx, event, config)) return;
         if (
           [
@@ -178,21 +198,26 @@ export async function paymentRoutes(
           object.payment_status === "paid"
         ) {
           if (!object.metadata?.orderId) return;
-          const paymentIntent =
-            typeof object.payment_intent === "string"
-              ? object.payment_intent
-              : object.payment_intent?.id;
-          if (!paymentIntent) fail(400, "The payment reference is missing.");
+          if (!intent) fail(400, "The payment reference is missing.");
+          if (
+            object.mode !== "payment" ||
+            object.client_reference_id !== object.metadata.orderId ||
+            object.livemode !== event.livemode ||
+            !Number.isSafeInteger(object.amount_total) ||
+            object.amount_total <= 0 ||
+            !/^[a-z]{3}$/.test(object.currency)
+          )
+            fail(400, "Payment does not match the course order.");
           // Lock payment state before order state in both handlers. Refund and
           // fulfilment events may arrive in either order or concurrently.
           await tx.query(
             "INSERT INTO stripe_payment_states(payment_intent,status) VALUES($1,'paid') ON CONFLICT DO NOTHING",
-            [paymentIntent],
+            [intent],
           );
           const paymentState = (
             await tx.query(
               "SELECT status FROM stripe_payment_states WHERE payment_intent=$1 FOR UPDATE",
-              [paymentIntent],
+              [intent],
             )
           ).rows[0];
           const order = (
@@ -211,9 +236,7 @@ export async function paymentRoutes(
             [
               object.amount_total,
               object.currency,
-              typeof object.payment_intent === "string"
-                ? object.payment_intent
-                : object.payment_intent?.id,
+              intent,
               order.id,
               paymentState.status,
             ],
@@ -237,10 +260,6 @@ export async function paymentRoutes(
           (event.type === "charge.refunded" && object.refunded) ||
           event.type === "charge.dispute.created"
         ) {
-          const intent =
-            typeof object.payment_intent === "string"
-              ? object.payment_intent
-              : object.payment_intent?.id;
           if (!intent) fail(400, "The payment reference is missing.");
           await tx.query(
             "INSERT INTO stripe_payment_states(payment_intent,status) VALUES($1,$2) ON CONFLICT(payment_intent) DO UPDATE SET status=EXCLUDED.status",

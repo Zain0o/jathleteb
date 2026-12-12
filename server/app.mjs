@@ -114,6 +114,8 @@ export async function buildApp({
                 ? error.name
                 : "ProviderError",
               code: [
+                "40P01",
+                "40001",
                 "55P03",
                 "57014",
                 "23505",
@@ -129,7 +131,7 @@ export async function buildApp({
     );
   };
   app.setErrorHandler((error, request, reply) => {
-    const busy = error.code === "55P03" || error.code === "57014";
+    const busy = ["55P03", "57014", "40P01", "40001"].includes(error.code);
     const paymentProviderError = String(error.type ?? "").startsWith("Stripe");
     const status = busy
       ? 503
@@ -197,7 +199,7 @@ export async function buildApp({
           : "Reset your JATHLETEB password",
         `${purpose === "verify" ? "Verify your email" : "Reset your password"} using this link (expires in 30 minutes):\n${url}\n\nIf you did not request this, ignore this email.`,
       ));
-  await authRoutes(app, { db, config, sendMail });
+  await authRoutes(app, { db, config, sendMail, report });
   app.addHook("onResponse", async (request, reply) => {
     if (
       request.user?.role === "coach" &&
@@ -225,7 +227,7 @@ export async function buildApp({
   });
   await paymentRoutes(app, { db, config, stripe, confirmations });
   await coachingRoutes(app, { db, config, stripe });
-  await accountRoutes(app, { db, config, stripe });
+  await accountRoutes(app, { db, stripe });
   await planReviewRoutes(app, { db, config, stripe, sendNotice });
   await trialRoutes(app);
   await assistantGuideRoutes(app, { db });

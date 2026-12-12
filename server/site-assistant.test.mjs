@@ -23,6 +23,10 @@ test("public assistant explains products and programme guidance using approved a
 test("decisions take precedence over product keywords and unknown questions go to Josh", () => {
   for (const [question, topic] of [
     ["Can I get a refund for the £50 plan?", "refund"],
+    ["I can't do a pull-up, can I get a refund?", "refund"],
+    ["I can't do a push-up after surgery", "coaching"],
+    ["I have zero pull-ups, can I change my plan?", "plan-change"],
+    ["I bought the wrong level and have zero pull-ups", "wrong-level"],
     ["The coaching exercise hurts my shoulder", "plan-change"],
     ["Can I swap my weighted dips?", "plan-change"],
     ["I think I bought the wrong level", "wrong-level"],
@@ -98,6 +102,7 @@ test("zero reps: start in Beginner with assisted or negative reps, options named
     "I can’t do a pull-up yet",
     "I can't do a muscle-up",
     "I have zero pull ups",
+    "I have zero pull-ups and zero dips",
     "I've never done a pull-up",
   ]) {
     const result = answerQuestion(question);

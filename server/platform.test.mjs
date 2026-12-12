@@ -53,7 +53,7 @@ test("API limits stay active without rate-limiting public page assets", async (t
       code: "23505",
     });
   });
-  for (const code of ["55P03", "57014"])
+  for (const code of ["55P03", "57014", "40P01", "40001"])
     app.get(`/api/busy-${code}`, async () => {
       throw Object.assign(
         new Error("private database statement and relation"),
@@ -68,7 +68,7 @@ test("API limits stay active without rate-limiting public page assets", async (t
   const conflict = await app.inject("/api/conflict-fixture");
   assert.equal(conflict.statusCode, 409);
   assert.deepEqual(conflict.json(), { error: "That record already exists." });
-  for (const code of ["55P03", "57014"]) {
+  for (const code of ["55P03", "57014", "40P01", "40001"]) {
     const busy = await app.inject(`/api/busy-${code}`);
     assert.equal(busy.statusCode, 503);
     assert.equal(busy.headers["retry-after"], "2");
@@ -124,6 +124,54 @@ test("Cloudflare IP validation is opt-in and normalizes valid addresses", () => 
       rateLimitIp(request(value), { trustCloudflareIp: true }),
       "192.0.2.1",
     );
+});
+
+test("only a trusted proxy chain supplies the fallback client IP", async (t) => {
+  const directory = await mkdtemp(
+    path.join(os.tmpdir(), "jathleteb-proxy-chain-"),
+  );
+  const db = await openTestDatabase();
+  const config = {
+    origin: "http://127.0.0.1:5173",
+    mediaDirectory: directory,
+    trustedProxy: ["10.0.0.0/8"],
+  };
+  const app = await buildApp({ db, config });
+  t.after(async () => {
+    await app.close();
+    await db.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+  app.get("/api/fixture-ip", async (request) => ({
+    ip: app.rateLimitIp(request),
+  }));
+  const ip = async (remoteAddress, header) =>
+    (
+      await app.inject({
+        url: "/api/fixture-ip",
+        remoteAddress,
+        headers: {
+          "x-forwarded-for": header,
+          "cf-connecting-ip": "203.0.113.5",
+        },
+      })
+    ).json().ip;
+  const chain = "203.0.113.1, 192.0.2.20, 10.0.0.2";
+  assert.equal(await ip("192.0.2.10", chain), "192.0.2.10");
+  assert.equal(await ip("10.0.0.1", chain), "192.0.2.20");
+  config.trustCloudflareIp = true;
+  assert.equal(await ip("10.0.0.1", chain), "203.0.113.5");
+  assert.equal(
+    rateLimitIp(
+      {
+        ip: "unknown",
+        headers: {},
+        raw: { socket: { remoteAddress: "2001:db8::1234" } },
+      },
+      config,
+    ),
+    "2001:db8::",
+  );
 });
 
 test("proxy opt-in separates login and API buckets; Stripe survives visitor exhaustion", async (t) => {
@@ -187,6 +235,7 @@ test("proxy opt-in separates login and API buckets; Stripe survives visitor exha
           const payload = JSON.stringify({
             id: `evt_proxy_${trustCloudflareIp}`,
             type: "fixture.ignored",
+            livemode: false,
             data: { object: { id: "fixture" } },
           });
           const webhook = (signature) =>
@@ -611,7 +660,24 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
         ).status,
         403,
       );
+      const previous = await alice.request(endpoint, "POST", {});
       const grant = await alice.request(endpoint, "POST", {});
+      assert.equal((await alice.request(previous.data.url)).status, 403);
+      assert.equal(
+        (
+          await alice.request(endpoint, "DELETE", {
+            playbackToken: previous.data.playbackToken,
+          })
+        ).status,
+        200,
+      );
+      const remaining = (
+        await db.query(
+          "SELECT extract(epoch FROM expires_at-now())::float8 AS seconds FROM video_playback WHERE media_id=$1",
+          [id],
+        )
+      ).rows[0].seconds;
+      assert.ok(remaining > 85 && remaining <= 90);
       assert.equal(grant.status, 200);
       assert.match(grant.data.watermark, /^Alice · /);
       assert.ok(!grant.data.watermark.includes("@"));
@@ -727,7 +793,7 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
   );
   let courseId, orderId;
   const webhook = async (event) => {
-    const payload = JSON.stringify(event);
+    const payload = JSON.stringify({ livemode: false, ...event });
     const signature = stripe.webhooks.generateTestHeaderString({
       payload,
       secret: config.stripeWebhookSecret,
@@ -835,6 +901,9 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
       const object = {
         id: "cs_fixture_1",
         metadata: { orderId },
+        mode: "payment",
+        client_reference_id: orderId,
+        livemode: false,
         payment_status: "unpaid",
         amount_total: 2500,
         currency: "gbp",
@@ -860,6 +929,30 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
         type: "checkout.session.async_payment_succeeded",
         data: { object },
       };
+      // Validation errors must leave the event ID available for a corrected retry.
+      for (const change of [
+        { mode: "subscription" },
+        { client_reference_id: "wrong" },
+        { livemode: true },
+        { amount_total: 0 },
+        { currency: null },
+      ]) {
+        assert.equal(
+          (
+            await webhook({
+              ...event,
+              data: { object: { ...object, ...change } },
+            })
+          ).status,
+          400,
+        );
+      }
+      assert.equal((await webhook({ ...event, livemode: true })).status, 400);
+      assert.equal(
+        (await db.query("SELECT status FROM orders WHERE id=$1", [orderId]))
+          .rows[0].status,
+        "pending",
+      );
       // Nothing is confirmed by email before payment is confirmed.
       assert.equal(notices.length, 0);
       // A mail outage must not fail the payment event; the confirmation is
@@ -955,6 +1048,9 @@ test("accounts, access, coaching, private media and payment fulfilment", async (
           object: {
             id: order.session_id,
             metadata: { orderId: order.id },
+            mode: "payment",
+            client_reference_id: order.id,
+            livemode: false,
             payment_status: "paid",
             amount_total: 2500,
             currency: "gbp",

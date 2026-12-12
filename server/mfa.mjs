@@ -77,14 +77,22 @@ export async function mfaRoutes(app, { db, config, issueSession }) {
   const key = config.coachMfaKey ? mfaKey(config.coachMfaKey) : null;
   if (config.coachMfaRequired && !key)
     throw new Error("Coach MFA requires COACH_MFA_KEY.");
+  // Keep the early IP limit even when the request has no valid session.
+  // After authentication, also bound each action across a coach's sessions.
+  const limits = { max: 10, timeWindow: "15 minutes" };
+  const accountLimit = app.createRateLimit({
+    ...limits,
+    keyGenerator: (request) => `${request.routeOptions.url}:${request.user.id}`,
+  });
   const options = {
-    preHandler: app.requireUser,
-    config: {
-      rateLimit: {
-        max: 10,
-        timeWindow: "15 minutes",
-        keyGenerator: (request) => request.user?.id ?? app.rateLimitIp(request),
-      },
+    config: { rateLimit: limits },
+    async preHandler(request, reply) {
+      await app.requireUser(request);
+      const limit = await accountLimit(request);
+      if (limit.isExceeded) {
+        reply.header("Retry-After", limit.ttlInSeconds);
+        fail(429, "Too many security attempts. Please try again later.");
+      }
     },
   };
   async function account(request, tx) {

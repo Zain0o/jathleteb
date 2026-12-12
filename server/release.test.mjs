@@ -291,6 +291,7 @@ test("coach resumption cannot restore a refunded or disputed course purchase", a
       200,
     );
     const payload = JSON.stringify({
+      livemode: false,
       id: `evt_${status}_${order}`,
       type:
         status === "refunded" ? "charge.refunded" : "charge.dispute.created",

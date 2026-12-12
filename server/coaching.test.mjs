@@ -156,8 +156,13 @@ test("private WhatsApp access is a server-verified coaching payment entitlement"
   stripe.prices.retrieve = async (id) => copy(prices[id]);
   stripe.checkout.sessions.create = async (params) => {
     // Both plan types carry the purchase terms onto the Stripe page.
-    if (params.metadata?.coachingOrderId)
+    if (params.metadata?.coachingOrderId) {
       assert.match(params.custom_text.submit.message, /no refunds/);
+      assert.ok(
+        params.expires_at > Date.now() / 1000 + 30 * 60 &&
+          params.expires_at < Date.now() / 1000 + 40 * 60,
+      );
+    }
     const id = "cs_fixture_" + ++sequence,
       price = params.line_items[0].price;
     const session = {
