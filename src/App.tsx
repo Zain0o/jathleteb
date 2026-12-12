@@ -1,8 +1,5 @@
 import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
 import { EnvelopeSimpleIcon } from "@phosphor-icons/react/dist/csr/EnvelopeSimple";
-import { ArrowRightIcon } from "@phosphor-icons/react/dist/csr/ArrowRight";
-import { ArrowDownRightIcon } from "@phosphor-icons/react/dist/csr/ArrowDownRight";
-import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { Header } from "./components/Header";
 import { HeroImage, Reveal } from "./components/Motion";
 import { Programmes } from "./components/Programmes";
@@ -19,7 +16,6 @@ function CampaignActions({ contact = false }: { contact?: boolean }) {
     <div className="campaign-actions">
       <a className="button button-primary" href="#programmes">
         Find your programme
-        <ArrowRightIcon size={18} aria-hidden="true" />
       </a>
       <a
         className="button josh-link"
@@ -27,11 +23,7 @@ function CampaignActions({ contact = false }: { contact?: boolean }) {
       >
         <span className="josh-photo" aria-hidden="true" />
         {contact ? "Email Josh" : "Meet Josh"}
-        {contact ? (
-          <EnvelopeSimpleIcon size={19} aria-hidden="true" />
-        ) : (
-          <ArrowDownRightIcon size={19} aria-hidden="true" />
-        )}
+        {contact && <EnvelopeSimpleIcon size={19} aria-hidden="true" />}
       </a>
     </div>
   );
@@ -108,7 +100,7 @@ function Athlete() {
           </Reveal>
         </div>
         <a href="#coaching" className="button button-outline">
-          Train with Josh <ArrowUpRightIcon size={18} aria-hidden="true" />
+          Train with Josh
         </a>
       </div>
     </section>

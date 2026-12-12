@@ -3,9 +3,6 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: 20px;
 }
-.offers-layout .level-tabs {
-  grid-column: 1 / span 2;
-}
 .offers-layout .programme-panel {
   grid-column: 1 / span 2;
   min-width: 0;
@@ -16,7 +13,7 @@
 }
 .offers-layout > .offer-coaching {
   grid-column: 3;
-  grid-row: 2;
+  grid-row: 1;
 }
 .offers-layout .offer {
   --offer-padding: 28px;
@@ -68,6 +65,26 @@
   font-style: italic;
   line-height: 1;
 }
+.pdf-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 10px;
+}
+.change-level {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+  min-height: 44px;
+  margin-top: 12px;
+  font: var(--control-font);
+  font-size: 13px;
+}
+.change-level:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .course-banner .offer-title > span {
   color: var(--accent);
   font-weight: 600;
@@ -92,9 +109,6 @@
 .offer-coaching .coaching-prices .price span {
   font-size: 11px;
   margin-left: 0;
-}
-.offer-coaching > .button {
-  margin-top: auto;
 }
 /* The customised plan suits every level, so on wide screens it sits below the
    level panel and coaching as one horizontal card. */
@@ -140,7 +154,6 @@
   .offers-layout {
     grid-template-columns: minmax(0, 1fr);
   }
-  .offers-layout .level-tabs,
   .offers-layout .programme-panel,
   .offers-layout > .offer-coaching {
     grid-column: 1;

@@ -209,3 +209,18 @@ Fixes for the non-blocking notes left by the independent reviews of the earlier 
 | On a phone, "Edit programme" and lesson "Edit" opened the editor below a long list, out of sight                                                                      | A newly opened editor scrolls into view (instantly with reduced motion) unless it is already showing                                                                                                                                                                                     | The editor top lands 108 px from the top at 390×844 in both browsers                                                                             |
 | In WebKit the 237 px lesson-text box sat 65 px behind the fixed bottom navigation when focused. WebKit ignores `scroll-padding` for focus scrolling                   | After the browser's own focus scroll, the page is nudged by any remaining overlap. Only interactive controls count: programmatic focus of the main region on route changes never moves the page (a `test:sweep-ui` check). The bar is hidden on wider screens, and nothing changes there | No editor or learner-page focus stop is hidden at 390 px in Chrome or WebKit. Focusing a visible field on desktop does not scroll                |
 | With the WCAG 1.4.12 text-spacing override, "THE BASICS." ran past its clipping mask on phones                                                                        | Hero lines may wrap instead of being forced onto one row                                                                                                                                                                                                                                 | Normal layout is identical at eight sizes in both browsers. With the override, nothing is clipped                                                |
+
+## Programme comparison, 12 December 2026
+
+The previous mobile layout put both self-paced offers ahead of coaching and
+repeated the same starting requirements on each card. The homepage now shows
+four linked choices with Josh’s photographs, prices from the catalogue data
+and an explicit free preview label for the course.
+
+- [Pricing Pages](https://pricingpages.design/) and [CTA Gallery’s fitness collection](https://www.cta.gallery/industry/health-fitness) informed the price alignment and full-row links. Each row leads to the decision or offer on this page. Checkout stays on the learning platform.
+- [The Component Gallery](https://component.gallery/components/tabs/) and [ReUI](https://reui.io/components/tabs) informed the level selector. The tabs update the course, PDF and a shared explanation of typical reps. The other two offers remain available at every level.
+- [Emil Kowalski’s motion guidance](https://emilkowal.ski/ui/you-dont-need-animations) informed the immediate keyboard response. Pointer feedback uses the existing CSS motion settings and honours reduced motion.
+
+The implementation uses existing components, fonts and image files. There are
+no new libraries, external runtime requests or paid templates. The galleries
+provided design references only. We have no conversion data for this change.

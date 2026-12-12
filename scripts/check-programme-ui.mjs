@@ -120,7 +120,9 @@ try {
     await expect(
       page.getByRole("heading", { name: "Max dips test", level: 2 }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "← Back to Friday" }).click();
+    await page
+      .getByRole("button", { name: "Back to Friday", exact: true })
+      .click();
     await expect(page.getByText("Technique video coming soon")).toHaveCount(0);
     assert.equal(
       await page.evaluate(

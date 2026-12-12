@@ -1,5 +1,3 @@
-import { ArrowLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowLeft";
-
 export function NotFound() {
   return (
     <section className="not-found" aria-labelledby="notfound-heading">
@@ -22,7 +20,6 @@ export function NotFound() {
         </p>
         <div className="not-found-actions">
           <a href="/" className="button button-primary">
-            <ArrowLeftIcon size={22} />
             Go home
           </a>
           <a href="/#training" className="text-link">

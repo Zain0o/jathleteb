@@ -437,7 +437,7 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                     href={`/api/training-intakes/${i.id}/plan.pdf`}
                     download
                   >
-                    Download your plan (PDF) ↓
+                    Download your plan (PDF)
                   </a>
                 </>
               ) : (
