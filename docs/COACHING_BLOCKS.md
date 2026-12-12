@@ -30,7 +30,7 @@ Consent version `2026-12-10` uses Josh's coaching refund terms: within 14 days o
 
 ## Late notices
 
-Josh does not promise an initial turnaround. From Coach Studio he can tell a customer that their plan (Plan reviews, before sending) or a check-in reply (Check-ins, before replying) is taking longer than expected. The customer sees "taking longer than expected, expect it by …" 48 hours after the notice. The notice disappears once the plan is sent or the reply saved.
+Josh sends personalised plans (£50 and coaching) within 48 hours of the training details (plan-builder answer 13). The customer sees "expect it by …" in their account. If 48 hours pass without a plan, the account automatically switches to "taking longer than expected" with a new time 48 hours later, and Plan reviews marks the request overdue. From Coach Studio he can also tell a customer that their plan (Plan reviews, before sending) or a check-in reply (Check-ins, before replying) is taking longer than expected. The customer sees "taking longer than expected, expect it by …" 48 hours after the notice. The notice disappears once the plan is sent or the reply saved.
 
 ## Check-ins
 

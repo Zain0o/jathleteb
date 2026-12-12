@@ -1,7 +1,7 @@
 // Statements a customer ticks before starting a purchase. Keep the meaning in
 // step with server/consent.mjs, which shows the same terms on the Stripe page
 // and records the accepted version with the order.
-export const purchaseConsent = {
+const baseConsent = {
   course:
     "I want access straight away. I understand that my 14-day right to cancel ends once access is provided, and that there are no refunds for a change of mind. My statutory rights are not affected.",
   programme:
@@ -13,3 +13,13 @@ export const purchaseConsent = {
   coaching:
     "I want coaching to start straight away. I understand that I can cancel within 14 days of purchase for a refund, minus a £100 setup fee for building my personalised plan that is non-refundable however soon I cancel (£100 back on 4 weeks, £400 back on 12 weeks), and that after 14 days there are no refunds, though Josh will always work with me to fix any problems. My statutory rights are not affected.",
 };
+// Josh (plan-builder answer 11): customers are 13 or over; under-18s need a
+// parent's or guardian's permission. Matches the server's 2026-12-12 wording.
+const ageConfirmation =
+  "I am 18 or over, or aged 13–17 with a parent's or guardian's permission.";
+export const purchaseConsent = Object.fromEntries(
+  Object.entries(baseConsent).map(([kind, text]) => [
+    kind,
+    `${text} ${ageConfirmation}`,
+  ]),
+) as Record<keyof typeof baseConsent, string>;

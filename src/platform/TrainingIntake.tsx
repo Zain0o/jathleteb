@@ -9,7 +9,7 @@ type Placement = {
   weighted?: string;
   flag?: string;
 };
-import { lateBy } from "./late";
+import { formatExpected } from "./late";
 import { Recommendation } from "./Recommendation";
 type Intake = {
   id: string;
@@ -19,6 +19,8 @@ type Intake = {
   downloaded_at?: string | null;
   answers: { offer?: string };
   late_notice_at?: string | null;
+  expected_by?: string;
+  late?: boolean;
   message?: string | null;
   version?: number | null;
   next_update_due?: string | null;
@@ -62,7 +64,8 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
     [error, setError] = useState(""),
     [saved, setSaved] = useState(false),
     [offer, setOffer] = useState(""),
-    [injury, setInjury] = useState(false);
+    [injury, setInjury] = useState(false),
+    [age, setAge] = useState("");
   useEffect(() => {
     if (demo) return;
     let active = true;
@@ -107,6 +110,10 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
               experience: f.get("experience"),
               offer: chosen,
               weighted: yes(f, "weighted"),
+              age: f.get("age"),
+              ...(f.get("age") === "13-17"
+                ? { guardianConsent: f.get("guardianConsent") === "on" }
+                : {}),
               injury: yes(f, "injury"),
               ...(yes(f, "injury") && String(f.get("injuryNote") ?? "").trim()
                 ? { injuryNote: f.get("injuryNote") }
@@ -150,6 +157,12 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                 Any personalised plan stays private until Josh reviews and sends
                 it.
               </p>
+              {personalised(offer) && (
+                <p>
+                  Josh sends personalised plans within 48 hours. You’ll find
+                  yours in your account.
+                </p>
+              )}
               <Recommendation />
               <a href="/learn/courses" className="academy-secondary">
                 Explore programmes
@@ -194,6 +207,36 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                     <span>No</span>
                   </label>
                 </fieldset>
+                <label>
+                  Your age
+                  <select
+                    name="age"
+                    required
+                    value={age}
+                    onChange={(e) => setAge(e.target.value)}
+                  >
+                    <option value="" disabled>
+                      Choose
+                    </option>
+                    <option value="under-13">Under 13</option>
+                    <option value="13-17">13–17</option>
+                    <option value="18+">18 or over</option>
+                  </select>
+                </label>
+                {age === "under-13" && (
+                  <p className="academy-notice" role="status">
+                    JathleteB training is for people aged 13 and over.
+                  </p>
+                )}
+                {age === "13-17" && (
+                  <label className="academy-checkbox">
+                    <input type="checkbox" name="guardianConsent" required />
+                    <span>
+                      A parent or guardian has agreed to me starting this
+                      training.
+                    </span>
+                  </label>
+                )}
                 <fieldset className="training-choice">
                   <legend>
                     Any current injuries or anything stopping you training?
@@ -304,7 +347,10 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                 This sends your details to Josh. It does not buy a package or
                 reserve a coaching place. <a href="/privacy">Privacy policy</a>
               </p>
-              <button className="academy-button" disabled={busy || demo}>
+              <button
+                className="academy-button"
+                disabled={busy || demo || age === "under-13"}
+              >
                 {busy
                   ? "Sending your details…"
                   : demo
@@ -395,9 +441,11 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                   </a>
                 </>
               ) : (
-                <p role={i.late_notice_at ? "status" : undefined}>
-                  {i.late_notice_at
-                    ? `Your plan is taking longer than expected. Expect it by ${lateBy(i.late_notice_at)}.`
+                <p role={i.late ? "status" : undefined}>
+                  {i.expected_by
+                    ? i.late
+                      ? `Your plan is taking longer than expected. Expect it by ${formatExpected(i.expected_by)}.`
+                      : `Josh is preparing your plan. Expect it by ${formatExpected(i.expected_by)}.`
                     : "Details received. Your personalised plan, if included in your purchase, will appear here after Josh sends it."}
                 </p>
               )}

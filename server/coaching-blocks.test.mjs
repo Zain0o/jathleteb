@@ -18,7 +18,15 @@ import { CONSENT_VERSION, noticeFor, purchaseNotices } from "./consent.mjs";
 const destination = "https://chat.whatsapp.com/" + "B".repeat(22); // Synthetic fixture.
 
 test("coaching terms carry Josh's setup fee; earlier orders keep their wording", () => {
-  assert.equal(CONSENT_VERSION, "2026-12-10");
+  assert.equal(CONSENT_VERSION, "2026-12-12");
+  // Every statement now records the age confirmation (plan-builder answer 11).
+  for (const kind of Object.keys(purchaseNotices))
+    assert.match(
+      purchaseNotices[kind],
+      /18 or over, or aged 13–17 with a parent's or guardian's permission/,
+    );
+  // The 2026-12-10 coaching wording is kept for earlier orders, without the age line.
+  assert.doesNotMatch(noticeFor("2026-12-10", "coaching"), /aged 13–17/);
   // Josh's 4 Dec wording, phrase by phrase.
   assert.match(
     purchaseNotices.coaching,
@@ -266,7 +274,7 @@ test("coaching places are capped, renewals keep a place, and full coaching offer
         [newcomer.id],
       )
     ).rows[0].consent_version,
-    "2026-12-10",
+    "2026-12-12",
   );
 
   // Capacity 2: the newcomer's open checkout and one active client fill it.
@@ -417,6 +425,7 @@ test("Josh can tell a customer their plan or reply is running late", async (t) =
       weighted: false,
       injury: false,
       needsDiscussion: false,
+      age: "18+",
       aiConsent: false,
       offer: "coaching",
     })

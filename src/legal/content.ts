@@ -49,6 +49,7 @@ export const policies: Record<
       {
         title: "Training responsibly",
         paragraphs: [
+          "JathleteB training is for people aged 13 and over. If you are 13–17, a parent or guardian must agree before you start training or buy anything, and you confirm this in the training questionnaire and at checkout.",
           "Programmes provide fitness education, not medical diagnosis or treatment. Work within your ability and seek an appropriately qualified professional’s advice where needed. Stop if you experience pain or feel unwell. Individual results vary; no specific physical result is guaranteed. These terms do not exclude responsibility where it cannot lawfully be excluded.",
         ],
       },
@@ -125,7 +126,7 @@ export const policies: Record<
       {
         title: "Training intake",
         paragraphs: [
-          "Your training intake records your experience, available days, rep counts, whether you want weighted calisthenics, whether an injury or anything else is stopping you training (with a short optional note), your requested package, your goal if you choose a personalised plan, and whether you want a suitability discussion. An injury answer can be health information, so keep any note brief and do not include a medical history. Josh reviews injury answers himself before anything else. Josh can see your answers and review your starting level. Private draft plans are not visible to other customers.",
+          "Your training intake records your age range (13–17 or 18 and over, plus a parent's or guardian's agreement if you are under 18), your experience, available days, rep counts, whether you want weighted calisthenics, whether an injury or anything else is stopping you training (with a short optional note), your requested package, your goal if you choose a personalised plan, and whether you want a suitability discussion. An injury answer can be health information, so keep any note brief and do not include a medical history. Josh reviews injury answers himself before anything else. Josh can see your answers and review your starting level. Private draft plans are not visible to other customers.",
         ],
       },
       {

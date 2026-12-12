@@ -7,6 +7,8 @@ import {
   placementFor,
   coachingRules,
   splitFor,
+  isPersonalised,
+  goalGuidance,
 } from "./training-policy.mjs";
 import { verifyCurrentPayment } from "./coaching.mjs";
 import { planPdf } from "./plan-pdf.mjs";
@@ -35,6 +37,21 @@ const sourceFor = async (level) => {
   );
   return `${source.title}\nSource revision: ${source.revision}\n${source.corrections.join("\n")}\n\n${source.text}`;
 };
+// Josh (plan-builder answer 13): personalised plans are sent within 48 hours
+// of the training details. Once that passes, or once Josh sends a late notice,
+// the customer is told it is taking longer and to expect it within 48 hours.
+const HOURS_48 = 48 * 3600 * 1000;
+export function turnaround(row, delivered, now = Date.now()) {
+  if (delivered || !isPersonalised(row.answers?.offer)) return {};
+  const due = new Date(row.created_at).getTime() + HOURS_48;
+  const notice = row.late_notice_at
+    ? new Date(row.late_notice_at).getTime()
+    : null;
+  const late = notice !== null || now > due;
+  const expected =
+    notice !== null ? notice + HOURS_48 : late ? due + HOURS_48 : due;
+  return { expected_by: new Date(expected).toISOString(), late };
+}
 const aiReady = (config) =>
   Boolean(
     config.groqKey &&
@@ -64,6 +81,7 @@ export async function planReviewRoutes(
       ).rows.map((row) => ({
         ...row,
         next_update_due: nextUpdateDue(row.answers.offer, row.sent_at),
+        ...turnaround(row, Boolean(row.sent_at)),
       })),
     }),
   );
@@ -158,6 +176,9 @@ export async function planReviewRoutes(
       ).rows.map((row) => ({
         ...row,
         next_update_due: nextUpdateDue(row.answers.offer, row.delivered_at),
+        ...turnaround(row, Boolean(row.delivered_at)),
+        // Josh's notes for this customer's goal, shown while he reviews.
+        goal_guidance: goalGuidance[row.answers.goal] ?? null,
         // Josh's day split (plan-builder answer 4) for personalised drafting.
         split: ["customised", "coaching"].includes(row.answers.offer)
           ? splitFor(Number(row.answers.days))
