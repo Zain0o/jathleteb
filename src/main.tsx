@@ -1,13 +1,16 @@
 import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import "@fontsource/barlow-condensed/latin-800.css";
+import "@fontsource/barlow-condensed/latin-800-italic.css";
 import "@fontsource/manrope/latin-400.css";
 import "@fontsource/manrope/latin-600.css";
+import "@fontsource/manrope/latin-700.css";
 import { App } from "./App";
 import { LearningBoot } from "./components/LearningBoot";
 import type { PolicyKey } from "./legal/content";
 import "./styles.css";
 import "./experience.css";
+import "./hero.css";
 import "./mobile-menu.css";
 
 const Platform = lazy(() =>

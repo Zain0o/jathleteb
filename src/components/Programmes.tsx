@@ -1,11 +1,10 @@
 import { clickedBackdrop } from "./dialogBackdrop";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
+import { ChatCircleTextIcon } from "@phosphor-icons/react/dist/csr/ChatCircleText";
+import { ChartBarIcon } from "@phosphor-icons/react/dist/csr/ChartBar";
 import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
-import { SquaresFourIcon } from "@phosphor-icons/react/dist/csr/SquaresFour";
-import { FilePdfIcon } from "@phosphor-icons/react/dist/csr/FilePdf";
-import { ActionLabel } from "./ActionLabel";
 import { CourseCover, ProgrammePicture } from "../platform/CourseCover";
 import {
   checkout,
@@ -36,14 +35,14 @@ function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
   return (
     <>
       <button
-        className="text-link"
+        className="button button-outline"
         aria-haspopup="dialog"
         onClick={() => {
           setResult(null);
           dialog.current?.showModal();
         }}
       >
-        Find your level
+        <ChartBarIcon size={18} aria-hidden="true" /> Find your level
       </button>
       <dialog
         ref={dialog}
@@ -179,12 +178,14 @@ export function Programmes() {
       aria-labelledby="programme-heading"
     >
       <Reveal>
+        <p className="section-label">Programmes</p>
         <h2 id="programme-heading">
           PUT IN THE <span>WORK.</span>
         </h2>
         <div className="programme-intro">
           <p>Choose your level to compare the course and PDF plan.</p>
-          <a className="text-link" href="/learn/assistant">
+          <a className="button button-outline" href="/learn/assistant">
+            <ChatCircleTextIcon size={18} aria-hidden="true" />
             Ask about a programme
           </a>
           <LevelFinder
@@ -267,17 +268,17 @@ export function Programmes() {
                 <p>{p.entry}</p>
               </div>
               <button
-                className="button button-primary action-control"
+                className="button button-primary"
                 type="button"
                 aria-haspopup="dialog"
+                aria-describedby="sample-detail"
                 onClick={(e) => openPreview(e.currentTarget)}
               >
-                <ActionLabel
-                  label={`Preview ${level} course`}
-                  detail="See sample lessons and progress"
-                  icon={<SquaresFourIcon size={22} />}
-                />
+                Preview {level} course
               </button>
+              <p id="sample-detail" className="checkout-detail">
+                See sample lessons and progress
+              </p>
             </article>
             <article className="offer offer-pdf">
               <div className="course-banner">
@@ -310,15 +311,15 @@ export function Programmes() {
                 <p>{p.entry}</p>
               </div>
               <a
-                className="button button-outline action-control"
+                className="button button-outline"
+                aria-describedby="pdf-detail"
                 href={checkout.catalogue(level)}
               >
-                <ActionLabel
-                  label="Buy the PDF"
-                  detail={`${p.name} plans · secure checkout`}
-                  icon={<FilePdfIcon size={22} />}
-                />
+                Buy the PDF
               </a>
+              <p id="pdf-detail" className="checkout-detail">
+                {p.name} plans · secure checkout
+              </p>
             </article>
           </div>
         </div>

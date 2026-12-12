@@ -1,6 +1,8 @@
 import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
 import { EnvelopeSimpleIcon } from "@phosphor-icons/react/dist/csr/EnvelopeSimple";
-import { ActionLabel } from "./components/ActionLabel";
+import { ArrowRightIcon } from "@phosphor-icons/react/dist/csr/ArrowRight";
+import { ArrowDownRightIcon } from "@phosphor-icons/react/dist/csr/ArrowDownRight";
+import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { Header } from "./components/Header";
 import { HeroImage, Reveal } from "./components/Motion";
 import { Programmes } from "./components/Programmes";
@@ -12,11 +14,34 @@ import { SiteFooter } from "./components/SiteFooter";
 import { PolicyPage } from "./legal/PolicyPage";
 import type { PolicyKey } from "./legal/content";
 
+function CampaignActions({ contact = false }: { contact?: boolean }) {
+  return (
+    <div className="campaign-actions">
+      <a className="button button-primary" href="#programmes">
+        Find your programme
+        <ArrowRightIcon size={18} aria-hidden="true" />
+      </a>
+      <a
+        className="button josh-link"
+        href={contact ? "mailto:jathleteb@gmail.com" : "#athlete"}
+      >
+        <span className="josh-photo" aria-hidden="true" />
+        {contact ? "Email Josh" : "Meet Josh"}
+        {contact ? (
+          <EnvelopeSimpleIcon size={19} aria-hidden="true" />
+        ) : (
+          <ArrowDownRightIcon size={19} aria-hidden="true" />
+        )}
+      </a>
+    </div>
+  );
+}
+
 function Hero() {
   return (
     <section id="top" className="hero" aria-labelledby="hero-heading">
-      <HeroImage />
       <div className="hero-content">
+        <p className="section-label">Build strength. Own your bodyweight.</p>
         <h1 id="hero-heading">
           <span className="hero-line-mask">
             <span className="hero-line">BUILT BY</span>
@@ -25,26 +50,13 @@ function Hero() {
             <span className="hero-line accent">THE BASICS.</span>
           </span>
         </h1>
-        <p>
-          Build strength. Own your bodyweight.
-          <br />
+        <p className="hero-description">
           Calisthenics coaching and programmes with Josh.
         </p>
-        <div className="hero-actions">
-          <a
-            className="button button-primary action-control"
-            href="#programmes"
-          >
-            <ActionLabel
-              label="Find your programme"
-              detail="Courses, PDF plans and coaching"
-            />
-          </a>
-          <a className="text-link" href="#athlete">
-            Meet Josh
-          </a>
-        </div>
+        <CampaignActions />
       </div>
+      <SocialLinks className="hero-socials" />
+      <HeroImage />
     </section>
   );
 }
@@ -74,6 +86,7 @@ function Athlete() {
       </Reveal>
       <div className="athlete-copy">
         <Reveal>
+          <p className="section-label">The athlete</p>
           <h2 id="athlete-heading">
             ATHLETE FIRST.
             <br />
@@ -94,8 +107,8 @@ function Athlete() {
             <p>Progress you can build on.</p>
           </Reveal>
         </div>
-        <a href="#coaching" className="text-link">
-          Train with Josh
+        <a href="#coaching" className="button button-outline">
+          Train with Josh <ArrowUpRightIcon size={18} aria-hidden="true" />
         </a>
       </div>
     </section>
@@ -110,6 +123,7 @@ function Training() {
       aria-labelledby="training-heading"
     >
       <Reveal>
+        <p className="section-label">Training</p>
         <h2 id="training-heading">
           THIS IS THE <span>WORK.</span>
         </h2>
@@ -130,6 +144,7 @@ function Questions() {
   return (
     <section className="section faq-section" aria-labelledby="faq-heading">
       <Reveal>
+        <p className="section-label">FAQs</p>
         <h2 id="faq-heading">
           BEFORE YOU <span>START.</span>
         </h2>
@@ -162,15 +177,7 @@ function Contact() {
             <br />
             <span>STARTS HERE.</span>
           </h2>
-          <div className="closing-actions">
-            <a href="#programmes" className="button button-primary">
-              Find your programme
-            </a>
-            <a href="mailto:jathleteb@gmail.com" className="text-link">
-              <EnvelopeSimpleIcon size={20} aria-hidden="true" />
-              Email Josh
-            </a>
-          </div>
+          <CampaignActions contact />
         </Reveal>
       </section>
     </>

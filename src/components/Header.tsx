@@ -18,6 +18,11 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
   const base = notFound ? "/" : "";
   useEffect(() => {
     if (notFound) return;
+    const bar = header.current;
+    const updateBackdrop = () =>
+      bar?.toggleAttribute("data-scrolled", scrollY > 8);
+    updateBackdrop();
+    window.addEventListener("scroll", updateBackdrop, { passive: true });
     let observer: IntersectionObserver | undefined;
     const observe = () => {
       observer?.disconnect();
@@ -54,6 +59,7 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
     return () => {
       observer?.disconnect();
       resize.disconnect();
+      window.removeEventListener("scroll", updateBackdrop);
       window.removeEventListener("resize", observe);
     };
   }, [notFound]);
@@ -89,7 +95,11 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
   };
   return (
     <>
-      <header className="site-header" ref={header}>
+      <header
+        className="site-header"
+        data-home={!notFound || undefined}
+        ref={header}
+      >
         <a
           className="wordmark"
           href={notFound ? "/" : "#top"}
@@ -106,15 +116,12 @@ export function Header({ notFound = false }: { notFound?: boolean }) {
               style={{ animationDelay: `${140 + index * 65}ms` }}
               onClick={() => setActive(n.href)}
             >
-              <span className="nav-label">
-                <span>{n.label}</span>
-                <span aria-hidden="true">{n.label}</span>
-              </span>
+              {n.label}
             </a>
           ))}
         </nav>
         <div className="header-actions">
-          <a href="/learn" className="button button-outline header-cta">
+          <a href="/learn" className="header-cta">
             <UserCircleIcon size={20} aria-hidden="true" />
             My training
           </a>
