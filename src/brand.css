@@ -10,6 +10,7 @@
   min-width: 152px;
 }
 .brand-wordmark {
+  font-style: italic;
   font-family: var(--display);
   font-weight: 800;
   letter-spacing: 0.025em;

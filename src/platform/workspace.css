@@ -1,4 +1,14 @@
 /* Original JATHLETEB components; interaction references are recorded in docs/UI_RESOURCE_REVIEW.md. */
+.academy
+  :is(
+    .workspace-search-trigger,
+    .workspace-icon-button,
+    .workspace-search-field,
+    .workspace-filter-marker,
+    .account-delete-button
+  ) {
+  border-radius: var(--control-radius);
+}
 .workspace-shell .academy-top {
   min-height: 82px;
   height: auto;
@@ -236,7 +246,8 @@ body:has(.workspace-dialog[open]) {
   flex-wrap: wrap;
   gap: 6px;
   border: 0;
-  padding: 5px;
+  padding: 4px;
+  border-radius: calc(var(--control-radius) + 4px);
   background: #1b1e1b;
   width: fit-content;
   max-width: 100%;
@@ -258,12 +269,13 @@ body:has(.workspace-dialog[open]) {
 }
 .academy .workspace-filters button[aria-pressed="true"] {
   background: transparent;
-  color: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
 }
 .workspace-filter-marker {
   position: absolute;
   inset: 0;
-  background: var(--lime);
+  background: #363a34;
   z-index: -1;
 }
 .workspace-filters small {

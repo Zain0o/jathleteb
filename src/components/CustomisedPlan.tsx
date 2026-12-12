@@ -1,7 +1,5 @@
 import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
-import { SlidersIcon } from "@phosphor-icons/react/dist/csr/Sliders";
 import { checkout, customisedPlan } from "../data";
-import { ActionLabel } from "./ActionLabel";
 import { ProgrammePicture } from "../platform/CourseCover";
 
 export function CustomisedPlan() {
@@ -39,15 +37,15 @@ export function CustomisedPlan() {
           ))}
         </ul>
         <a
-          className="button button-primary action-control"
+          className="button button-outline"
+          aria-describedby="customised-detail"
           href={checkout.catalogue()}
         >
-          <ActionLabel
-            label="Buy a customised plan"
-            detail={`£${customisedPlan.price} · secure checkout`}
-            icon={<SlidersIcon size={22} />}
-          />
+          Buy a customised plan
         </a>
+        <p id="customised-detail" className="checkout-detail">
+          £{customisedPlan.price} · secure checkout
+        </p>
       </div>
     </article>
   );

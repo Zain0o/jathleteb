@@ -33,6 +33,7 @@
 }
 .academy h1 {
   font-size: clamp(42px, 5.4vw, 88px);
+  font-style: italic;
   text-transform: uppercase;
 }
 .academy h1 span,
@@ -239,38 +240,10 @@
   font-size: 13px;
   color: var(--muted);
 }
-.academy-button,
-.academy-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  min-height: 47px;
-  padding: 12px 21px;
-  border: 1px solid var(--lime);
-  background: var(--lime);
-  color: var(--ink) !important;
-  font-weight: 600;
-  font-size: 13px !important;
-  text-align: center;
-  line-height: 1.5;
-  transition:
-    transform 150ms cubic-bezier(0.23, 1, 0.32, 1),
-    background 150ms ease-out;
-}
 .academy-button span {
-  color: var(--ink);
+  color: inherit;
 }
-.academy-button:active,
-.academy-secondary:active {
-  transform: scale(0.98);
-}
-.academy-secondary {
-  background: transparent;
-  color: var(--paper) !important;
-  border-color: var(--line);
-}
-.academy-quiet {
+.academy .academy-quiet {
   background: none;
   border: 0;
   color: var(--muted);
@@ -415,6 +388,7 @@
   margin: 25px 0;
 }
 .academy-filters button {
+  border-radius: var(--control-radius);
   background: transparent;
   border: 1px solid var(--line);
   padding: 11px 17px;
@@ -488,16 +462,16 @@
 .academy select {
   font-size: 16px;
   color: var(--paper);
-  background: #191d17;
-  border: 1px solid #46513e;
+  background: #191c19;
+  border: 1px solid #555c52;
   padding: 12px 13px;
   min-height: 46px;
   width: 100%;
-  border-radius: 0;
+  border-radius: var(--control-radius);
   box-shadow: none;
   color-scheme: dark;
 }
-/* A drawn chevron keeps selects square and input-height in WebKit. Gradients
+/* A drawn chevron keeps selects aligned with inputs in WebKit. Gradients
    avoid a data: image, which the img-src CSP would block. */
 .academy select {
   -webkit-appearance: none;
@@ -544,6 +518,7 @@
   gap: 8px;
 }
 .exercise-inputs button {
+  border-radius: var(--control-radius);
   align-self: end;
   display: inline-flex;
   align-items: center;
@@ -777,18 +752,22 @@
   margin-bottom: 12px;
 }
 .academy-auth h1 {
-  font-size: 65px;
+  font-size: clamp(48px, 13vw, 65px);
 }
 .academy-auth .academy-form {
   border: 0;
   padding: 0;
 }
 .auth-links {
-  display: grid;
-  gap: 0;
-  font-size: 12px;
+  display: flex;
+  gap: 0 22px;
+  flex-wrap: wrap;
+  font-size: 13px;
 }
 .auth-links a {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--line);
   display: inline-flex;
   align-items: center;
   justify-self: start;
@@ -1370,6 +1349,10 @@
   }
 }
 @media (hover: hover) and (pointer: fine) {
+  .academy .auth-links a:hover,
+  .academy .academy-quiet:not(:disabled):hover {
+    color: var(--accent);
+  }
   .lesson-preview > a:hover {
     box-shadow: inset 3px 0 var(--lime);
   }
@@ -1381,12 +1364,6 @@
   .course-outline > button:hover,
   .lesson-preview > a:hover {
     background: #23291f;
-  }
-  .academy-button:hover {
-    background: #d0f586;
-  }
-  .academy-secondary:hover {
-    border-color: var(--lime);
   }
 }
 

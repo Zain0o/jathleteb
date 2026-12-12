@@ -2,7 +2,13 @@
 
 Internal layout references: `design/hero-concept.png`, `story-concept.png`, `programmes-concept.png`, `training-concept.png`, `contact-concept.png`. Generated with the built-in image tool; excluded from the production build and Git upload. Original photographs of Josh replace all concept likenesses in production.
 
-## System
+## Course branch visual update
+
+The campaign uses Josh’s original portrait with a separate textured court graphic in `public/images/court-print.svg`. Its unpainted area follows the 2:3 photograph. Keep both on the same frame when adjusting crops. The two additional shots load only on selection. The training gallery retains its colour photography.
+
+The italic wordmark and campaign headings use Barlow Condensed. Shared controls use sentence-case Manrope, a 6px radius and a minimum 44px target. Keep price and sample descriptions outside the action, connected with `aria-describedby`. The two Josh links use a portrait detail that changes from monochrome to colour on hover. Phone navigation uses a labelled two-line menu icon. The earlier design notes below describe the original campaign.
+
+## Original system
 
 Charcoal #121412 background, #f1f1eb text, #c2ed60 accent, #1b1e1b secondary surfaces, #b0b5aa secondary text. Barlow Condensed 800 for display and controls; Manrope 400/600 for body. Self-hosted fonts. No rounded content cards; native square buttons and media frames. The user selected the dark-only design; there is no light mode or theme toggle.
 
