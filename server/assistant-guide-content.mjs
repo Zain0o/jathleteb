@@ -12,7 +12,7 @@ export const guideAnswers = Object.freeze({
   technique:
     "From Josh’s beginner guide: for a pull-up, use an overhand grip, start with straight arms, bring your chin over the bar and lower with control. For dips, start with straight arms, lower to a comfortable depth and press back up. In a push-up, keep a straight line from head to heels. For a squat, keep your whole foot down and your knees in line with your toes.",
   progress:
-    "The numbers are targets to build towards. If you can't hit them with good form, do as many clean reps as you can, then use a resistance band to finish the rest, and move to a lighter band as you get stronger. Aim to be stronger in week 5 than week 1, and in week 11 than week 7.",
+    "The numbers are targets to build towards. If you can't hit them with good form, do as many clean reps as you can, then use a resistance band to finish the rest, and move to a lighter band as you get stronger. Aim to be stronger in week 5 than week 1, and in week 11 than week 7. Josh's rule for moving up: once you hit the top of the range in a session and it starts to feel slightly comfortable, increase the reps.",
   "missed-week":
     "Missing a week happens. Repeat your last week with fewer reps and build back up. Build slowly, change one or two things at a time, and keep your form clean. Consistency beats a perfect week.",
 });
