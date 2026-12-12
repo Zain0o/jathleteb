@@ -446,7 +446,9 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
                     ? i.late
                       ? `Your plan is taking longer than expected. Expect it by ${formatExpected(i.expected_by)}.`
                       : `Josh is preparing your plan. Expect it by ${formatExpected(i.expected_by)}.`
-                    : "Details received. Your personalised plan, if included in your purchase, will appear here after Josh sends it."}
+                    : i.late
+                      ? "Your plan is taking longer than expected. Josh will update you here."
+                      : "Details received. Your personalised plan, if included in your purchase, will appear here after Josh sends it."}
                 </p>
               )}
             </article>

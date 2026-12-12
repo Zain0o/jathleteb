@@ -195,7 +195,6 @@ const entries: Entry[] = [
       "under 18",
       "teenager",
       "too young",
-      "13",
     ],
     reply:
       "JathleteB training is for people aged 13 and over. If you're 13–17, a parent or guardian needs to agree before you start.",

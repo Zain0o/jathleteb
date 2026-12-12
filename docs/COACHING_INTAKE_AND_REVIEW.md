@@ -22,7 +22,7 @@ Coaching blocks, the 25-client cap, the waiting list, late notices and check-in 
 - **Goals** (personalised plans only): Strength uses higher bodyweight rep ranges relative to the max (30 pull-up max → sets of 20–25) or more weighted work such as 5 × 5, plus harder moves (high pulls, pseudo push-ups, elevated pike push-ups). Endurance builds reps higher with total-accumulation sessions, circuits, back-to-back drop sets and pyramid sets. Both are in the AI drafting rules and shown to Josh beside the request. Build muscle / look is not answered yet, so drafts ask Josh.
 - **Moving up:** reps go up once the customer hits the top of the range in a session and it starts to feel slightly comfortable.
 - **Age:** 13 and over; 13–17 need a parent's or guardian's agreement, confirmed in the questionnaire and in the checkout statement (consent version `2026-12-12`).
-- **Turnaround:** personalised plans within 48 hours, with an automatic late message after that (see [coaching blocks](COACHING_BLOCKS.md)).
+- **Turnaround:** paid personalised plans within 48 hours of payment (or the questionnaire, if later), with an automatic late message after that (see [coaching blocks](COACHING_BLOCKS.md)).
 
 ## Optional AI connection — disabled by default
 

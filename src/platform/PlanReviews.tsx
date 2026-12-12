@@ -137,14 +137,15 @@ export function PlanReviews() {
                   </p>
                 )}
                 <p>{current.placement.reason}</p>
-                {current.expected_by && (
+                {(current.expected_by || current.late) && (
                   <p
                     className={current.late ? "academy-error" : "academy-help"}
                   >
                     {current.late
-                      ? "Overdue: the customer now sees “taking longer than expected”, with the plan expected by "
-                      : "Due by "}
-                    {new Date(current.expected_by).toLocaleString("en-GB")}.
+                      ? current.expected_by
+                        ? `Overdue: the customer sees “taking longer than expected”, with the plan expected by ${new Date(current.expected_by).toLocaleString("en-GB")}.`
+                        : "Overdue: the late window has passed too. Send the plan, or a late notice to give a new time."
+                      : `Paid. Due by ${new Date(current.expected_by!).toLocaleString("en-GB")}.`}
                   </p>
                 )}
                 {current.goal_guidance && (

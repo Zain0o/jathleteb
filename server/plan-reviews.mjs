@@ -37,20 +37,49 @@ const sourceFor = async (level) => {
   );
   return `${source.title}\nSource revision: ${source.revision}\n${source.corrections.join("\n")}\n\n${source.text}`;
 };
-// Josh (plan-builder answer 13): personalised plans are sent within 48 hours
-// of the training details. Once that passes, or once Josh sends a late notice,
-// the customer is told it is taking longer and to expect it within 48 hours.
+// Josh (plan-builder answer 13): a paid personalised plan is sent within 48
+// hours. The questionnaire alone is not a purchase (it is also the level
+// finder), so the clock starts only when a £50 order that has not delivered
+// another plan, or a current coaching block, exists — at the later of the
+// questionnaire and the payment — and only for the customer's latest
+// personalised request. After 48 hours, or once Josh sends a late notice, the
+// customer is told it is taking longer and to expect it within 48 hours. A
+// time that has already passed is never shown.
+const turnaroundSql = `,
+      CASE i.answers->>'offer'
+        WHEN 'customised' THEN (SELECT min(o.created_at) FROM orders o JOIN courses c ON c.id=o.course_id
+          WHERE o.user_id=i.user_id AND c.product='customised' AND o.status='paid'
+          AND NOT EXISTS(SELECT 1 FROM plan_reviews r WHERE r.order_id=o.id AND r.intake_id<>i.id))
+        WHEN 'coaching' THEN (SELECT max(co.confirmed_at) FROM coaching_orders co
+          WHERE co.user_id=i.user_id AND co.status='paid' AND (co.plan='monthly'
+            OR (co.plan='four-week' AND co.confirmed_at > now()-interval '28 days')
+            OR (co.plan='twelve-week' AND co.confirmed_at > now()-interval '84 days')))
+      END AS paid_at,
+      NOT EXISTS(SELECT 1 FROM training_intakes n WHERE n.user_id=i.user_id AND n.created_at>i.created_at
+        AND n.answers->>'offer' IN ('customised','coaching')) AS latest_request`;
 const HOURS_48 = 48 * 3600 * 1000;
 export function turnaround(row, delivered, now = Date.now()) {
-  if (delivered || !isPersonalised(row.answers?.offer)) return {};
-  const due = new Date(row.created_at).getTime() + HOURS_48;
+  if (
+    delivered ||
+    !isPersonalised(row.answers?.offer) ||
+    !row.paid_at ||
+    row.latest_request === false
+  )
+    return {};
+  const start = Math.max(
+    new Date(row.created_at).getTime(),
+    new Date(row.paid_at).getTime(),
+  );
+  const due = start + HOURS_48;
   const notice = row.late_notice_at
     ? new Date(row.late_notice_at).getTime()
     : null;
   const late = notice !== null || now > due;
   const expected =
     notice !== null ? notice + HOURS_48 : late ? due + HOURS_48 : due;
-  return { expected_by: new Date(expected).toISOString(), late };
+  return expected > now
+    ? { expected_by: new Date(expected).toISOString(), late }
+    : { late: true };
 }
 const aiReady = (config) =>
   Boolean(
@@ -73,6 +102,7 @@ export async function planReviewRoutes(
       d.body AS plan,d.message,d.version,d.sent_at,
       CASE WHEN d.id IS NOT NULL THEN p.downloaded_at END AS downloaded_at,
       CASE WHEN d.id IS NULL AND p.sent_at IS NULL THEN i.late_notice_at END AS late_notice_at
+      ${turnaroundSql}
       FROM training_intakes i LEFT JOIN plan_reviews p ON p.intake_id=i.id
       LEFT JOIN LATERAL (SELECT * FROM plan_deliveries pd WHERE pd.review_id=p.id ORDER BY pd.version DESC LIMIT 1) d ON true
       WHERE i.user_id=$1 ORDER BY i.created_at DESC LIMIT 30`,
@@ -169,6 +199,7 @@ export async function planReviewRoutes(
         await db.query(`SELECT i.id AS intake_id,i.answers,i.placement,i.created_at,i.late_notice_at,u.name,u.email,
       p.id,p.source_level,p.source_text,p.body,p.message,p.revision,p.approved_revision,p.sent_at,p.email_sent_at,
       d.version AS delivered_version,d.body AS delivered_body,d.sent_at AS delivered_at
+      ${turnaroundSql}
       FROM training_intakes i JOIN users u ON u.id=i.user_id
       LEFT JOIN plan_reviews p ON p.intake_id=i.id
       LEFT JOIN LATERAL (SELECT * FROM plan_deliveries pd WHERE pd.review_id=p.id ORDER BY pd.version DESC LIMIT 1) d ON true

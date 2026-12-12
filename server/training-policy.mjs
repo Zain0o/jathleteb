@@ -53,7 +53,8 @@ const fields = z
     muscleups: z.number().int().min(0).max(1000),
     weighted: z.boolean(),
     age: z.enum(ageBands, {
-      message: "JathleteB training is for people aged 13 and over.",
+      message:
+        "Choose your age range. JathleteB training is for people aged 13 and over.",
     }),
     guardianConsent: z.boolean().optional(),
     injury: z.boolean(),
