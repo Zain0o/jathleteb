@@ -79,7 +79,7 @@ export function Platform() {
     [query, setQuery] = useState(location.search),
     [user, setUser] = useState<User | null>(null),
     [ready, setReady] = useState(false),
-    [courses, setCourses] = useState<Course[]>(sampleCourses),
+    [courses, setCourses] = useState<Course[] | null>(null),
     [data, setData] = useState<Data>(emptyDashboard),
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
@@ -233,19 +233,26 @@ export function Platform() {
         .querySelector<HTMLElement>("#academy-main")
         ?.focus({ preventScroll: true });
     focusedPath.current = path;
-    const target = location.hash
-      ? document.getElementById(location.hash.slice(1))
-      : null;
-    if (target) target.scrollIntoView();
-    else window.scrollTo(0, 0);
+    if (!location.hash || !document.getElementById(location.hash.slice(1)))
+      window.scrollTo(0, 0);
   }, [path]);
-  // On a cold load the hash target only renders once the session resolves.
-  // The sample workspace renders immediately, so its hash target already
-  // scrolled on mount; a late session must not jump the page back.
+  // The product list changes the position of coaching. Wait for the catalogue
+  // once, without pulling users back on subsequent dashboard refreshes.
+  const anchorReady =
+    demo || (ready && (mode !== "courses" || courses !== null));
   useEffect(() => {
-    if (ready && !demo && location.hash)
-      document.getElementById(location.hash.slice(1))?.scrollIntoView();
-  }, [ready]);
+    if (!anchorReady || !location.hash) return;
+    const target = document.getElementById(location.hash.slice(1));
+    // A delayed response must not steal focus from someone already typing.
+    if (
+      document.activeElement !== document.body &&
+      document.activeElement !== target &&
+      document.activeElement?.id !== "academy-main"
+    )
+      return;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ behavior: "instant" });
+  }, [path, query, anchorReady]);
   async function refresh(request = ++workspaceRequest.current) {
     const revision = authRevision.current;
     const catalogue = await api<{ courses: Course[] }>("/courses");
@@ -302,7 +309,9 @@ export function Platform() {
       .then((c) => {
         if (current()) setCourses(c.courses);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (current()) setCourses((previous) => previous ?? sampleCourses);
+      });
     if (user)
       void api<Data>("/dashboard")
         .then((d) => {
@@ -568,7 +577,7 @@ export function Platform() {
                   setCsrf(null);
                   setData(emptyDashboard);
                   setCourseData(null);
-                  setCourses(sampleCourses);
+                  setCourses(null);
                   navigate("/learn/login");
                 }
               }
@@ -584,7 +593,7 @@ export function Platform() {
     setCsrf(null);
     setData(emptyDashboard);
     setCourseData(null);
-    setCourses(sampleCourses);
+    setCourses(null);
     setDevLink(undefined);
     setCoachRecoveryCodes([]);
     navigate("/learn/login");
@@ -686,6 +695,7 @@ export function Platform() {
             </a>
           </div>
           <Courses
+            key={query}
             user={null}
             demo={false}
             courses={courses}
@@ -699,6 +709,7 @@ export function Platform() {
         <TrainingIntake key={logged.id} demo={demo} />
       ) : mode === "courses" ? (
         <Courses
+          key={query}
           user={logged}
           demo={demo}
           prefix={prefix}

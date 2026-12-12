@@ -1,3 +1,4 @@
+import { BrandLoader } from "../components/BrandLoader";
 import { useState } from "react";
 import { CoachingPlans } from "./CoachingPlans";
 import type { User } from "./types";
@@ -33,7 +34,7 @@ export function Courses({
   user: User | null;
   demo: boolean;
   prefix?: string;
-  courses: Course[];
+  courses: Course[] | null;
   onJoin: (course: Course, consent?: boolean) => Promise<void>;
   busy: boolean;
 }) {
@@ -49,18 +50,24 @@ export function Courses({
   });
   // Paid programmes whose purchase terms the customer has ticked.
   const [agreed, setAgreed] = useState<string[]>([]);
-  const visible = courses.filter(
-    (course) =>
-      level === "all" || course.level === level || course.level === "any",
-  );
+  const matchesLevel = (course: Course, filter: string) =>
+    filter === "all" || course.level === filter || course.level === "any";
+  const visible =
+    courses?.filter((course) => matchesLevel(course, level)) ?? [];
   const counts = Object.fromEntries(
     ["all", "beginner", "intermediate", "advanced"].map((key) => [
       key,
-      key === "all"
-        ? courses.length
-        : courses.filter((course) => course.level === key).length,
+      courses?.filter((course) => matchesLevel(course, key)).length ?? 0,
     ]),
   );
+  const requestedProduct = location.hash.slice(1);
+  const unavailable =
+    !demo &&
+    courses &&
+    /^(customised-plan|routine-(beginner|intermediate|advanced))$/.test(
+      requestedProduct,
+    ) &&
+    !courses.some((course) => course.id === requestedProduct);
   return (
     <>
       <div className="academy-heading">
@@ -76,14 +83,28 @@ export function Courses({
           <a href={`${prefix}/trial`}>try a 12-week programme free</a>.
         </p>
       )}
+      {unavailable && (
+        <p className="academy-notice" tabIndex={-1} id={requestedProduct}>
+          {requestedProduct === "customised-plan"
+            ? "The customised plan"
+            : "This PDF"}{" "}
+          is unavailable here right now.{" "}
+          <a href="/learn/assistant">Ask JathleteB</a> about the other options.
+        </p>
+      )}
       <Recommendation />
       <ProgrammeFilters value={level} onChange={setLevel} counts={counts} />
       <p className="workspace-result-count" role="status">
-        {visible.length} {visible.length === 1 ? "programme" : "programmes"}
-        {level === "all" ? " to explore" : ` at ${level} level`}
+        {courses && (
+          <>
+            {visible.length} {visible.length === 1 ? "programme" : "programmes"}
+            {level === "all" ? " to explore" : ` at ${level} level`}
+          </>
+        )}
       </p>
       <div className="course-catalogue">
-        {!visible.length && (
+        {!courses && <BrandLoader label="Loading programmes…" />}
+        {courses && !visible.length && (
           <div className="academy-empty">
             <h2>
               {courses.length
@@ -126,7 +147,9 @@ export function Courses({
                         ? "Personalised · 7-day split · PDF"
                         : `${c.level} · ${c.lesson_count ?? c.total ?? 0} lessons`}
                 </p>
-                <h2>{c.title}</h2>
+                <h2 id={c.id} tabIndex={-1}>
+                  {c.title}
+                </h2>
                 <p>{c.description}</p>
                 <p className="course-disclosure">
                   {c.sample
@@ -176,6 +199,7 @@ export function Courses({
                       : c.sample
                         ? "Explore sample course"
                         : buyLabels[product]}
+                    <span className="sr-only"> · {c.title}</span>
                   </button>
                 )}
               </div>

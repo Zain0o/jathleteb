@@ -5,7 +5,8 @@ export const coursePrice = 250;
 // signed-out visitors; buying asks them to create an account first.
 export const checkout = {
   catalogue: (level?: Level) =>
-    level ? `/learn/courses?level=${level}` : "/learn/courses",
+    level ? `/learn/courses?level=${level}#routine-${level}` : "/learn/courses",
+  customised: "/learn/courses#customised-plan",
   coaching: "/learn/courses#coaching-plans-title",
 };
 export const pdfPrice = 25;
