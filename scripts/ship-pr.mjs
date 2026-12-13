@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { command, snapshot, assertSameCommit, verifyPr } from "./verify-pr.mjs";
 
-export const BASE = "feature-course-branch";
+export const BASE = "main";
 const oid = (value) =>
   typeof value === "string" && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(value);
 const nonempty = (value) => typeof value === "string" && Boolean(value.trim());
@@ -42,7 +42,7 @@ export function validateReview(review, sha, baseSha) {
     review.blockers.length
   )
     throw new Error(
-      "A passing local agent review with no blockers must match exact HEAD and current feature base.",
+      `A passing local agent review with no blockers must match exact HEAD and the current tip of ${BASE}.`,
     );
   return review;
 }
@@ -52,7 +52,7 @@ function localState(exec) {
     throw new Error("Commit all changes before shipping.");
   const sha = exec("git", ["rev-parse", "HEAD"]);
   const branch = exec("git", ["branch", "--show-current"]);
-  if (!branch || [BASE, "main", "V1-WEBSITE"].includes(branch))
+  if (!branch || [BASE, "V1-WEBSITE"].includes(branch))
     throw new Error("Shipping requires a committed task branch.");
   const baseSha = exec("git", ["rev-parse", `refs/remotes/origin/${BASE}`]);
   const remoteBase = exec("git", [
@@ -63,7 +63,7 @@ function localState(exec) {
   ]).split(/\s/)[0];
   if (!oid(sha) || !oid(baseSha) || baseSha !== remoteBase)
     throw new Error(
-      "Feature base changed or origin tracking is stale; refresh the base and review again.",
+      `The tip of ${BASE} changed or origin tracking is stale; refresh the base and review again.`,
     );
   return { sha, branch, baseSha };
 }
@@ -143,9 +143,7 @@ export function shipPr(
     ]),
   );
   if (prs.length > 1 || prs.some((pr) => pr.baseRefName !== BASE))
-    throw new Error(
-      "Expected at most one PR, targeting feature-course-branch only.",
-    );
+    throw new Error(`Expected at most one PR, targeting ${BASE} only.`);
   if (!prs.length)
     exec("gh", [
       "pr",
