@@ -30,9 +30,10 @@ import { SiteAssistant } from "./SiteAssistant";
 import { SupportForm } from "./SupportForm";
 import "./programme.css";
 import { Workouts, Progress, Checkins } from "./Tracking";
-import { Auth, Account } from "./Auth";
+import { Auth, Account, isAuthMode, type AuthMode } from "./Auth";
 import type { MfaSession } from "./CoachSecurity";
 import "./platform.css";
+import "./learning.css";
 import { StatusToast, WorkspaceSkeleton } from "./ui/WorkspaceFeedback";
 import { ResetProgress } from "./ui/ResetProgress";
 import { BrandLoader } from "../components/BrandLoader";
@@ -49,7 +50,7 @@ const CoachSecurity = lazy(() =>
     default: module.CoachSecurity,
   })),
 );
-const authTitles: Record<string, string> = {
+const authTitles: Record<AuthMode, string> = {
   login: "Sign in",
   register: "Create your account",
   forgot: "Reset your password",
@@ -146,7 +147,7 @@ export function Platform() {
     (needsCoachSecurity || mode === "security"
       ? "Coach security"
       : undefined) ??
-    (Object.hasOwn(authTitles, mode) ? authTitles[mode] : undefined) ??
+    (isAuthMode(mode) ? authTitles[mode] : undefined) ??
     (mode === "assistant"
       ? "Ask JathleteB"
       : mode === "trial"
@@ -508,12 +509,11 @@ export function Platform() {
       );
     return saved;
   }
-  const authModes = ["login", "register", "forgot", "reset", "verify"];
-  const isAuthMode = authModes.includes(mode);
+  const showingAuth = isAuthMode(mode);
   const feedback = (
     <>
       {/* Auth forms render their error beside the submit button instead. */}
-      {error && !isAuthMode && (
+      {error && !showingAuth && (
         <p className="academy-error" role="alert">
           {error}
         </p>
@@ -529,9 +529,13 @@ export function Platform() {
       )}
     </>
   );
-  if (isAuthMode)
+  if (showingAuth)
     return (
-      <main className="academy auth-page">
+      <main
+        className="academy auth-page member-entry"
+        id="academy-main"
+        tabIndex={-1}
+      >
         {feedback}
         <Auth
           key={`${mode}:${query}`}
@@ -674,28 +678,32 @@ export function Platform() {
         <WorkspaceSkeleton />
       ) : !logged ? (
         <>
-          <div className="academy-heading">
-            <h1>
-              YOUR TRAINING. YOUR SPACE<span>.</span>
-            </h1>
-            <p>Learn the skills. Log the work. Stay connected to your coach.</p>
-          </div>
-          {mode !== "" && mode !== "courses" && (
-            <p className="academy-notice">
-              <a href="/learn/login">Sign in</a> to open this page of your
-              workspace.
-            </p>
+          {mode !== "courses" && (
+            <div className="training-welcome">
+              <h1>
+                YOUR TRAINING. <span>YOUR SPACE.</span>
+              </h1>
+              <p>
+                {mode
+                  ? "Sign in to open this part of your workspace."
+                  : "Follow your programme, log workouts and check in with Josh."}
+              </p>
+              <div className="academy-actions">
+                <a className="academy-button" href="/learn/login">
+                  Sign in
+                </a>
+                <a className="academy-secondary" href="/learn/register">
+                  Create an account
+                </a>
+              </div>
+              <a className="sample-link" href="/learn/demo">
+                Explore sample workspace
+              </a>
+            </div>
           )}
-          <div className="academy-actions">
-            <a className="academy-button" href="/learn/register">
-              Create an account
-            </a>
-            <a className="academy-secondary" href="/learn/demo">
-              Explore sample workspace
-            </a>
-          </div>
           <Courses
             key={query}
+            embedded={mode !== "courses"}
             user={null}
             demo={false}
             courses={courses}

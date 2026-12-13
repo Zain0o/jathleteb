@@ -318,6 +318,7 @@ test("weekly PDFs, 12-week programmes and £50 plans sell with their own terms a
     weighted: false,
     injury: false,
     needsDiscussion: false,
+    age: "18+",
     aiConsent: false,
     offer: "customised",
   };

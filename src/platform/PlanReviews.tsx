@@ -18,6 +18,9 @@ type Review = {
   sent_at: string | null;
   email_sent_at: string | null;
   late_notice_at: string | null;
+  expected_by?: string;
+  late?: boolean;
+  goal_guidance?: string | null;
   delivered_version: number | null;
   next_update_due?: string | null;
   delivered_body: string | null;
@@ -109,6 +112,7 @@ export function PlanReviews() {
               {data.items.map((i) => (
                 <option key={i.intake_id} value={i.intake_id}>
                   {i.placement.flag === "injury" ? "Review first · " : ""}
+                  {i.late ? "⚠ Overdue · " : ""}
                   {i.name} · {i.answers.offer} ·{" "}
                   {i.sent_at
                     ? "Sent"
@@ -133,6 +137,22 @@ export function PlanReviews() {
                   </p>
                 )}
                 <p>{current.placement.reason}</p>
+                {(current.expected_by || current.late) && (
+                  <p
+                    className={current.late ? "academy-error" : "academy-help"}
+                  >
+                    {current.late
+                      ? current.expected_by
+                        ? `Overdue: the customer sees “taking longer than expected”, with the plan expected by ${new Date(current.expected_by).toLocaleString("en-GB")}.`
+                        : "Overdue: the late window has passed too. Send the plan, or a late notice to give a new time."
+                      : `Paid. Due by ${new Date(current.expected_by!).toLocaleString("en-GB")}.`}
+                  </p>
+                )}
+                {current.goal_guidance && (
+                  <p className="academy-help">
+                    <strong>Your goal notes:</strong> {current.goal_guidance}
+                  </p>
+                )}
                 {current.split && (
                   <p className="academy-help">
                     Split for {current.split.days} training{" "}

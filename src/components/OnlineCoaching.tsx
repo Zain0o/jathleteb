@@ -1,7 +1,5 @@
-import { CreditCardIcon } from "@phosphor-icons/react/dist/csr/CreditCard";
 import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
 import { checkout, onlineCoaching } from "../data";
-import { ActionLabel } from "./ActionLabel";
 import { ProgrammePicture } from "../platform/CourseCover";
 import "../coaching.css";
 
@@ -45,15 +43,16 @@ export function OnlineCoaching() {
         ))}
       </ul>
       <a
-        className="button button-primary action-control"
+        className="button button-outline"
+        aria-describedby="coaching-detail"
         href={checkout.coaching}
       >
-        <ActionLabel
-          label="Choose a coaching plan"
-          detail={`£${onlineCoaching.fourWeekPrice} or £${onlineCoaching.twelveWeekPrice} · secure checkout`}
-          icon={<CreditCardIcon size={22} />}
-        />
+        Choose a coaching plan
       </a>
+      <p id="coaching-detail" className="checkout-detail">
+        £{onlineCoaching.fourWeekPrice} or £{onlineCoaching.twelveWeekPrice} ·
+        secure checkout
+      </p>
     </article>
   );
 }

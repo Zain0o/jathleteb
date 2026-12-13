@@ -1,4 +1,14 @@
 /* Original JATHLETEB components; interaction references are recorded in docs/UI_RESOURCE_REVIEW.md. */
+.academy
+  :is(
+    .workspace-search-trigger,
+    .workspace-icon-button,
+    .workspace-search-field,
+    .workspace-filter-marker,
+    .account-delete-button
+  ) {
+  border-radius: var(--control-radius);
+}
 .workspace-shell .academy-top {
   min-height: 82px;
   height: auto;
@@ -236,7 +246,8 @@ body:has(.workspace-dialog[open]) {
   flex-wrap: wrap;
   gap: 6px;
   border: 0;
-  padding: 5px;
+  padding: 4px;
+  border-radius: calc(var(--control-radius) + 4px);
   background: #1b1e1b;
   width: fit-content;
   max-width: 100%;
@@ -258,12 +269,13 @@ body:has(.workspace-dialog[open]) {
 }
 .academy .workspace-filters button[aria-pressed="true"] {
   background: transparent;
-  color: var(--ink);
+  color: var(--lime);
+  font-weight: 700;
 }
 .workspace-filter-marker {
   position: absolute;
   inset: 0;
-  background: var(--lime);
+  background: #303927;
   z-index: -1;
 }
 .workspace-filters small {
@@ -415,8 +427,8 @@ body:has(.workspace-dialog[open]) {
     display: none;
   }
   .workspace-shell .academy-top {
-    min-height: 70px;
-    padding-block: 12px;
+    min-height: 60px;
+    padding-block: 8px;
   }
   .workspace-shell .academy-body {
     padding-bottom: calc(76px + var(--safe-bottom));
@@ -503,10 +515,8 @@ body:has(.workspace-dialog[open]) {
     white-space: nowrap;
   }
 }
-/* Above 420px the breadcrumb shares its row with search and the account
-   actions. Where the course trail cannot fit, drop the middle crumb: the
-   bottom navigation already marks My courses as the current section. */
-@media (min-width: 421px) and (max-width: 520px) {
+/* The bottom navigation already marks My courses on narrow screens. */
+@media (max-width: 520px) {
   .workspace-breadcrumb-parent {
     display: none !important;
   }
@@ -517,8 +527,7 @@ body:has(.workspace-dialog[open]) {
     gap: 4px;
   }
   .workspace-shell .academy-top .workspace-top-actions {
-    width: 100%;
-    justify-content: space-between;
+    flex: none;
   }
   .workspace-breadcrumb {
     font-size: 11px;

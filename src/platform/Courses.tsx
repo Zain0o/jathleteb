@@ -30,10 +30,12 @@ export function Courses({
   user,
   demo,
   prefix = "/learn",
+  embedded = false,
 }: {
   user: User | null;
   demo: boolean;
   prefix?: string;
+  embedded?: boolean;
   courses: Course[] | null;
   onJoin: (course: Course, consent?: boolean) => Promise<void>;
   busy: boolean;
@@ -70,19 +72,24 @@ export function Courses({
     !courses.some((course) => course.id === requestedProduct);
   return (
     <>
-      <div className="academy-heading">
-        <h1>
-          FIND YOUR NEXT LEVEL<span>.</span>
-        </h1>
-        <p>One clear path. Your own pace.</p>
+      <div className="catalogue-heading">
+        {embedded ? (
+          <h2>
+            TRAINING PROGRAMMES<span>.</span>
+          </h2>
+        ) : (
+          <h1>
+            FIND YOUR NEXT LEVEL<span>.</span>
+          </h1>
+        )}
+        {!demo && (
+          <nav aria-label="Programme help">
+            <a href={`${prefix}/trial`}>Free trial</a>
+            <a href="/learn/assistant">Ask JathleteB</a>
+            <a href="/learn/training">Training details</a>
+          </nav>
+        )}
       </div>
-      {!demo && (
-        <p className="academy-notice">
-          Not sure where to start? <a href="/learn/assistant">Ask JathleteB</a>,{" "}
-          <a href="/learn/training">Share your training details with Josh</a> or{" "}
-          <a href={`${prefix}/trial`}>try a 12-week programme free</a>.
-        </p>
-      )}
       {unavailable && (
         <p className="academy-notice" tabIndex={-1} id={requestedProduct}>
           {requestedProduct === "customised-plan"
@@ -92,7 +99,6 @@ export function Courses({
           <a href="/learn/assistant">Ask JathleteB</a> about the other options.
         </p>
       )}
-      <Recommendation />
       <ProgrammeFilters value={level} onChange={setLevel} counts={counts} />
       <p className="workspace-result-count" role="status">
         {courses && (
@@ -194,11 +200,15 @@ export function Courses({
                     }
                     onClick={() => void onJoin(c, consented)}
                   >
-                    {c.enrolled
-                      ? "Open programme"
-                      : c.sample
-                        ? "Explore sample course"
-                        : buyLabels[product]}
+                    {!user && !demo
+                      ? c.sample
+                        ? "Create an account to preview"
+                        : "Create an account to buy"
+                      : c.enrolled
+                        ? "Open programme"
+                        : c.sample
+                          ? "Explore sample course"
+                          : buyLabels[product]}
                     <span className="sr-only"> · {c.title}</span>
                   </button>
                 )}
@@ -207,6 +217,7 @@ export function Courses({
           );
         })}
       </div>
+      <Recommendation />
       <CoachingPlans user={user} demo={demo} />
     </>
   );

@@ -118,7 +118,7 @@ export function CoursePlayer({
   return (
     <>
       <a className="academy-back" href={`${prefix}/courses`}>
-        ← All programmes
+        All programmes
       </a>
       <div className="academy-heading">
         <h1 ref={lessonHeading} tabIndex={-1}>
@@ -247,7 +247,7 @@ export function CoursePlayer({
                 href={`/api/media/${lesson.resource_id}`}
                 download
               >
-                Download lesson PDF ↓
+                Download lesson PDF
               </a>
             ) : (
               <p>No resources uploaded yet.</p>

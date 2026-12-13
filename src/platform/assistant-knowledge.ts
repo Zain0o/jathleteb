@@ -178,9 +178,29 @@ const entries: Entry[] = [
   },
   {
     id: "turnaround",
-    keywords: ["plan delivery", "turnaround"],
+    keywords: [
+      "plan delivery",
+      "turnaround",
+      "how long until",
+      "how long will my plan",
+      "when will i get my plan",
+      "when will my plan",
+    ],
     reply:
-      "Josh reviews every personalised plan himself before sending it. If it's taking longer than expected, you'll see a message in your account telling you to expect it within 48 hours.",
+      "Josh reviews every personalised plan himself and sends it within 48 hours of your training details. If it's taking longer than expected, your account will tell you, with a new expected time within 48 hours.",
+  },
+  {
+    id: "age",
+    keywords: [
+      "age",
+      "how old",
+      "minimum age",
+      "under 18",
+      "teenager",
+      "too young",
+    ],
+    reply:
+      "JathleteB training is for people aged 13 and over. If you're 13–17, a parent or guardian needs to agree before you start.",
   },
 ];
 
@@ -248,6 +268,7 @@ const titles: Record<string, string> = {
   "days-weighted": "Training days and weighted versions",
   trial: "The free trial",
   turnaround: "When to expect a plan",
+  age: "Who JathleteB training is for",
 };
 export const startingQuestions = [
   ["recommendation", "Which package suits me?"],
