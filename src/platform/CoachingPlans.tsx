@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import type { User } from "./types";
 import { displayDate } from "./types";
-import { onlineCoaching } from "../data";
+import { checkout, onlineCoaching } from "../data";
 import { purchaseConsent } from "./consent";
 
 type CoachingOrder = {
@@ -129,7 +129,10 @@ export function CoachingPlans({
         history ? "coaching-history-title" : "coaching-plans-title"
       }
     >
-      <h2 id={history ? "coaching-history-title" : "coaching-plans-title"}>
+      <h2
+        tabIndex={-1}
+        id={history ? "coaching-history-title" : "coaching-plans-title"}
+      >
         {history ? "YOUR ONLINE COACHING" : "CHOOSE YOUR COACHING PLAN"}
       </h2>
       <p>
@@ -194,7 +197,7 @@ export function CoachingPlans({
               </p>
               <p>
                 In the meantime, a{" "}
-                <a href="/learn/courses">customised 7-day plan</a> or a{" "}
+                <a href={checkout.customised}>customised 7-day plan</a> or a{" "}
                 <a href="/learn/courses">12-week programme</a> gets you training
                 straight away.
               </p>
@@ -271,13 +274,16 @@ export function CoachingPlans({
                 {!user ? (
                   <a href="/learn/login" className="academy-secondary">
                     Sign in to choose
+                    <span className="sr-only"> {plan.title}</span>
                   </a>
                 ) : (
                   <button
                     type="button"
                     className="academy-button"
                     aria-describedby={
-                      consented || full ? undefined : "coaching-consent"
+                      consented || full || !connected || !user.verified
+                        ? undefined
+                        : "coaching-consent"
                     }
                     disabled={
                       !connected ||
@@ -299,6 +305,7 @@ export function CoachingPlans({
                             : state?.checkout === "test"
                               ? "Try test checkout"
                               : "Continue to secure checkout"}
+                    <span className="sr-only"> · {plan.title}</span>
                   </button>
                 )}
               </article>
