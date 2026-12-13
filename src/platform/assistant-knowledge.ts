@@ -97,7 +97,10 @@ const entries: Entry[] = [
     ],
     reply:
       "The customised 7-day plan is £50. Josh builds a 7-day split around your answers: your reps, days and goals, and adjusts sets, reps, rest, exercise order and assistance where needed. Josh reviews every plan before it's delivered as a PDF in your account.",
-    link: { label: "See the customised plan", href: "/learn/courses" },
+    link: {
+      label: "See the customised plan",
+      href: "/learn/courses#customised-plan",
+    },
   },
   {
     id: "coaching",
@@ -201,7 +204,7 @@ function priceEntry(text: string): Entry | undefined {
     .replace(/^(?:please |can you tell me |could you tell me )/, "")
     .replace(/ please$/, "");
   const match = question.match(
-    /^(?:how much (?:is|are) (.+)|how much (?:does|do) (.+) cost|what(?: is|'s| are) the (?:price|prices|cost|costs)(?: (?:of|for) (.+))?)$/,
+    /^(?:how much (?:is|are) (.+)|(?:how much|what) (?:does|do) (.+) cost|what(?: is|'s| are) the (?:price|prices|cost|costs)(?: (?:of|for) (.+))?)$/,
   );
   if (!match) return undefined;
   const subject = (match[1] ?? match[2] ?? match[3] ?? "it").replace(

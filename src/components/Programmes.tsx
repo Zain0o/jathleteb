@@ -15,7 +15,7 @@ import {
   pdfPrice,
   programmes,
 } from "../data";
-import type { Level, Reps } from "../data";
+import type { Level } from "../data";
 import { Reveal } from "./Motion";
 import { OnlineCoaching } from "./OnlineCoaching";
 import { CustomisedPlan } from "./CustomisedPlan";
@@ -26,12 +26,6 @@ const ProgrammePreview = lazy(
 
 function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [reps, setReps] = useState<Reps>({
-    pullups: 0,
-    dips: 0,
-    pushups: 0,
-    muscleups: 0,
-  });
   const [result, setResult] = useState<Level | null>(null);
   return (
     <>
@@ -69,7 +63,15 @@ function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            setResult(levelForReps(reps));
+            const fields = new FormData(e.currentTarget);
+            setResult(
+              levelForReps({
+                pullups: Number(fields.get("pullups")),
+                dips: Number(fields.get("dips")),
+                pushups: Number(fields.get("pushups")),
+                muscleups: Number(fields.get("muscleups")),
+              }),
+            );
           }}
         >
           <div className="rep-inputs">
@@ -90,11 +92,9 @@ function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
                   min="0"
                   max="500"
                   required
-                  value={reps[key]}
-                  onChange={(e) => {
-                    setReps({ ...reps, [key]: Number(e.target.value) });
-                    setResult(null);
-                  }}
+                  name={key}
+                  defaultValue={0}
+                  onChange={() => setResult(null)}
                 />
               </label>
             ))}

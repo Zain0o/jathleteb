@@ -27,7 +27,7 @@ export function ProtectedVideo({
     [busy, setBusy] = useState(false),
     [fullscreen, setFullscreen] = useState(false),
     [needsPlay, setNeedsPlay] = useState(false),
-    [portrait, setPortrait] = useState(false);
+    [portrait, setPortrait] = useState<boolean | null>(null);
   useEffect(() => {
     setFullscreen(Boolean(frame.current?.requestFullscreen));
   }, []);
@@ -85,6 +85,7 @@ export function ProtectedVideo({
     opening.current = true;
     const operation = generation.current;
     setBusy(true);
+    setPortrait(null);
     setError("");
     setNeedsPlay(false);
     try {
@@ -132,6 +133,10 @@ export function ProtectedVideo({
   useEffect(() => {
     if (!grant) return;
     let cancelled = false;
+    // WebKit can leave focus on the nearest focusable ancestor when the
+    // launch button disappears. Do not steal it from an unrelated control.
+    if (video.current && document.activeElement?.contains(video.current))
+      video.current.focus({ preventScroll: true });
     if (document.hidden) setNeedsPlay(true);
     else
       void video.current?.play().catch((cause) => {
@@ -141,6 +146,13 @@ export function ProtectedVideo({
       cancelled = true;
     };
   }, [grant]);
+  // Wait for React to apply the video's aspect ratio before positioning
+  // the controls. The metadata event can precede that layout change.
+  useEffect(() => {
+    const player = video.current;
+    if (portrait !== null && player && document.activeElement === player)
+      player.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [portrait]);
   return (
     <div className="protected-lesson">
       <div
@@ -162,13 +174,10 @@ export function ProtectedVideo({
               src={grant.url}
               aria-label={title}
               onEnded={onEnded}
-              onLoadedMetadata={(event) =>
-                // Phone-shot technique videos are tall; give them a tall frame.
-                setPortrait(
-                  event.currentTarget.videoHeight >
-                    event.currentTarget.videoWidth,
-                )
-              }
+              onLoadedMetadata={(event) => {
+                const player = event.currentTarget;
+                setPortrait(player.videoHeight > player.videoWidth);
+              }}
               onPlay={() => setNeedsPlay(false)}
               onError={() => {
                 release();

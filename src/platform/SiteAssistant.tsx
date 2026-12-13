@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { answerQuestion, startingQuestions } from "./assistant-knowledge";
 import type { User } from "./types";
@@ -36,18 +36,28 @@ export function SiteAssistant({
   const [delivery, setDelivery] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
   // Paid guide text comes from the server, which checks entitlement.
-  const [guideReply, setGuideReply] = useState<string | null>(null);
+  const [guideReply, setGuideReply] = useState<{
+    requestId: string;
+    reply: string;
+  } | null>(null);
+  const answerHeading = useRef<HTMLHeadingElement>(null);
   const guideTopic = exchange?.match.guideTopic;
   const requestId = exchange?.requestId;
   useEffect(() => {
-    setGuideReply(null);
-    if (!guideTopic || demo) return;
+    const heading = answerHeading.current;
+    if (!heading) return;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "start" });
+  }, [requestId]);
+  useEffect(() => {
+    if (!guideTopic || !requestId || demo) return;
     let active = true;
     void api<{ entitled: boolean; reply?: string }>(
       `/assistant/guide/${guideTopic}`,
     )
       .then((r) => {
-        if (active && r.entitled && r.reply) setGuideReply(r.reply);
+        if (active && r.entitled && r.reply)
+          setGuideReply({ requestId, reply: r.reply });
       })
       .catch(() => {});
     return () => {
@@ -55,7 +65,11 @@ export function SiteAssistant({
     };
   }, [guideTopic, requestId, demo]);
   const prefix = demo ? "/learn/demo" : "/learn";
-  const reply = guideReply ?? exchange?.match.answer.reply ?? "";
+  // Never announce the last guide as the answer to a new question.
+  const reply =
+    guideReply && guideReply.requestId === requestId
+      ? guideReply.reply
+      : (exchange?.match.answer.reply ?? "");
   function ask(raw: string) {
     const question = raw.trim();
     if (!question || delivery === "sending") return;
@@ -134,9 +148,17 @@ export function SiteAssistant({
           ))}
         </div>
         {exchange && (
-          <div className="assistant-answer" aria-live="polite">
-            <h2>{exchange.question}</h2>
-            <p>{reply}</p>
+          <div className="assistant-answer">
+            <h2
+              ref={answerHeading}
+              tabIndex={-1}
+              aria-describedby="assistant-reply"
+            >
+              {exchange.question}
+            </h2>
+            <p id="assistant-reply" aria-live="polite">
+              {reply}
+            </p>
             {exchange.match.guide === "recommendation" && (
               <div
                 className="assistant-starters"

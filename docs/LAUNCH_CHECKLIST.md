@@ -1,33 +1,39 @@
-# Launch checklist — 11 December 2026
+# Launch checklist — 12 December 2026
 
-[Production readiness](PRODUCTION_READINESS.md) and [production operations](PRODUCTION_OPERATIONS.md) are dated 12 November 2026. This page lists what is still open for a public launch as of 11 December 2026, after the 12-week programmes, £25 PDFs, £50 customised plan, 4- and 12-week coaching, the assistant, exercise videos and programme pictures were built. It adds no decisions: anything marked "Josh" or "Zain" is still theirs to decide.
+The [readiness audit](PRODUCTION_READINESS.md) and [operations record](PRODUCTION_OPERATIONS.md) describe November rehearsals. The platform code is now on `main`. Public launch still needs approval and evidence on the final domain. The plan is to serve the website and API together on Render in Frankfurt, with Supabase in London for PostgreSQL and private storage. Vercel serves static previews.
 
 ## Done in code
 
 - Prices: £250 12-week programme, £25 weekly PDF, £50 customised 7-day plan, £200 for 4 weeks and £500 for 12 weeks of coaching (25-client cap, waiting list).
 - Per-product purchase terms ticked before payment, repeated on the Stripe page, recorded with the order and emailed on confirmation (`server/consent.mjs`, `src/platform/consent.ts`).
-- Ask JathleteB assistant (no AI branding, honest if sincerely asked, 48-hour handoff); guide text only goes to paying customers (`npm run check:guide-bundle`).
+- Ask JathleteB uses fixed answers, identifies itself as automated when asked and offers a 48-hour handoff to Josh. The server checks access before returning paid guide text. Website checks run `npm run check:guide-bundle` after the build.
 - Repeat a week and the week-12 retest.
-- 56 technique videos converted and mapped to 61 of 64 exercises; eight programme pictures wired in.
+- The technique video map covers 61 of 64 exercise names across 50 video slugs. Eight programme pictures are wired in. Verify the uploaded files separately.
 - Coach MFA, protected media, confirmation-email worker, health check.
 
-## Needs a person (in order)
+## Before public launch
 
 1. **Josh answers the open questions** (listed in `TODO(Josh)` comments and the docs). Two block publishing: what counts as "opened" for the £250 programme, and when the £50 no-refund rule starts. Coach Studio refuses to publish `programme` and `customised` rows until `unsettledRefundTerms` in `server/consent.mjs` is cleared.
 2. **Legal check** of the purchase wording (the £100 coaching setup fee, the customised-plan "work already done" line), the privacy notice and the terms.
-3. **Stripe**: Josh's account is set up as an individual; reconcile it with JATHLETEB LTD (15282754). Create live Prices (£250, £25, £50, £200, £500), enter them in Coach Studio and the `COACHING_*_PRICE_ID` variables, and register the live webhook.
-4. **Accounts in Josh's name**: Supabase, Resend and Render are in Zain's Vercel team today (`SUPABASE_SETUP.md`). Agree ownership and MFA.
-5. **Paid plans**: always-on Render instance (the free plan sleeps, so confirmation emails stall) and Supabase Pro (no pausing, daily database backups, higher per-file limit). Recommended, not yet approved: the budget decision is Josh's.
-6. **Production data**: use a dedicated database and storage bucket rather than the sandbox's shared project, with a scoped runtime role.
-7. **Environment variables** on the host: see `.env.example`. Production needs `NODE_ENV=production`, HTTPS `APP_ORIGIN`, `DATABASE_URL`, `DATABASE_SCHEMA`, `RESEND_API_KEY`, `MAIL_FROM`, `COACH_MFA_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, the three coaching Price IDs, `COACHING_WHATSAPP_URL`, the three `SUPABASE_*` values and `SERVE_WEBSITE=1`. Live payments also need `ALLOW_LIVE_PAYMENTS=1`. Leave `GROQ_API_KEY` empty unless AI drafting is verified.
-8. **Upload the videos**: `node scripts/import-exercise-videos.mjs <folder> --dry-run`, then `--confirm`, with the production `SUPABASE_*` values ([exercise videos](EXERCISE_VIDEOS.md)).
+3. **Stripe**. Reconcile the individual account with JATHLETEB LTD (15282754). Check the one-off GBP Prices against the offer above in each mode. Add programme, weekly PDF and customised plan Price IDs in Coach Studio. Register [the webhook and events](COURSE_PLATFORM.md#test-payments) in the matching Stripe environment.
+4. **Accounts in Josh's name**. Confirm ownership, recovery and MFA for all providers. [Supabase and Resend](SUPABASE_SETUP.md) were provisioned through Zain's Vercel team. Check Render access separately.
+5. **Paid plans**. Get Josh’s approval before upgrading. Verify always-on hosting for the email worker, database backups and file limits against the proposed Render and Supabase plans.
+6. **Production data**. Provision a dedicated database and private bucket with a scoped runtime role. Keep them separate from the sandbox.
+7. **Host configuration**. Use the [settings below](#production-settings) and [local example](../.env.example). Keep live payments disabled during rehearsal.
+8. **Upload the videos**. Run `node scripts/import-exercise-videos.mjs <folder> --dry-run` with the intended `DATABASE_URL`, `DATABASE_SCHEMA`, storage settings and upload limit in the process environment. Check the target database, bucket and file list before replacing `--dry-run` with `--confirm`. The script defaults to local storage and PGlite when settings are absent. See [exercise videos](EXERCISE_VIDEOS.md).
 9. **Backups**: scheduled off-site copies of the database and the storage objects (Supabase backups exclude stored files), and a restore drill.
 10. **Alerts**: external uptime, 5xx, Stripe webhook and Resend delivery alerts routed to an inbox someone reads.
 11. **Coach account**: Josh sets his password, verifies his email, enrols an authenticator and saves backup codes.
-12. **Public copy to switch at go-live** (still describes a preview): the landing price note and FAQ answers in `src/components/Programmes.tsx` and `src/data.ts`, the "pre-launch" and "sample workspace" sentences in `src/legal/content.ts`, and the hosting sentence in the privacy notice, which still names Vercel for the website.
-13. **Domain**: Cloudflare DNS for `jathleteb.com` (preserve mail records), then update `index.html`, `public/sitemap.xml`, `public/robots.txt` and the origin in the build from `jathleteb-site.vercel.app`.
-14. **Rehearse** on the final origin in Stripe test mode, then one small live payment and refund, before announcing.
-15. **CI check**: add `npm run check:guide-bundle` to `.github/workflows/quality.yml` (needs the GitHub `workflow` scope).
+12. **Public copy**. Once the offers are approved and available, review the preview text and checkout links in `src/components/Programmes.tsx` and `src/data.ts`. Finalise the draft terms and privacy notice in `src/legal/content.ts`, including provider regions, transfers, injury information, retention and sample workspace wording.
+13. **Domain**. With approval, verify Cloudflare DNS and HTTPS for `jathleteb.com`, preserve mail records and keep a rollback target. Align `APP_ORIGIN`, Stripe endpoints and the preview URLs in `index.html`, `scripts/prerender.mjs`, `public/sitemap.xml` and `public/robots.txt`. Check the rebuilt canonical and social links.
+14. **Rehearse** each offer on the final origin in Stripe test mode, including signed webhooks, confirmation emails, access and revocation. Obtain the owner's approval before a small live payment, reconciliation and refund. Check advertised wallets on supported devices before announcing.
+
+## Production settings
+
+- **Startup**. The Docker image sets `NODE_ENV=production`, `HOST=0.0.0.0`, `API_PORT=3001` and `SERVE_WEBSITE=1`. Set the exact HTTPS `APP_ORIGIN` without a path or trailing slash, `DATABASE_URL`, `RESEND_API_KEY`, `MAIL_FROM` and [`COACH_MFA_KEY`](COACH_SECURITY.md). Keep `SEED_SAMPLE_COURSES=0`.
+- **Data**. Confirm `DATABASE_SCHEMA` explicitly (new network default `jathleteb_private`). For [private Supabase storage](SUPABASE_SETUP.md), set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_MEDIA_BUCKET` together. Match `MEDIA_MAX_MB` to the bucket limit and keep `MEDIA_DIRECTORY` writable for staging. Local file storage requires a persistent private volume.
+- **Payments**. Set server-only `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. Live keys also require `ALLOW_LIVE_PAYMENTS=1` in production. For [coaching](COACHING_BLOCKS.md), configure `COACHING_FOUR_WEEK_PRICE_ID`, `COACHING_TWELVE_WEEK_PRICE_ID` and the private `COACHING_WHATSAPP_URL`. Keep `COACHING_MONTHLY_PRICE_ID` for any existing subscribers and leave `COACHING_MONTHLY_SALES=0`. Confirm `COACHING_CAPACITY` (default 25).
+- **Private drafting**. Leave `GROQ_API_KEY` empty and both `AI_FREE_TIER_VERIFIED` and `AI_DATA_SETTINGS_VERIFIED` at `0`. The [customer form](COACHING_INTAKE_AND_REVIEW.md) always sends `aiConsent: false`.
 
 ## Client IPs and rate limits
 

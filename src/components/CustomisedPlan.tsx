@@ -40,7 +40,7 @@ export function CustomisedPlan() {
         </ul>
         <a
           className="button button-primary action-control"
-          href={checkout.catalogue()}
+          href={checkout.customised}
         >
           <ActionLabel
             label="Buy a customised plan"

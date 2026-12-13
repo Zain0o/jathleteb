@@ -2,7 +2,7 @@
 
 Checked 27 October 2026. Original Linktree: https://linktr.ee/jathleteb
 
-Client clarification, 29 October 2026: the supplied poster describes a separate personalised online coaching service at £200/month or £500/12 weeks. It does not replace the Beginner, Intermediate and Advanced courses; the client confirmed keeping each course at £250. See [client brand and coaching information](CLIENT_BRAND_AND_COACHING.md). The original research below retains the older product terminology as dated evidence.
+Client clarification, 29 October 2026: the supplied poster describes a separate personalised online coaching service with pricing since superseded by the [4- and 12-week blocks](COACHING_BLOCKS.md). It does not replace the Beginner, Intermediate and Advanced courses; the client confirmed keeping each course at £250. See [client brand and coaching information](CLIENT_BRAND_AND_COACHING.md). The original research below retains the older product terminology as dated evidence.
 
 ## Verified first-party information
 
@@ -46,7 +46,7 @@ The eight-photo training carousel reuses the hero, athlete and two original trai
 
 ## Content boundaries
 
-No invented certifications, competition wins, training years, client totals, testimonials, body transformations or guaranteed results. No fabricated availability, booking calendar or payment confirmation. Checkout remains with Josh's existing Thinkific and Sellfy stores. The level finder is navigation based on published entry criteria, not a fitness assessment.
+No invented certifications, competition wins, training years, client totals, testimonials, body transformations or guaranteed results. No fabricated availability, booking calendar or payment confirmation. The Thinkific and Sellfy links above document the original stores. The current site links to the learning platform for purchases and uses [Josh’s four-answer rule](COACHING_INTAKE_AND_REVIEW.md) for level suggestions.
 
 ## Reproduction
 

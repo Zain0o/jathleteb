@@ -1,6 +1,6 @@
 # Content protection and policy boundaries
 
-The feature course branch includes public Terms of use (`/terms`), Privacy notice (`/privacy`) and Copyright & content licence (`/copyright`). Policy links appear in the marketing footer, learning footer and account sign-in/registration surface. These are original draft texts describing the actual implementation, not a legal-compliance certification.
+The platform includes public Terms of use (`/terms`), Privacy notice (`/privacy`) and Copyright & content licence (`/copyright`). Policy links appear in the marketing footer, learning footer and account sign-in/registration surface. These are original draft texts describing the actual implementation, not a legal-compliance certification.
 
 ## Purchase wording
 
@@ -10,11 +10,11 @@ The public email, jathleteb@gmail.com, is used for enquiries and rights requests
 
 ## Actual video controls
 
-- Private media stays outside `public/` and the built website. Existing authentication and active published-course enrolment are checked for media, including range/HEAD requests. Coaches retain appropriate access.
+- Private media stays outside `public/` and the built website. Lesson files require an active enrolment on the published course. Shared technique videos also allow an active paid enrolment on any published programme, weekly routine or customised plan. These checks cover range and HEAD requests. Coaches retain access.
 - A video additionally requires an opaque, 256-bit playback grant. Only its hash is stored. It is tied to the user, current server session and media record, lasts 90 seconds without renewal and is never stored in browser local storage.
 - Issuing and renewing grants requires same-origin/CSRF-protected requests. Every playback fetch rechecks the current session, grant expiry and course access. A URL forwarded to an anonymous user, different user or different sign-in session does not authorise playback.
 - One database-backed playback lease exists per account. An unexpired lease blocks another signed-in session/device. Starting another lesson in the same session replaces the previous token. Visible lesson pages renew every 30 seconds; page hiding pauses playback and stops renewal. Leaving the lesson attempts release; lost connections expire the lease. PostgreSQL coordinates the restriction across app instances.
-- Logout/password reset removes associated grants through the session foreign key. Enrolment removal, refund/dispute-related revocation and unpublished courses block subsequent media requests. Already buffered/in-flight media cannot be recalled.
+- Logout/password reset removes associated grants through the session foreign key. Once no qualifying enrolment remains, the student loses access on subsequent media requests. Already buffered/in-flight media cannot be recalled.
 - Private responses retain `Cache-Control: private, no-store`; HTTP range requests still support seeking. The player removes supported download/remote-playback/PiP/native-fullscreen controls, prevents its local context/drag menu, and offers container fullscreen where supported so the HTML watermark stays inside that frame.
 - A visible watermark shows the authenticated name and a shortened account reference, not an email address. The player and licence message are excluded from printed lessons. Designated lesson PDFs still support their intended personal downloads.
 

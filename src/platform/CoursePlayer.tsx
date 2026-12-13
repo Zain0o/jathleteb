@@ -32,6 +32,7 @@ export function CoursePlayer({
   const [autoStart, setAutoStart] = useState<string | null>(null),
     [endNotice, setEndNotice] = useState(""),
     [retryCompletion, setRetryCompletion] = useState(false);
+  const lessonHeading = useRef<HTMLHeadingElement>(null);
   const activeLesson = useRef<string | null>(null),
     finishing = useRef<string | null>(null),
     selectionVersion = useRef(0);
@@ -42,12 +43,20 @@ export function CoursePlayer({
       activeLesson.current = null;
     };
   }, [lesson?.id]);
+  function showLesson(id: string) {
+    onSelect(id);
+    // Wait for the selected lesson's title before announcing it.
+    requestAnimationFrame(() => {
+      lessonHeading.current?.focus({ preventScroll: true });
+      lessonHeading.current?.scrollIntoView({ block: "start" });
+    });
+  }
   function select(id: string) {
     selectionVersion.current++;
     setAutoStart(null);
     setEndNotice("");
     setRetryCompletion(false);
-    onSelect(id);
+    showLesson(id);
   }
   async function finishLesson() {
     if (!lesson || finishing.current === lesson.id) return;
@@ -77,7 +86,7 @@ export function CoursePlayer({
             ? "Lesson complete. Next video opened."
             : "Lesson complete. Your next lesson is ready to read.",
         );
-        onSelect(following.id);
+        showLesson(following.id);
       } else {
         setAutoStart(null);
         setEndNotice(
@@ -112,7 +121,7 @@ export function CoursePlayer({
         ← All programmes
       </a>
       <div className="academy-heading">
-        <h1>
+        <h1 ref={lessonHeading} tabIndex={-1}>
           {lesson.title}
           <span>.</span>
         </h1>

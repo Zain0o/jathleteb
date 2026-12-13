@@ -114,6 +114,88 @@ async function flushResponse(page, path, release) {
       ),
   );
 }
+async function checkProgrammeLinks(browser, label) {
+  const gate = deferred();
+  const courses = [
+    {
+      ...course("routine-beginner", "Beginner weekly programme"),
+      product: "routine",
+    },
+    {
+      ...course("customised-plan", "Customised 7-day plan"),
+      product: "customised",
+      level: "any",
+    },
+  ];
+  const { page, errors } = await fixturePage(
+    browser,
+    "student",
+    async (path) => {
+      if (path === "/api/courses") {
+        await gate.promise;
+        return { courses };
+      }
+    },
+  );
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(origin);
+    await page.getByRole("button", { name: /Find your level/i }).click();
+    const reps = page.getByRole("spinbutton", { name: "Pull-ups" });
+    await reps.fill("");
+    await expect(reps).toHaveValue("");
+    await page.getByRole("button", { name: /Find my starting point/i }).click();
+    await expect(reps).toBeFocused();
+    await reps.fill("0");
+    await page.getByRole("button", { name: /Find my starting point/i }).click();
+    await page
+      .getByRole("button", { name: /See beginner programmes/i })
+      .click();
+    await expect(page.getByRole("tab", { name: /beginner/i })).toBeFocused();
+    const pdf = await page.locator(".offer-pdf a").getAttribute("href");
+    const custom = await page
+      .locator("#customised-plan a")
+      .getAttribute("href");
+    await page.locator("#coaching a").click();
+    const coaching = page.getByRole("heading", {
+      name: /choose your coaching plan/i,
+    });
+    await expect(coaching).toBeVisible();
+    gate.resolve();
+    await expect(page.locator(".course-catalogue article")).toHaveCount(2);
+    await expect(coaching).toBeFocused();
+    await expect(coaching).toBeInViewport({ ratio: 1 });
+    await page.goto(new URL(pdf, origin).href);
+    await expect(
+      page.getByRole("heading", { name: courses[0].title }),
+    ).toBeFocused();
+    await expect(
+      page.locator('.workspace-filters [aria-pressed="true"] small'),
+    ).toHaveText("2");
+    await page.goto(new URL(custom, origin).href);
+    await expect(
+      page.getByRole("heading", { name: courses[1].title }),
+    ).toBeFocused();
+    await page.goto(origin + "/learn/assistant");
+    await page
+      .getByLabel("What would you like to know?")
+      .fill("What does coaching cost?");
+    await page.getByRole("button", { name: "Find an answer" }).click();
+    await expect(page.locator(".assistant-answer h2")).toBeFocused();
+    await expect(page.locator(".assistant-answer a")).toHaveAttribute(
+      "href",
+      "/learn/courses#coaching-plans-title",
+    );
+    assert.deepEqual(errors, []);
+    console.log(
+      `PASS ${label}: quiz validation, delayed checkout links, filter counts and answer focus`,
+    );
+  } finally {
+    gate.resolve();
+    await page.close();
+  }
+}
 async function checkStudio(browser, label) {
   const a = course("course-a", "Programme A"),
     b = course("course-b", "Programme B");
@@ -671,6 +753,7 @@ for (const engine of [chromium, webkit]) {
     }
     const label = `${engine === chromium ? "installed Chrome" : "WebKit"} ${browser.version()}`;
     console.log(`Browser QA: ${label}`);
+    await checkProgrammeLinks(browser, label);
     await checkWorkoutSaveFailure(browser, label);
     await checkStudio(browser, label);
     await checkLearner(browser, label);

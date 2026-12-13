@@ -897,6 +897,7 @@
   color: var(--paper);
 }
 .course-outline > button span {
+  flex: none;
   color: var(--lime);
 }
 .course-outline section {
@@ -1408,9 +1409,6 @@
 }
 .account-deletion + .support-form {
   margin-top: 32px;
-}
-#coaching-plans-title {
-  scroll-margin-top: 96px;
 }
 .coaching-purchase > ul {
   display: grid;
