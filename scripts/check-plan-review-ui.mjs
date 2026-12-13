@@ -51,6 +51,7 @@ try {
         injury: true,
         injuryNote: "Sore elbow",
         needsDiscussion: false,
+        age: "18+",
         aiConsent: false,
         offer: "coaching",
       },
@@ -135,6 +136,23 @@ try {
       .fill("One year");
     for (const label of ["Pull-ups", "Dips", "Push-ups", "Muscle-ups"])
       await page.getByLabel(label, { exact: true }).fill("12");
+    // Josh's age rule: under-13s cannot send; 13–17 need a guardian's agreement.
+    const age = page.getByLabel("Your age");
+    await age.selectOption("under-13");
+    await expect(
+      page.getByText("JathleteB training is for people aged 13 and over."),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Send my training details" }),
+    ).toBeDisabled();
+    await age.selectOption("13-17");
+    await expect(
+      page.getByLabel(/A parent or guardian has agreed/),
+    ).toBeVisible();
+    await age.selectOption("18+");
+    await expect(
+      page.getByLabel(/A parent or guardian has agreed/),
+    ).toHaveCount(0);
     const weighted = page.getByRole("group", {
       name: "Do you want weighted calisthenics?",
     });
@@ -166,7 +184,14 @@ try {
     await expect(
       page.getByRole("heading", { name: "THANK YOU. JOSH HAS YOUR DETAILS." }),
     ).toBeVisible();
+    await expect(
+      page.getByText(
+        /within 48 hours after you’ve both paid and submitted your training details/,
+      ),
+    ).toBeVisible();
     assert.equal(submitted.aiConsent, false);
+    assert.equal(submitted.age, "18+");
+    assert.equal(submitted.guardianConsent, undefined);
     assert.equal(submitted.goal, "endurance");
     assert.equal(submitted.weighted, false);
     assert.equal(submitted.injury, true);

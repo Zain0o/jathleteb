@@ -72,7 +72,7 @@ export function ProgrammeView({
   return (
     <>
       <a className="academy-back" href={`${prefix}/courses`}>
-        ← All programmes
+        All programmes
       </a>
       {trial && (
         <p className="academy-notice programme-trial-banner">
@@ -207,7 +207,7 @@ export function ProgrammeView({
                   className="academy-secondary"
                   onClick={() => onSelect({ ...selection, exercise: null })}
                 >
-                  ← Back to {day.day}
+                  Back to {day.day}
                 </button>
                 {exercises[index + 1] && (
                   <button
@@ -337,7 +337,7 @@ export function ProgrammeView({
                     href={`/api/media/${l.resource_id}`}
                     download
                   >
-                    {l.title} ↓
+                    Download {l.title}
                   </a>
                 ))
               ) : (

@@ -24,6 +24,7 @@ const answers = {
   weighted: false,
   injury: false,
   needsDiscussion: false,
+  age: "18+",
   aiConsent: false,
   offer: "coaching",
 };
@@ -728,6 +729,7 @@ test("private drafts require exact approval and confirmed payment; delivered ver
         pushups: 25,
         muscleups: 2,
         needsDiscussion: false,
+        age: "18+",
         aiConsent: false,
         offer: "coaching",
       },

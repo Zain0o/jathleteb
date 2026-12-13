@@ -153,11 +153,17 @@ async function checkProgrammeLinks(browser, label) {
       .getByRole("button", { name: /See beginner programmes/i })
       .click();
     await expect(page.getByRole("tab", { name: /beginner/i })).toBeFocused();
-    const pdf = await page.locator(".offer-pdf a").getAttribute("href");
-    const custom = await page
-      .locator("#customised-plan a")
+    const pdf = await page
+      .getByRole("link", { name: "Buy the PDF", exact: true })
       .getAttribute("href");
-    await page.locator("#coaching a").click();
+    const custom = await page
+      .getByRole("link", { name: "Buy a customised plan", exact: true })
+      .getAttribute("href");
+    assert.equal(pdf, "/learn/courses?level=beginner#routine-beginner");
+    assert.equal(custom, "/learn/courses#customised-plan");
+    await page
+      .getByRole("link", { name: "Choose a coaching plan", exact: true })
+      .click();
     const coaching = page.getByRole("heading", {
       name: /choose your coaching plan/i,
     });
@@ -365,7 +371,9 @@ async function checkLearner(browser, label) {
   try {
     await page.clock.setFixedTime(new Date("2026-11-14T12:00:00Z"));
     await page.goto(`${origin}/learn`);
-    await expect(page.locator(".weekly-target strong")).toHaveText("1 / 3");
+    await expect(page.locator(".weekly-workouts p")).toHaveText(
+      "1 workout completed",
+    );
     await page
       .getByRole("link", { name: "Log a workout", exact: true })
       .click();
@@ -447,7 +455,9 @@ async function checkLearner(browser, label) {
       .getByRole("navigation", { name: "Learning navigation" })
       .getByRole("link", { name: "Dashboard", exact: true })
       .click();
-    await expect(page.locator(".weekly-target strong")).toHaveText("2 / 3");
+    await expect(page.locator(".weekly-workouts p")).toHaveText(
+      "2 workouts completed",
+    );
     console.log(
       `PASS ${label}: future workouts do not count; Repeat prepares today's editable workout and saves once`,
     );

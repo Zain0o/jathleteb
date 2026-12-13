@@ -12,6 +12,7 @@
   height: 46px;
   flex-shrink: 0;
   border: 1px solid var(--line);
+  border-radius: var(--control-radius);
   color: var(--text);
   transition:
     color 180ms ease,
@@ -19,7 +20,7 @@
     transform 160ms var(--ease);
 }
 .social-logos a:active {
-  transform: scale(0.97);
+  opacity: 0.7;
 }
 .social-rail .social-logos {
   margin-left: auto;
@@ -148,7 +149,8 @@
   width: 48px;
   height: 48px;
   border: 1px solid var(--line);
-  color: var(--accent);
+  border-radius: var(--control-radius);
+  color: var(--text);
   transition:
     color 180ms ease,
     background-color 180ms ease,
@@ -275,23 +277,13 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .desktop-nav a:hover .nav-label > span {
-    transform: translateY(-100%);
-  }
   .social-logos a:hover {
     color: var(--accent);
     border-color: var(--accent);
-    transform: translateY(-3px);
   }
   .carousel-buttons .icon-button:hover {
-    background: var(--accent);
-    color: var(--accent-text);
-    border-color: var(--accent);
-  }
-  .header-cta:hover {
-    background: var(--accent);
-    color: var(--accent-text);
-    border-color: var(--accent);
+    background: rgb(255 255 255 / 8%);
+    border-color: var(--muted);
   }
 }
 
@@ -324,7 +316,7 @@
   .hero-content > p {
     animation-delay: 240ms;
   }
-  .hero-actions {
+  .hero .campaign-actions {
     animation-delay: 320ms;
   }
   .hero-visual {
@@ -482,7 +474,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .nav-label > span,
   .social-logos a,
   .carousel-buttons .icon-button {
     transition: none;

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { EyeIcon } from "@phosphor-icons/react/dist/csr/Eye";
+import { EyeSlashIcon } from "@phosphor-icons/react/dist/csr/EyeSlash";
 import type { User, Order } from "./types";
 import { displayDate } from "./types";
 import { BrandMark } from "../components/BrandMark";
@@ -8,13 +10,25 @@ import { CoachingPlans } from "./CoachingPlans";
 import { LevelRetest } from "./LevelRetest";
 import { DeleteAccount } from "./ui/DeleteAccount";
 import { PaymentReturn } from "./ui/PaymentReturn";
+
+const authHeadings = {
+  login: ["WELCOME", "BACK."],
+  register: ["YOUR NEXT REP", "STARTS HERE."],
+  forgot: ["GET BACK", "TO IT."],
+  reset: ["A FRESH", "START."],
+  verify: ["VERIFY YOUR", "EMAIL."],
+};
+export type AuthMode = keyof typeof authHeadings;
+export function isAuthMode(mode: string): mode is AuthMode {
+  return Object.hasOwn(authHeadings, mode);
+}
 export function Auth({
   mode,
   onSubmit,
   busy,
   error,
 }: {
-  mode: string;
+  mode: AuthMode;
   onSubmit: (path: string, b: unknown) => Promise<void>;
   busy: boolean;
   error: string;
@@ -23,6 +37,8 @@ export function Auth({
     forgot = mode === "forgot",
     reset = mode === "reset",
     verify = mode === "verify";
+  const [heading, accent] = authHeadings[mode];
+  const [visible, setVisible] = useState(false);
   const errorRef = useRef<HTMLParagraphElement>(null);
   // The submit button disables while busy, which drops keyboard focus. Move
   // focus to a new error beside the button so it is announced and visible on
@@ -35,146 +51,170 @@ export function Auth({
     alert.scrollIntoView({ block: "center" });
   }, [error]);
   return (
-    <div className="academy-auth">
-      <a href="/" className="academy-brand" aria-label="Jathleteb home">
-        <BrandMark />
-      </a>
-      <h1>
-        {register
-          ? "YOUR NEXT REP STARTS HERE."
-          : forgot
-            ? "GET BACK TO IT."
-            : reset
-              ? "A FRESH START."
-              : verify
-                ? "VERIFY YOUR EMAIL."
-                : "WELCOME BACK."}
-      </h1>
-      {mode === "login" &&
-        new URLSearchParams(location.search).get("account") === "deleted" && (
-          <p className="academy-success" role="status">
-            Your account and personal training data have been deleted. You are
-            signed out on every device.
-          </p>
-        )}
-      <p>
-        {register
-          ? "Create your account to manage your programmes and coaching."
-          : forgot
-            ? "We’ll send you a link to reset your password."
-            : reset
-              ? "Choose a new password for your account."
-              : verify
-                ? "Confirm your email to finish setting up your account."
-                : "Your training is waiting for you."}
-      </p>
-      <form
-        className="academy-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          void onSubmit(mode, {
-            ...(register ? { name: f.get("name") } : {}),
-            ...(!reset && !verify ? { email: f.get("email") } : {}),
-            ...(!forgot && !verify ? { password: f.get("password") } : {}),
-            ...(reset || verify
-              ? { token: new URLSearchParams(location.search).get("token") }
-              : {}),
-          });
-        }}
-      >
-        {register && (
-          <label>
-            Your name
-            <input name="name" autoComplete="name" maxLength={80} required />
-          </label>
-        )}
-        {!reset && !verify && (
-          <label>
-            Email address
-            <input
-              type="email"
-              name="email"
-              autoComplete="email"
-              maxLength={254}
-              required
-            />
-          </label>
-        )}
-        {!forgot && !verify && (
-          <label>
-            Password
-            <input
-              type="password"
-              name="password"
-              aria-label="Password"
-              aria-describedby={register || reset ? "password-help" : undefined}
-              autoComplete={
-                register || reset ? "new-password" : "current-password"
-              }
-              minLength={12}
-              maxLength={128}
-              required
-            />
-            {(register || reset) && (
-              <span className="academy-help" id="password-help">
-                At least 12 characters.
-              </span>
-            )}
-          </label>
-        )}
-        {error && (
-          <p
-            id="auth-error"
-            className="academy-error"
-            role="alert"
-            tabIndex={-1}
-            ref={errorRef}
-          >
-            {error}
-          </p>
-        )}
-        <button
-          className="academy-button"
-          disabled={busy}
-          aria-busy={busy || undefined}
-          aria-describedby={error ? "auth-error" : undefined}
-        >
-          {busy
-            ? "Please wait…"
-            : register
-              ? "Create account"
-              : forgot
-                ? "Send reset link"
-                : reset
-                  ? "Update password"
-                  : verify
-                    ? "Verify email"
-                    : "Sign in"}
-        </button>
-      </form>
-      <div className="auth-links">
-        {register ? (
-          <a href="/learn/login">Already have an account? Sign in</a>
-        ) : (
-          <a href="/learn/register">Create an account</a>
-        )}
-        {(forgot || reset || verify) && (
-          <a href="/learn/login">Back to sign in</a>
-        )}
-        {mode === "login" && <a href="/learn/forgot">Forgot your password?</a>}
-        <a href="/learn/demo">Explore the sample workspace</a>
-      </div>
-      <footer className="academy-auth-footer">
-        <a
-          href="/"
-          className="academy-footer-brand"
-          aria-label="Jathleteb home"
-        >
+    <div className="auth-layout">
+      <div className="auth-art">
+        <a href="/" className="academy-brand" aria-label="Jathleteb home">
           <BrandMark />
         </a>
-        <PolicyLinks />
-      </footer>
+        <p aria-hidden="true">
+          Built by
+          <br />
+          <span>the basics.</span>
+        </p>
+      </div>
+      <div className="academy-auth auth-content">
+        <h1>
+          {heading} <span>{accent}</span>
+        </h1>
+        {mode === "login" &&
+          new URLSearchParams(location.search).get("account") === "deleted" && (
+            <p className="academy-success" role="status">
+              Your account and personal training data have been deleted. You are
+              signed out on every device.
+            </p>
+          )}
+        <p>
+          {register
+            ? "Create your account to manage your programmes and coaching."
+            : forgot
+              ? "We’ll send you a link to reset your password."
+              : reset
+                ? "Choose a new password for your account."
+                : verify
+                  ? "Confirm your email to finish setting up your account."
+                  : "Sign in to continue your training."}
+        </p>
+        <form
+          className="academy-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            void onSubmit(mode, {
+              ...(register ? { name: f.get("name") } : {}),
+              ...(!reset && !verify ? { email: f.get("email") } : {}),
+              ...(!forgot && !verify ? { password: f.get("password") } : {}),
+              ...(reset || verify
+                ? { token: new URLSearchParams(location.search).get("token") }
+                : {}),
+            });
+          }}
+        >
+          {register && (
+            <label>
+              Your name
+              <input name="name" autoComplete="name" maxLength={80} required />
+            </label>
+          )}
+          {!reset && !verify && (
+            <label>
+              Email address
+              <input
+                type="email"
+                name="email"
+                autoComplete="email"
+                maxLength={254}
+                required
+              />
+            </label>
+          )}
+          {!forgot && !verify && (
+            <div className="auth-password">
+              <div className="password-caption">
+                <label htmlFor="account-password">Password</label>
+                {mode === "login" && (
+                  <a href="/learn/forgot">Forgot your password?</a>
+                )}
+              </div>
+              <div className="password-field">
+                <input
+                  id="account-password"
+                  type={visible ? "text" : "password"}
+                  name="password"
+                  aria-describedby={
+                    register || reset ? "password-help" : undefined
+                  }
+                  autoComplete={
+                    register || reset ? "new-password" : "current-password"
+                  }
+                  minLength={12}
+                  maxLength={128}
+                  required
+                />
+                <button
+                  type="button"
+                  className="password-toggle"
+                  aria-label={visible ? "Hide password" : "Show password"}
+                  aria-controls="account-password"
+                  onClick={() => setVisible(!visible)}
+                >
+                  {visible ? (
+                    <EyeSlashIcon size={22} aria-hidden="true" />
+                  ) : (
+                    <EyeIcon size={22} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+              {(register || reset) && (
+                <span className="academy-help" id="password-help">
+                  At least 12 characters.
+                </span>
+              )}
+            </div>
+          )}
+          {error && (
+            <p
+              id="auth-error"
+              className="academy-error"
+              role="alert"
+              tabIndex={-1}
+              ref={errorRef}
+            >
+              {error}
+            </p>
+          )}
+          <button
+            className="academy-button"
+            disabled={busy}
+            aria-busy={busy || undefined}
+            aria-describedby={error ? "auth-error" : undefined}
+          >
+            {busy
+              ? "Please wait…"
+              : register
+                ? "Create account"
+                : forgot
+                  ? "Send reset link"
+                  : reset
+                    ? "Update password"
+                    : verify
+                      ? "Verify email"
+                      : "Sign in"}
+          </button>
+        </form>
+        <div className="auth-links">
+          {register ? (
+            <a href="/learn/login">
+              Already have an account? <strong>Sign in</strong>
+            </a>
+          ) : mode === "login" ? (
+            <a href="/learn/register">
+              New to Jathleteb? <strong>Create an account</strong>
+            </a>
+          ) : (
+            <a href="/learn/login">
+              <strong>Back to sign in</strong>
+            </a>
+          )}
+        </div>
+        <a className="auth-sample" href="/learn/demo">
+          <span>
+            Explore the sample workspace<small>No account needed</small>
+          </span>
+        </a>
+        <footer className="academy-auth-footer">
+          <PolicyLinks />
+        </footer>
+      </div>
     </div>
   );
 }

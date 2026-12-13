@@ -26,7 +26,6 @@ export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
         <h1>
           MAKE EVERY REP COUNT<span>.</span>
         </h1>
-        <p>Your training, all in one place.</p>
       </div>
       <div className="dashboard-lead">
         {course ? (
@@ -50,6 +49,11 @@ export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
                 max={Math.max(course.total ?? 4, 1)}
                 aria-label={`${course.title} completion`}
               />
+              {next && (
+                <div className="next-lesson">
+                  <b>Next lesson</b> {next.title}
+                </div>
+              )}
               <strong className="academy-button">
                 <BookOpenIcon size={20} aria-hidden="true" />
                 {finished
@@ -69,22 +73,15 @@ export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
             </a>
           </div>
         )}
-        <section className="weekly-target">
-          <h2>WEEKLY TARGET</h2>
+        <section className="weekly-workouts">
+          <h2>THIS WEEK</h2>
           <p>
-            <strong>{count} / 3</strong> workouts
+            <strong>{count}</strong>{" "}
+            {count === 1 ? "workout completed" : "workouts completed"}
           </p>
-          <div className="target-track" aria-hidden="true">
-            {[1, 2, 3].map((n) => (
-              <span key={n} data-done={count >= n} />
-            ))}
-          </div>
-          <p>
-            {count
-              ? "Keep showing up. Every session counts."
-              : "Start with one session."}
-          </p>
-          <a href={`${prefix}/workouts`}>Log a workout</a>
+          <a className="academy-secondary" href={`${prefix}/workouts`}>
+            Log a workout
+          </a>
         </section>
       </div>
       <div className="dashboard-lower">

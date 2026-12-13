@@ -1,63 +1,37 @@
 /* Numbered campaign navigation: original implementation, staggered reveal. */
 .menu-control {
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  /* Wide enough for CLOSE so MENU and CLOSE share one size. */
-  min-width: 118px;
+  justify-content: flex-end;
+  gap: 12px;
   min-height: 44px;
-  padding: 0 0 0 15px;
-  border: 1px solid var(--line);
+  padding: 0;
   color: var(--text);
-  font-family: var(--display);
-  font-size: 17px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 0.045em;
-  text-transform: uppercase;
-  transition:
-    border-color 180ms ease,
-    transform 160ms var(--ease);
+  font: var(--control-font);
+  font-weight: 600;
+  transition: color 140ms;
 }
 .menu-toggle {
   display: none;
 }
-.menu-control-mark {
-  position: relative;
-  display: block;
-  width: 42px;
-  height: 42px;
-  flex-shrink: 0;
-  color: var(--accent-text);
-  background: var(--accent);
-}
-.menu-control-mark i {
-  position: absolute;
-  top: 20px;
-  left: 13px;
-  width: 16px;
-  height: 2px;
-  background: currentColor;
-}
-.menu-control-mark i + i {
-  transform: rotate(90deg);
-}
 .menu-dismiss {
   display: inline-flex;
 }
-.menu-dismiss .menu-control-mark {
-  transform: rotate(0);
+.menu-control-mark {
+  display: grid;
+  gap: 6px;
+  width: 21px;
 }
-.menu-dismiss .menu-control-mark i {
+.menu-control-mark i {
+  height: 1.5px;
+  background: currentColor;
+}
+.menu-dismiss i {
+  grid-area: 1/1;
   transform: rotate(45deg);
 }
-.menu-dismiss .menu-control-mark i + i {
+.menu-dismiss i + i {
   transform: rotate(-45deg);
 }
-.menu-control:active {
-  transform: scale(0.97);
-}
-
 .menu-dialog {
   border: 0;
   background: var(--bg);
@@ -137,7 +111,6 @@
   margin-top: auto;
   min-height: 56px;
   padding: 16px 18px;
-  font-size: 20px;
 }
 .menu-meta {
   margin-top: 14px;
@@ -190,12 +163,6 @@
   .menu-top {
     gap: 8px;
   }
-  .menu-control {
-    min-width: 106px;
-    padding-left: 11px;
-    gap: 8px;
-    font-size: 16px;
-  }
   .menu-dialog nav a {
     font-size: 32px;
     gap: 10px;
@@ -227,12 +194,11 @@
   .menu-dialog > .button {
     min-height: 44px;
     padding-block: 11px;
-    font-size: 17px;
   }
 }
 @media (hover: hover) and (pointer: fine) {
   .menu-control:hover {
-    border-color: var(--accent);
+    color: var(--accent);
   }
   .menu-dialog nav a:hover {
     color: var(--accent);

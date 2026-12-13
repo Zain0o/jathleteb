@@ -280,14 +280,29 @@
   width: 100%;
   min-height: 72px;
 }
-.trial-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px 22px;
+.academy .trial-picker {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
   margin-bottom: 8px;
+  padding: 16px;
 }
-.trial-picker label {
-  min-width: 150px;
+@media (max-width: 860px) {
+  .academy .trial-picker {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    padding-inline: 0;
+    border-inline: none;
+    gap: 12px 8px;
+  }
+  .trial-picker label:last-child {
+    grid-column: 1 / -1;
+  }
+  .academy .trial-picker select {
+    padding-left: 8px;
+    padding-right: 30px;
+    background-position:
+      right 14px center,
+      right 10px center;
+  }
 }
 .recommendation {
   display: grid;

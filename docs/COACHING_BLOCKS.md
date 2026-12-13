@@ -1,6 +1,6 @@
 # Coaching blocks, capacity and late notices
 
-Implements Josh's 4 December 2026 coaching answers.
+Implements Josh's 4 December 2026 coaching answers and his 12 December plan-builder answers. The platform remains in preview.
 
 ## Plans
 
@@ -26,11 +26,11 @@ Nothing changes for them: their subscriptions, entitlement checks, billing porta
 
 ## Coaching terms
 
-Consent version `2026-12-10` uses Josh's coaching refund terms: within 14 days of purchase, a refund of the price minus a £100 non-refundable setup fee (£100 back on 4 weeks, £400 on 12 weeks); after 14 days no refunds, although Josh will work with the client to fix problems. Josh handles refunds himself in Stripe. Earlier coaching orders keep their original wording. **Have this wording sanity-checked:** a fixed deduction on cancellation must be justifiable as payment for the service already provided.
+Consent version `2026-12-12` adds confirmation that the customer is 18 or over or aged 13–17 with a parent's or guardian's permission. It retains the proposed coaching refund terms from `2026-12-10`: within 14 days of purchase, a refund of the price minus a £100 non-refundable setup fee (£100 back on 4 weeks, £400 on 12 weeks); after 14 days no refunds, although Josh will work with the client to fix problems. Josh handles refunds himself in Stripe. Earlier coaching orders keep their original wording. **Refund terms remain unsettled.** Review the proposed setup fee and the [per-product cancellation rules](PRODUCTS.md#open-points-for-josh) before sales.
 
 ## Late notices
 
-Josh does not promise an initial turnaround. From Coach Studio he can tell a customer that their plan (Plan reviews, before sending) or a check-in reply (Check-ins, before replying) is taking longer than expected. The notice immediately shows a deadline 48 hours from when Josh sent it. The notice disappears once the plan is sent or the reply saved.
+Josh sends paid personalised plans within 48 hours (plan-builder answer 13). The questionnaire alone is not a purchase, so the clock starts only when the customer has a £50 order that hasn't delivered another plan, or a current coaching block, and runs from the later of the questionnaire and the payment, for their latest personalised request only. The customer sees "expect it by …". If 48 hours pass without a plan, the account switches to "taking longer than expected" with a time 48 hours later, and Plan reviews marks the request overdue. Once that time has passed too, no new time is shown until Josh sends the plan or a late notice. From Coach Studio he can also tell a customer that their plan (Plan reviews, before sending) or a check-in reply (Check-ins, before replying) is taking longer than expected. The customer sees "taking longer than expected, expect it by …" 48 hours after the notice. The notice disappears once the plan is sent or the reply saved.
 
 ## Check-ins
 
@@ -75,6 +75,6 @@ Josh (4 Dec): "after week 12, they rest a few days and retest. If their pull-ups
 ## Open questions for Josh
 
 - **Pain or injury question**. The privacy notice covers optional brief injury notes at intake. Check-ins currently ask customers to avoid medical details. Confirm the handling and privacy wording with Josh before adding a separate check-in question.
-- When a plan or reply should count as late (the notice is sent manually for now).
+- When should a check-in reply count as late? Josh sends those notices manually.
 - How waiting-list contacts should be made, and whether renewal pricing differs.
 - Whether 25 counts 4-week and 12-week clients together (it does now).

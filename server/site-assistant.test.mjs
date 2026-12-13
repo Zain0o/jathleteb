@@ -20,6 +20,14 @@ test("public assistant explains products and programme guidance using approved a
     assert.match(result.answer.reply, expected);
   }
 });
+test("plan delivery requires both payment and training details", () => {
+  const { answer, handoff } = answerQuestion("When will I get my plan?");
+  assert.equal(handoff, false);
+  assert.match(
+    answer.reply,
+    /within 48 hours after you’ve both paid and submitted your training details/,
+  );
+});
 test("decisions take precedence over product keywords and unknown questions go to Josh", () => {
   for (const [question, topic] of [
     ["Can I get a refund for the £50 plan?", "refund"],
