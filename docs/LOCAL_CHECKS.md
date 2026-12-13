@@ -46,7 +46,7 @@ Run `npm run test:plan-review-ui`, `npm run test:programme-ui` and `npm run test
 
 ## Commit, push and verify
 
-Work on a task branch and run local checks before committing. Push and open a PR against the appropriate base (`feature-course-branch` for the current platform work), then:
+Work on a task branch and run local checks before committing. Push and open a PR against `main`, then:
 
 ```sh
 npm run pr:verify
@@ -60,12 +60,12 @@ Run `npm run test:workflow` to check the automation's failure and status-reporti
 
 ## Automatic shipping
 
-The user authorizes merging reviewed changes into `feature-course-branch` once all checks pass. After committing and obtaining an independent local agent review, use:
+The user authorizes merging reviewed changes into `main` once all checks pass. After committing and obtaining an independent local agent review, use:
 
 ```sh
 npm run pr:ship -- --title "Describe the change" --body-file /tmp/pr.md --review-file /tmp/review.json
 ```
 
-The review JSON must include `sha` (the exact committed head), `baseSha` (the current remote course-branch commit), `reviewer`, `summary`, `verdict: "pass"` and `blockers: []`. Record the actual review outcome; a stale review or unresolved finding must stop shipping. The helper pushes the branch, creates/reuses its PR, publishes `review/local`, runs the existing exact-head verification and merges with a head-commit guard. Required GitHub approvals and branch protections still apply; it never uses an administrator bypass or fabricates a GitHub approval. It cannot merge into `main` or the V1 snapshot.
+The review JSON must include `sha` (the exact committed head), `baseSha` (the current remote `main` commit), `reviewer`, `summary`, `verdict: "pass"` and `blockers: []`. Record the actual review outcome; a stale review or unresolved finding must stop shipping. The helper pushes the branch, creates/reuses its PR, publishes `review/local`, runs the existing exact-head verification and merges with a head-commit guard. Required GitHub approvals and branch protections still apply; it never uses an administrator bypass or fabricates a GitHub approval. It targets `main` and refuses to ship from `main` itself or to merge into the V1 snapshot (`V1-WEBSITE`).
 
-The local review status is an agent-review attestation reported by the contributor, distinct from a GitHub human approval. The final merged course-branch build and preview must also be verified before claiming delivery. Dagger stays local throughout.
+The local review status is an agent-review attestation reported by the contributor, distinct from a GitHub human approval. The final merged `main` build and preview must also be verified before claiming delivery. Dagger stays local throughout.

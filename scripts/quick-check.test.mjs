@@ -49,7 +49,7 @@ test("pre-push checks validate the pushed commit and block formatting, type and 
   git(["config", "user.name", "Quick check test fixture"]);
   git(["config", "user.email", "fixture@example.invalid"]);
   const first = commit();
-  git(["update-ref", "refs/remotes/origin/feature-course-branch", first]);
+  git(["update-ref", "refs/remotes/origin/main", first]);
   const check = (sha, remoteSha = "0".repeat(40)) =>
     spawnSync(process.execPath, ["scripts/quick-check.mjs", "--pre-push"], {
       cwd: root,
