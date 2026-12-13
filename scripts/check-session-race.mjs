@@ -157,13 +157,18 @@ for (const engine of [chromium, webkit]) {
       viewport: { width: 390, height: 844 },
       serviceWorkers: "block",
     });
+    let releaseCatalogue;
+    const pendingCatalogue = new Promise((resolve) => {
+      releaseCatalogue = resolve;
+    });
     try {
       await restrictFixture(catalogue);
-      await catalogue.route("**/api/**", (route) => {
+      await catalogue.route("**/api/**", async (route) => {
         const path = new URL(route.request().url()).pathname;
         if (path === "/api/session")
           return route.fulfill({ json: { user: null, csrf: null } });
-        if (path === "/api/courses")
+        if (path === "/api/courses") {
+          await pendingCatalogue;
           return route.fulfill({
             json: {
               courses: ["beginner", "advanced", "any"].map((level) => ({
@@ -175,9 +180,28 @@ for (const engine of [chromium, webkit]) {
               })),
             },
           });
+        }
         return route.abort();
       });
-      await catalogue.goto(origin + "/learn/courses?level=beginner");
+      await catalogue.goto(
+        origin + "/learn/courses?level=beginner#customised-plan",
+      );
+      const unavailable = catalogue.locator("#customised-plan");
+      await expect(
+        catalogue.getByRole("status", { name: "Loading programmes…" }),
+      ).toBeVisible();
+      await expect(unavailable).toHaveCount(0);
+      releaseCatalogue();
+      await expect(unavailable).toContainText(
+        "The customised plan is unavailable",
+      );
+      await expect(unavailable).toBeFocused();
+      await expect(
+        catalogue.getByRole("button", {
+          name: "Create an account to preview · beginner",
+          exact: true,
+        }),
+      ).toBeVisible();
       await expect(catalogue.locator(".course-catalogue article")).toHaveCount(
         2,
       );
@@ -200,7 +224,11 @@ for (const engine of [chromium, webkit]) {
           catalogue.locator(".course-catalogue article"),
         ).toHaveCount(count);
       }
+      console.log(
+        `PASS ${engine.name()} guest catalogue: loading, unavailable product focus, accessible titles and level counts`,
+      );
     } finally {
+      releaseCatalogue();
       await catalogue.close();
     }
     for (const action of ["login", "register"]) {
