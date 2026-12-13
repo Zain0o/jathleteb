@@ -231,14 +231,19 @@ export async function paymentRoutes(
           // A late checkout replay must not reactivate a refunded/disputed order.
           if (order.status !== "pending") return;
           const revoked = paymentState.status !== "paid";
+          // Use the signed payment event's time even on delayed delivery.
+          // Fall back to confirmation time if the event has no timestamp.
           await tx.query(
-            "UPDATE orders SET status=$5,amount=$1,currency=$2,payment_intent=$3 WHERE id=$4",
+            "UPDATE orders SET status=$5,amount=$1,currency=$2,payment_intent=$3,paid_at=COALESCE(to_timestamp($6),now()) WHERE id=$4",
             [
               object.amount_total,
               object.currency,
               intent,
               order.id,
               paymentState.status,
+              Number.isSafeInteger(event.created) && event.created > 0
+                ? event.created
+                : null,
             ],
           );
           if (revoked || !order.user_id) return;

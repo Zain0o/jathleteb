@@ -47,7 +47,7 @@ const sourceFor = async (level) => {
 // time that has already passed is never shown.
 const turnaroundSql = `,
       CASE i.answers->>'offer'
-        WHEN 'customised' THEN (SELECT min(o.created_at) FROM orders o JOIN courses c ON c.id=o.course_id
+        WHEN 'customised' THEN (SELECT min(COALESCE(o.paid_at,o.created_at)) FROM orders o JOIN courses c ON c.id=o.course_id
           WHERE o.user_id=i.user_id AND c.product='customised' AND o.status='paid'
           AND NOT EXISTS(SELECT 1 FROM plan_reviews r WHERE r.order_id=o.id AND r.intake_id<>i.id))
         WHEN 'coaching' THEN (SELECT max(co.confirmed_at) FROM coaching_orders co
@@ -470,7 +470,7 @@ export async function planReviewRoutes(
               WHERE o.user_id=$1 AND c.product='customised' AND o.status='paid' AND o.payment_intent IS NOT NULL
               AND NOT EXISTS(SELECT 1 FROM stripe_payment_states s WHERE s.payment_intent=o.payment_intent AND s.status<>'paid')
               AND NOT EXISTS(SELECT 1 FROM plan_reviews p WHERE p.order_id=o.id)
-              ORDER BY o.created_at LIMIT 1 FOR UPDATE OF o`,
+              ORDER BY COALESCE(o.paid_at,o.created_at),o.id LIMIT 1 FOR UPDATE OF o`,
               [target.user_id],
             )
           ).rows[0];

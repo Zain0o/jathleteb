@@ -21,6 +21,7 @@ import { migrateSupportRequests } from "./migrations/0016-support-requests.mjs";
 import { migrateProgrammeSwaps } from "./migrations/0017-programme-swaps.mjs";
 import { migrateExerciseVideos } from "./migrations/0018-exercise-videos.mjs";
 import { migrateRepeatAndRetest } from "./migrations/0019-repeat-and-retest.mjs";
+import { migrateOrderPaidAt } from "./migrations/0020-order-paid-at.mjs";
 
 export async function openDatabase({
   url,
@@ -297,6 +298,18 @@ export async function openDatabase({
       await migrateRepeatAndRetest(tx);
       await tx.query(
         "INSERT INTO schema_migrations(version) VALUES('0019-repeat-and-retest')",
+      );
+    }
+    if (
+      !(
+        await tx.query(
+          "SELECT 1 FROM schema_migrations WHERE version='0020-order-paid-at'",
+        )
+      ).rows[0]
+    ) {
+      await migrateOrderPaidAt(tx);
+      await tx.query(
+        "INSERT INTO schema_migrations(version) VALUES('0020-order-paid-at')",
       );
     }
   });
