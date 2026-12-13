@@ -36,7 +36,7 @@ The links are a mixture of component libraries, examples and design guidance. Th
 
 Native dialogs preserve browser modality and Escape behavior. Search has a labelled input/combobox and controlled option selection. Navigation is never treated as an access gate: protected lessons, paid courses, coaching entitlement, signed webhooks and the private WhatsApp release all remain server-controlled. Sample mode is still explicitly labelled and has no WhatsApp reveal action.
 
-Course prices remain £250 each; PDFs remain from £25; online coaching remains £200/month or £500 for 12 weeks. Public coaching enquiries still use Instagram. The protected API and actual course media still require their documented production setup; these UI additions do not turn the static Vercel preview into a connected payment service.
+The current offers are £250 per 12-week programme, £25 per weekly PDF, £50 per customised plan and [online coaching](COACHING_BLOCKS.md) at £200 for 4 weeks or £500 for 12 weeks. The coaching card links to the platform checkout options. The protected API and actual course media still require their documented production setup; these UI additions do not turn the static Vercel preview into a connected payment service.
 
 ## Action hierarchy follow-up, 2 November 2026
 
@@ -57,10 +57,8 @@ underline on hover or keyboard focus. Athlete principles use a single editorial
 rule rather than full-width underlines that could imply links. Lesson rows show
 focus/hover position with a highlighted edge and number.
 
-The PDF card previously opened the same course illustration as the course card.
-It now opens a PDF-specific email enquiry with the chosen level in the subject.
-No email is sent automatically. Prices, the course preview and paid-access
-controls retain their existing meanings.
+The November PDF card opened an email enquiry with the chosen level in the subject.
+The current card links to the learning platform catalogue for that level.
 
 The earlier October resource pass above did not copy upstream implementations.
 The later Stageshow illustration has its own pinned MIT kit and provenance under
