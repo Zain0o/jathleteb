@@ -13,13 +13,19 @@ import path from "node:path";
 const password = "A private deletion password!";
 async function fixture(
   t,
-  { connected = true, sendMail = async () => {}, devMail = true } = {},
+  {
+    connected = true,
+    sendMail = async () => {},
+    devMail = true,
+    production = false,
+    writeError,
+  } = {},
 ) {
   const db = await openTestDatabase();
   await seedCourses(db);
   const config = {
     origin: "http://127.0.0.1:5173",
-    production: false,
+    production,
     devMail,
     mediaDirectory: "/tmp/jathleteb-unused-media",
     stripeWebhookSecret: "whsec_account_fixture",
@@ -63,6 +69,7 @@ async function fixture(
     config,
     ...(connected ? { stripe } : {}),
     sendMail,
+    writeError,
   });
   t.after(async () => {
     await app.close();
@@ -720,7 +727,11 @@ test("pending checkouts expire and newly completed monthly checkout subscription
     [
       "cs_open",
       { orderId: "pending-course" },
-      { mode: "payment", amount_total: 25000 },
+      {
+        mode: "payment",
+        client_reference_id: "pending-course",
+        amount_total: 25000,
+      },
     ],
     [
       "cs_completed",
@@ -817,4 +828,57 @@ test("unconfigured payment cleanup and unfinished checkout creation cannot repor
     409,
   );
   assert.equal((await user.request("/api/session")).data.user.id, user.id);
+});
+
+test("production session cookies are securely expired on sign-out, reset and account deletion", async (t) => {
+  const messages = [];
+  const f = await fixture(t, {
+    production: true,
+    devMail: false,
+    sendMail: async (...args) => messages.push(args),
+  });
+  const email = "production-cookie@example.test";
+  const user = await f.register(email);
+  const cleared = ({ status, response }) => {
+    assert.equal(status, 200);
+    const cookie = response.headers["set-cookie"];
+    assert.match(cookie, /^__Host-jathleteb=;/);
+    for (const attr of [
+      "Max-Age=0",
+      "Path=/",
+      "Secure",
+      "HttpOnly",
+      "SameSite=Lax",
+    ])
+      assert.ok(cookie.includes(attr), attr);
+    assert.doesNotMatch(cookie, /Domain=/i);
+  };
+  cleared(await user.request("/api/auth/logout", "POST", {}));
+  await user.request("/api/auth/forgot", "POST", { email });
+  const token = new URL(messages.at(-1)[2]).searchParams.get("token");
+  cleared(await user.request("/api/auth/reset", "POST", { token, password }));
+  await user.request("/api/auth/login", "POST", { email, password });
+  cleared(await user.request("/api/account", "DELETE", body));
+});
+
+test("password reset mail failures keep the generic response and log no address or token", async (t) => {
+  const logs = [];
+  const f = await fixture(t, {
+    production: true,
+    devMail: false,
+    writeError: (line) => logs.push(line),
+    sendMail: async (email, purpose, url) => {
+      if (purpose === "reset") throw Error(email + url);
+    },
+  });
+  await f.register("known@example.test");
+  const forgot = (email) =>
+    f.client().request("/api/auth/forgot", "POST", { email });
+  const known = await forgot("known@example.test"),
+    unknown = await forgot("unknown@example.test");
+  assert.equal(known.status, 200);
+  assert.deepEqual(known.data, unknown.data);
+  assert.equal(logs.length, 1);
+  assert.equal(JSON.parse(logs[0]).event, "password-reset-delivery-failed");
+  assert.doesNotMatch(logs[0], /example.test|token=/);
 });

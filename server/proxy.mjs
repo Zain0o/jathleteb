@@ -13,5 +13,8 @@ export function rateLimitIp(request, config) {
     const cloudflareIp = normalizeIp(request.headers["cf-connecting-ip"]);
     if (cloudflareIp) return cloudflareIp;
   }
-  return normalizeIp(request.ip) ?? request.raw.socket.remoteAddress;
+  const client = normalizeIp(request.ip);
+  if (client) return client;
+  const peer = request.raw.socket.remoteAddress;
+  return normalizeIp(peer) ?? peer;
 }

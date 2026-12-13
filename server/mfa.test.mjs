@@ -391,7 +391,7 @@ test("TOTP replay and concurrent backup-code reuse fail; password reset preserve
   );
 });
 
-test("expired setup and challenges cannot activate MFA; six failures persist an account lockout", async (t) => {
+test("expired setup and challenges cannot activate MFA", async (t) => {
   const f = await fixture(t),
     { who } = await f.login();
   let setup = await who.request("/api/auth/mfa/setup", "POST", { password });
@@ -420,6 +420,10 @@ test("expired setup and challenges cannot activate MFA; six failures persist an 
     ).status,
     401,
   );
+});
+
+test("six failures persist an account lockout across sessions", async (t) => {
+  const f = await fixture(t);
   const fresh = (await f.login()).who;
   for (let i = 0; i < 6; i++)
     assert.equal(
@@ -554,4 +558,31 @@ test("password reset racing a factor challenge revokes its sessions and never re
     verified: false,
   });
   assert.equal((await fresh.who.request("/api/admin")).status, 403);
+});
+
+test("MFA route limits follow the account across IPs and sessions", async (t) => {
+  const f = await fixture(t);
+  const a = (await f.login()).who,
+    b = (await f.login()).who;
+  for (let i = 0; i < 11; i++) {
+    const response = await f.app.inject({
+      url: "/api/auth/mfa/verify",
+      method: "POST",
+      headers: { origin: f.config.origin },
+      remoteAddress: "192.0.2.5",
+      payload: { code: "" },
+    });
+    assert.equal(response.statusCode, i < 10 ? 401 : 429);
+  }
+  // The fixture varies the client IP on every request. Malformed codes are
+  // rejected before the separate persistent failed-factor counter.
+  for (let i = 0; i < 11; i++) {
+    const result = await (i % 2 ? a : b).request(
+      "/api/auth/mfa/verify",
+      "POST",
+      { code: "" },
+    );
+    assert.equal(result.status, i < 10 ? 400 : 429);
+    if (i === 10) assert.ok(Number(result.response.headers["retry-after"]) > 0);
+  }
 });

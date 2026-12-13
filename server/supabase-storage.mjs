@@ -50,9 +50,12 @@ export function createSupabaseStorage(config, fetchStorage = fetch) {
   }
   async function privateBucket() {
     const result = await request(`/bucket/${encodeURIComponent(bucket)}`);
-    if (!result.ok) fail(503, "Private lesson storage is unavailable.");
-    const info = await result.json();
-    if (info.id !== bucket || info.public !== false)
+    if (!result.ok) {
+      await result.body?.cancel();
+      fail(503, "Private lesson storage is unavailable.");
+    }
+    const info = await result.json().catch(() => null);
+    if (info?.id !== bucket || info.public !== false)
       fail(503, "Lesson storage must use the configured private bucket.");
   }
   return {
@@ -126,7 +129,11 @@ export function createSupabaseStorage(config, fetchStorage = fetch) {
           "content-range",
           "accept-ranges",
         ])
-          if (response.headers.has(header))
+          // We discard the provider's error body, so its length is invalid.
+          if (
+            response.headers.has(header) &&
+            !(response.status === 416 && header === "content-length")
+          )
             reply.header(header, response.headers.get(header));
         if (requestClient.method === "HEAD" || response.status === 416) {
           await response.body?.cancel();

@@ -10,7 +10,8 @@ import {
 } from "./consent.mjs";
 
 const reference = (value) => (typeof value === "string" ? value : value?.id);
-const liveMode = (config) => /^(sk|rk)_live_/.test(config.stripeKey ?? "");
+export const liveMode = (config) =>
+  /^(sk|rk)_live_/.test(config.stripeKey ?? "");
 const denied = () =>
   fail(
     403,
@@ -515,7 +516,9 @@ export async function coachingRoutes(app, { db, config, stripe }) {
         ).rows
       : [];
     const userId = request.user?.id ?? null;
-    const full = (await placesTaken(db, userId)) >= coachingCapacity(config);
+    const full =
+      (await placesTaken(db, userId)) >= coachingCapacity(config) &&
+      !(userId && (await holdsPlace(db, userId)));
     // Offer renewal in the last week of a current one-off block.
     const ending = userId
       ? (
@@ -672,9 +675,11 @@ export async function coachingRoutes(app, { db, config, stripe }) {
         if (!plan.price) fail(503, "This coaching plan is not configured.");
         // Josh coaches a limited number of clients at a time. Serialise the
         // count with other checkouts so two buyers cannot take the last place.
-        await tx.query(
+        const capacity = await tx.query(
           "SELECT id FROM coaching_capacity WHERE id=1 FOR UPDATE",
         );
+        if (!capacity.rows.length)
+          fail(503, "Coaching capacity is unavailable.");
         if (
           !(await holdsPlace(tx, request.user.id)) &&
           (await placesTaken(tx, request.user.id)) >= coachingCapacity(config)
@@ -756,15 +761,12 @@ export async function coachingRoutes(app, { db, config, stripe }) {
           client_reference_id: id,
           line_items: [{ price: plan.price, quantity: 1 }],
           metadata: { coachingOrderId: id },
+          // All coaching sessions must expire within the 40-minute reservation,
+          // including legacy monthly checkouts when explicitly enabled.
+          expires_at: Math.floor(Date.now() / 1000) + 32 * 60,
           ...(plan.mode === "subscription"
             ? { subscription_data: { metadata: { coachingOrderId: id } } }
-            : {
-                customer_creation: "always",
-                // A started checkout holds a coaching place until it expires.
-                // Stripe requires at least 30 minutes from session creation,
-                // which happens after this transaction commits.
-                expires_at: Math.floor(Date.now() / 1000) + 32 * 60,
-              }),
+            : { customer_creation: "always" }),
           custom_text: { submit: { message: purchaseNotices.coaching } },
           success_url: `${config.origin}/learn/account?coaching=confirmation-pending&order=${id}`,
           cancel_url: `${config.origin}/#coaching`,

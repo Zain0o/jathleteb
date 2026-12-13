@@ -5,6 +5,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import pg from "pg";
+import Stripe from "stripe";
 import { openDatabase } from "./db.mjs";
 import { buildApp } from "./app.mjs";
 import { seedCourses } from "./seed.mjs";
@@ -376,5 +377,210 @@ test("PostgreSQL coaching checkouts cannot take the same last place", async (t) 
       )
     ).rows[0].n,
     1,
+  );
+});
+
+test("PostgreSQL serializes overlapping coaching and retest updates", async (t) => {
+  const schema = `progress_${randomUUID().replaceAll("-", "")}`;
+  const db = await openDatabase({ url, schema });
+  const observer = new pg.Client({ connectionString: url });
+  await observer.connect();
+  await observer.query(`SET search_path=${schema}`);
+  const directory = await mkdtemp(
+    path.join(os.tmpdir(), "jathleteb-progress-"),
+  );
+  const origin = "http://127.0.0.1:5173";
+  const stripe = new Stripe("sk_test_fixture");
+  const stripeWebhookSecret = "whsec_test_fixture";
+  const app = await buildApp({
+    db,
+    stripe,
+    config: { origin, stripeWebhookSecret, mediaDirectory: directory },
+  });
+  t.after(async () => {
+    await observer.query("ROLLBACK");
+    await app.close();
+    await db.close();
+    await observer.query(`DROP SCHEMA ${schema} CASCADE`);
+    await observer.end();
+    await rm(directory, { recursive: true, force: true });
+  });
+  async function actor(role) {
+    const id = randomUUID(),
+      token = randomUUID();
+    await db.query(
+      "INSERT INTO users(id,email,name,password_hash,role,verified) VALUES($1,$2,'Fixture','unused',$3,true)",
+      [id, `${id}@example.test`, role],
+    );
+    await db.query(
+      "INSERT INTO sessions(token_hash,user_id,csrf,expires_at) VALUES($1,$2,'fixture',now()+interval '1 day')",
+      [digest(token), id],
+    );
+    return {
+      id,
+      post: (url, payload) =>
+        app.inject({
+          method: "POST",
+          url,
+          payload,
+          headers: {
+            origin,
+            cookie: `jathleteb=${token}`,
+            "x-csrf-token": "fixture",
+          },
+        }),
+    };
+  }
+  const coach = await actor("coach"),
+    buyer = await actor("student");
+  // Keep both statements waiting for this fixture's lock before committing.
+  async function waitForBlocked(count) {
+    const deadline = Date.now() + 1500;
+    while (Date.now() < deadline) {
+      await observer.query("SELECT pg_stat_clear_snapshot()");
+      const { rows } = await observer.query(`WITH RECURSIVE blocked(pid) AS (
+        SELECT pg_backend_pid() UNION SELECT a.pid FROM pg_stat_activity a
+        JOIN blocked b ON b.pid=ANY(pg_blocking_pids(a.pid))
+      ) SELECT count(*)::int AS n FROM blocked WHERE pid<>pg_backend_pid()`);
+      if (rows[0].n >= count) return;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    assert.fail("Expected waiting transactions");
+  }
+  const order = randomUUID();
+  await db.query(
+    `INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status,confirmed_at)
+    VALUES($1,$2,'twelve-week','price_Twelve',50000,'gbp','paid',now()-interval '8 days')`,
+    [order, buyer.id],
+  );
+  await t.test("only one finished week can be repeated", async () => {
+    await observer.query("BEGIN");
+    await observer.query(
+      "SELECT id FROM coaching_orders WHERE id=$1 FOR UPDATE",
+      [order],
+    );
+    const repeat = () =>
+      coach.post(`/api/admin/coaching/orders/${order}/repeat-week`, {});
+    const requests = Promise.all([repeat(), repeat()]);
+    try {
+      await waitForBlocked(2);
+    } finally {
+      await observer.query("COMMIT");
+    }
+    assert.deepEqual(
+      (await requests).map((r) => r.statusCode).sort(),
+      [200, 409],
+    );
+    assert.equal(
+      (await db.query("SELECT count(*)::int AS n FROM coaching_week_repeats"))
+        .rows[0].n,
+      1,
+    );
+  });
+  await t.test("review committed during a correction wins", async () => {
+    await db.query(
+      "UPDATE coaching_orders SET confirmed_at=now()-interval '110 days' WHERE id=$1",
+      [order],
+    );
+    const edit = (pullups) =>
+      buyer.post("/api/retests", {
+        key: `coaching:${order}`,
+        pullups,
+        dips: 12,
+        pushups: 15,
+        muscleups: 0,
+      });
+    assert.equal((await edit(3)).statusCode, 200);
+    await observer.query("BEGIN");
+    await observer.query(
+      "UPDATE level_retests SET handled_at=now(),handled_by=$1 WHERE ref=$2",
+      [coach.id, order],
+    );
+    const request = edit(9);
+    try {
+      await waitForBlocked(1);
+    } finally {
+      await observer.query("COMMIT");
+    }
+    assert.equal((await request).statusCode, 409);
+    assert.equal(
+      (
+        await db.query("SELECT pullups FROM level_retests WHERE ref=$1", [
+          order,
+        ])
+      ).rows[0].pullups,
+      3,
+    );
+  });
+
+  await t.test(
+    "a partial refund racing the first paid event cannot leave a paid coaching order",
+    async () => {
+      const id = randomUUID();
+      await db.query(
+        `INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status,session_id)
+      VALUES($1,$2,'four-week','price_Four',20000,'gbp','pending','cs_race')`,
+        [id, buyer.id],
+      );
+      const hook = (type, object) => {
+        const payload = JSON.stringify({
+          id: randomUUID(),
+          livemode: false,
+          type,
+          data: {
+            object: { payment_intent: "pi_race", livemode: false, ...object },
+          },
+        });
+        return app.inject({
+          method: "POST",
+          url: "/api/stripe/webhook",
+          payload,
+          headers: {
+            "content-type": "application/json",
+            "stripe-signature": stripe.webhooks.generateTestHeaderString({
+              payload,
+              secret: stripeWebhookSecret,
+            }),
+          },
+        });
+      };
+      // Hold the order while Checkout identifies the intent. The refund cannot
+      // find its owner until Checkout commits, so it must wait by intent.
+      await observer.query("BEGIN");
+      await observer.query(
+        "SELECT id FROM coaching_orders WHERE id=$1 FOR UPDATE",
+        [id],
+      );
+      const paid = hook("checkout.session.completed", {
+        id: "cs_race",
+        mode: "payment",
+        payment_status: "paid",
+        amount_total: 20000,
+        currency: "gbp",
+        customer: "cus_race",
+        metadata: { coachingOrderId: id },
+        client_reference_id: id,
+      });
+      let refund;
+      try {
+        await waitForBlocked(1);
+        refund = hook("charge.refunded", {
+          id: "ch_race",
+          amount_refunded: 1,
+          refunded: false,
+        });
+        await waitForBlocked(2);
+      } finally {
+        await observer.query("COMMIT");
+        await Promise.allSettled([paid, refund]);
+      }
+      for (const result of await Promise.all([paid, refund]))
+        assert.equal(result.statusCode, 200, result.body);
+      assert.equal(
+        (await db.query("SELECT status FROM coaching_orders WHERE id=$1", [id]))
+          .rows[0].status,
+        "refunded",
+      );
+    },
   );
 });

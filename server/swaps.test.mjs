@@ -76,6 +76,7 @@ test("Josh's free level swap moves a paid 12-week programme and still follows th
   let events = 0;
   const webhook = async (type, object) => {
     const payload = JSON.stringify({
+      livemode: false,
       id: `evt_swap_${++events}`,
       type,
       data: { object },
@@ -114,6 +115,9 @@ test("Josh's free level swap moves a paid 12-week programme and still follows th
   await webhook("checkout.session.completed", {
     id: order.session_id,
     metadata: { orderId: order.id },
+    mode: "payment",
+    client_reference_id: order.id,
+    livemode: false,
     payment_status: "paid",
     amount_total: 25000,
     currency: "gbp",

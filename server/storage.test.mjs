@@ -51,6 +51,7 @@ test("private uploads stream only to the configured bucket without overwriting",
 test("public buckets and provider errors fail closed without exposing credentials", async () => {
   for (const provider of [
     async () => Response.json({ id: "lessons", public: true }),
+    async () => new Response("invalid storage metadata"),
     async () => new Response("private key details", { status: 500 }),
     async () => {
       throw Error(config.supabaseServiceKey);
@@ -71,6 +72,11 @@ test("range and HEAD delivery stay server-side and forward no provider credentia
     calls.push({ url, options });
     if (url.endsWith("/bucket/lessons"))
       return Response.json({ id: "lessons", public: false });
+    if (options.headers.Range === "bytes=15-")
+      return new Response("private error", {
+        status: 416,
+        headers: { "Content-Length": "13", "Content-Range": "bytes */12" },
+      });
     return new Response(options.method === "HEAD" ? null : "data", {
       status: 206,
       headers: {
@@ -82,7 +88,11 @@ test("range and HEAD delivery stay server-side and forward no provider credentia
       },
     });
   });
-  for (const method of ["GET", "HEAD"]) {
+  for (const [method, range] of [
+    ["GET", "bytes=15-"],
+    ["GET", "bytes=0-3"],
+    ["HEAD", "bytes=0-3"],
+  ]) {
     const { EventEmitter } = await import("node:events");
     const reply = {
       raw: new EventEmitter(),
@@ -100,7 +110,14 @@ test("range and HEAD delivery stay server-side and forward no provider credentia
         return this;
       },
     };
-    await storage.send(id, { method, headers: { range: "bytes=0-3" } }, reply);
+    await storage.send(id, { method, headers: { range } }, reply);
+    if (range === "bytes=15-") {
+      assert.equal(reply.status, 416);
+      assert.equal(reply.headers["content-range"], "bytes */12");
+      assert.equal(reply.headers["content-length"], undefined);
+      assert.equal(reply.body, undefined);
+      continue;
+    }
     assert.equal(reply.status, 206);
     assert.equal(reply.headers["content-range"], "bytes 0-3/12");
     assert.equal(reply.headers["set-cookie"], undefined);

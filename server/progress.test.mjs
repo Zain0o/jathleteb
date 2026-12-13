@@ -359,6 +359,7 @@ test("after week 12 a customer retests and Josh sees whether they move up", asyn
     outcome: "move-up",
     fromLevel: "beginner",
   });
+  const original = (await coach.call("/api/admin")).json().retests[0];
   // A mistake can be corrected until Josh has handled it.
   const corrected = await submit(buyer, early.key, {
     ...ready,
@@ -366,6 +367,13 @@ test("after week 12 a customer retests and Josh sees whether they move up", asyn
     dips: 5,
   });
   assert.equal(corrected.json().outcome, "stay");
+  // A coach viewing the old answers must reload before handling a correction.
+  assert.equal(
+    (await coach.call(`/api/admin/retests/${original.id}/handled`, "POST", {}))
+      .statusCode,
+    404,
+  );
+  assert.equal((await retests(buyer))[0].result.handled, false);
   assert.equal(
     (await db.query("SELECT count(*)::int n FROM level_retests")).rows[0].n,
     1,
@@ -451,6 +459,25 @@ test("after week 12 a customer retests and Josh sees whether they move up", asyn
   });
   assert.equal(up.json().outcome, "move-up");
   assert.equal(up.json().level, "advanced");
+  // Renewing early must not hide an earlier block's retest.
+  const renewal = randomUUID();
+  await db.query(
+    `INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status,confirmed_at)
+    VALUES($1,$2,'twelve-week','price_Twelve',50000,'gbp','paid',now())`,
+    [renewal, client.id],
+  );
+  const options = await retests(client);
+  assert.deepEqual(
+    options.map((o) => [o.key, o.eligible]),
+    [
+      [`coaching:${renewal}`, false],
+      [key, true],
+    ],
+  );
+  assert.notEqual(options[0].title, options[1].title);
+  assert.equal(options[1].result.outcome, "move-up");
+  assert.equal((await submit(client, key, ready)).statusCode, 200);
+  await db.query("DELETE FROM coaching_orders WHERE id=$1", [renewal]);
   // A repeated week delays the retest by a week.
   await db.query("DELETE FROM level_retests WHERE user_id=$1", [client.id]);
   await db.query(

@@ -9,6 +9,7 @@ import { canWatchExerciseVideos, isExerciseVideo } from "./exercise-videos.mjs";
 
 export async function mediaRoutes(app, { db, config }) {
   const storage = createSupabaseStorage(config);
+  app.decorateRequest("privateMedia", null);
   await mkdir(config.mediaDirectory, { recursive: true, mode: 0o700 });
   async function authorisedMedia(request) {
     const media = (
@@ -172,7 +173,37 @@ export async function mediaRoutes(app, { db, config }) {
   );
   app.get(
     "/api/media/:id",
-    { preHandler: app.requireUser },
+    {
+      preHandler: app.requireUser,
+      // Count only a successful GET that is about to stream the PDF. Probes,
+      // missing objects, failed range requests and storage errors are not opens.
+      async onSend(request, reply, payload) {
+        const media = request.privateMedia;
+        if (!media || ![200, 206].includes(reply.statusCode)) return payload;
+        if (
+          request.method === "GET" &&
+          request.user.role !== "coach" &&
+          payload?.pipe &&
+          media.mime === "application/pdf"
+        ) {
+          await db.query(
+            `UPDATE enrolments e SET first_opened_at=now() FROM lessons l JOIN courses c ON c.id=l.course_id
+             WHERE l.resource_id=$1 AND e.course_id=c.id AND e.user_id=$2 AND e.active AND e.source='stripe'
+             AND c.product IN ('routine','programme') AND e.first_opened_at IS NULL`,
+            [request.params.id, request.user.id],
+          );
+        }
+        reply
+          .header("Content-Type", media.mime)
+          .header("Cache-Control", "private, no-store")
+          .header(
+            "Content-Disposition",
+            `${media.mime === "application/pdf" ? "attachment" : "inline"}; filename="${media.original_name.replace(/[^\x20-\x7E]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(media.original_name).replace(/['()]/g, (c) => "%" + c.charCodeAt(0).toString(16))}`,
+          )
+          .header("X-Content-Type-Options", "nosniff");
+        return payload;
+      },
+    },
     async (request, reply) => {
       const media = await authorisedMedia(request);
       if (media.mime.startsWith("video/")) {
@@ -193,29 +224,7 @@ export async function mediaRoutes(app, { db, config }) {
         if (!lease)
           fail(403, "This playback session has ended. Open the lesson again.");
       }
-      // Evidence only: a paid customer's first PDF download (weekly PDF, or a
-      // 12-week programme's guide). Josh's weekly-PDF terms end at download;
-      // what “opened” means for a 12-week programme is TODO(Josh). HEAD
-      // requests only probe the file.
-      if (
-        request.method === "GET" &&
-        request.user.role !== "coach" &&
-        media.mime === "application/pdf"
-      )
-        await db.query(
-          `UPDATE enrolments e SET first_opened_at=now() FROM lessons l JOIN courses c ON c.id=l.course_id
-          WHERE l.resource_id=$1 AND e.course_id=c.id AND e.user_id=$2 AND e.active AND e.source='stripe'
-          AND c.product IN ('routine','programme') AND e.first_opened_at IS NULL`,
-          [media.id, request.user.id],
-        );
-      reply
-        .header("Content-Type", media.mime)
-        .header("Cache-Control", "private, no-store")
-        .header(
-          "Content-Disposition",
-          `${media.mime === "application/pdf" ? "attachment" : "inline"}; filename="${media.original_name.replace(/[^\x20-\x7E]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(media.original_name).replace(/['()]/g, (c) => "%" + c.charCodeAt(0).toString(16))}`,
-        )
-        .header("X-Content-Type-Options", "nosniff");
+      request.privateMedia = media;
       if (storage) return storage.send(media.filename, request, reply);
       return reply.sendFile(media.filename, config.mediaDirectory, {
         cacheControl: false,

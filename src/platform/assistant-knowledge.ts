@@ -375,15 +375,17 @@ export function answerQuestion(question: string): Match {
       topic: "question",
       handoff: false,
     };
-  const injuryRule = handoffs[0];
-  if (zeroRepPattern.test(text) && !injuryRule.pattern.test(text))
+  // Exclude just the zero-rep phrases from the generic "can't do" rule.
+  // Other concerns in the same question still need a handoff.
+  const context = text.replace(new RegExp(zeroRepPattern, "g"), " ");
+  const rule = handoffs.find((h) => h.pattern.test(context));
+  if (rule) return { answer: rule, topic: rule.topic, handoff: true };
+  if (context !== text)
     return {
       answer: { reply: zeroRepReply },
       topic: "question",
       handoff: false,
     };
-  const rule = handoffs.find((h) => h.pattern.test(text));
-  if (rule) return { answer: rule, topic: rule.topic, handoff: true };
   const price = priceEntry(text);
   if (price)
     return {

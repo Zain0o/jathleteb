@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PAID_BLOCK } from "./progress.mjs";
 import { guideAnswers } from "./assistant-guide-content.mjs";
 
 // Paid guide answers are served here, never bundled with the site. Only a
@@ -20,8 +21,7 @@ export async function hasPaidAccess(db, user) {
     ).rows[0] ||
     (
       await db.query(
-        `SELECT 1 FROM coaching_orders WHERE user_id=$1 AND status='paid'
-         AND plan IN ('four-week','twelve-week') AND confirmed_at IS NOT NULL
+        `SELECT 1 FROM coaching_orders o WHERE o.user_id=$1 AND ${PAID_BLOCK}
          AND confirmed_at + CASE plan WHEN 'four-week' THEN interval '28 days' ELSE interval '84 days' END > now()
          LIMIT 1`,
         [user.id],

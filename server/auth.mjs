@@ -18,8 +18,17 @@ const credentials = z.object({
     .transform((v) => v.toLowerCase().trim()),
   password: z.string().min(12).max(128),
 });
-export async function authRoutes(app, { db, config, sendMail }) {
+export async function authRoutes(app, { db, config, sendMail, report }) {
   const cookieName = config.production ? "__Host-jathleteb" : "jathleteb";
+  const cookieOptions = {
+    path: "/",
+    httpOnly: true,
+    secure: config.production,
+    sameSite: "lax",
+  };
+  app.decorateReply("clearSession", function () {
+    this.clearCookie(cookieName, cookieOptions);
+  });
   const dummyHash = await passwordHash(token());
   async function session(
     reply,
@@ -51,10 +60,7 @@ export async function authRoutes(app, { db, config, sendMail }) {
       ],
     );
     reply.setCookie(cookieName, value, {
-      path: "/",
-      httpOnly: true,
-      secure: config.production,
-      sameSite: "lax",
+      ...cookieOptions,
       maxAge: 7 * 86400,
     });
     return {
@@ -248,7 +254,7 @@ export async function authRoutes(app, { db, config, sendMail }) {
           [request.user.id, request.session.family_id],
         );
       });
-      reply.clearCookie(cookieName, { path: "/" });
+      reply.clearSession();
       return { ok: true };
     },
   );
@@ -256,7 +262,15 @@ export async function authRoutes(app, { db, config, sendMail }) {
     const { email } = credentials.pick({ email: true }).parse(request.body);
     const user = (await db.query("SELECT * FROM users WHERE email=$1", [email]))
       .rows[0];
-    const devLink = user ? await accountLink(user, "reset") : undefined;
+    let devLink;
+    if (user) {
+      // A delivery failure must not change the public response for this address.
+      try {
+        devLink = await accountLink(user, "reset");
+      } catch (error) {
+        report("password-reset-delivery-failed", { error });
+      }
+    }
     return {
       message: "If that account exists, a reset link has been sent.",
       devLink,
@@ -344,7 +358,7 @@ export async function authRoutes(app, { db, config, sendMail }) {
         [row.user_id],
       );
     });
-    reply.clearCookie(cookieName, { path: "/" });
+    reply.clearSession();
     return { message: "Password updated. Sign in with your new password." };
   });
   app.patch(

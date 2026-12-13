@@ -193,7 +193,7 @@ async function stopBilling(tx, userId, stripe) {
   }
 }
 
-export async function accountRoutes(app, { db, config, stripe }) {
+export async function accountRoutes(app, { db, stripe }) {
   app.delete(
     "/api/account",
     {
@@ -234,9 +234,7 @@ export async function accountRoutes(app, { db, config, stripe }) {
         // enrolments, progress, workouts, skills and check-ins. Payment rows detach.
         await tx.query("DELETE FROM users WHERE id=$1", [user.id]);
       });
-      reply.clearCookie(config.production ? "__Host-jathleteb" : "jathleteb", {
-        path: "/",
-      });
+      reply.clearSession();
       return { ok: true };
     },
   );
