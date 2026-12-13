@@ -22,7 +22,7 @@ Public frontend code is downloadable and inspectable by design. Minification and
 
 ## Location and privacy
 
-Production photographs are exported without EXIF, XMP or IPTC metadata. The build verification rejects future public image exports containing these metadata blocks. No geolocation API, analytics script, social embed or third-party font request is used by the application.
+Production photographs are exported without EXIF, XMP or IPTC metadata. The build verification rejects future public image exports containing these metadata blocks. No geolocation API, social embed or third-party font request is used by the application. The only analytics is cookieless Vercel Web Analytics on the homepage and the terms, privacy and copyright pages, served from the same origin; it counts page views in aggregate only and does not build personal profiles.
 
 This does not anonymize the photographs: recognizable people and places can still reveal context. Hosting providers still receive network information such as visitor IP addresses; disabling browser geolocation does not hide that information. A visitor following an external social or checkout link enters that provider's own privacy and security boundary.
 

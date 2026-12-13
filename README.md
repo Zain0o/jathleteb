@@ -49,7 +49,7 @@ For private-repository deployments, GitHub must attribute the commit author to t
 - Asset source information and biography evidence: `docs/RESEARCH.md` and `research/linktree.json`.
 - Skill selection and the design specification: `docs/SKILLS.md`, `docs/DESIGN.md`.
 
-This branch routes programme actions into the JATHLETEB learning preview. Published prices and programme details remain reference content; sample lessons are not Josh's final paid instruction. The level finder maps clean reps to published coaching thresholds and stores nothing. The learning API stores only records the signed-in student submits. The site uses a dark-only design, no analytics trackers and no social embeds.
+This branch routes programme actions into the JATHLETEB learning preview. Published prices and programme details remain reference content; sample lessons are not Josh's final paid instruction. The level finder maps clean reps to published coaching thresholds and stores nothing. The learning API stores only records the signed-in student submits. The site uses a dark-only design and no social embeds. The homepage and the terms, privacy and copyright pages use cookieless Vercel Web Analytics, which counts page views in aggregate only and does not build personal profiles.
 
 ## Local archive
 
