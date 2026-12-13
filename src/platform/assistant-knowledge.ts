@@ -187,7 +187,7 @@ const entries: Entry[] = [
       "when will my plan",
     ],
     reply:
-      "Josh reviews every personalised plan himself and sends it within 48 hours of your training details. If it's taking longer than expected, your account will tell you, with a new expected time within 48 hours.",
+      "Josh reviews every personalised plan himself and sends it within 48 hours after you’ve both paid and submitted your training details. If it takes longer, check your account for an update.",
   },
   {
     id: "age",

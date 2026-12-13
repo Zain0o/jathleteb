@@ -184,6 +184,11 @@ try {
     await expect(
       page.getByRole("heading", { name: "THANK YOU. JOSH HAS YOUR DETAILS." }),
     ).toBeVisible();
+    await expect(
+      page.getByText(
+        /within 48 hours after you’ve both paid and submitted your training details/,
+      ),
+    ).toBeVisible();
     assert.equal(submitted.aiConsent, false);
     assert.equal(submitted.age, "18+");
     assert.equal(submitted.guardianConsent, undefined);

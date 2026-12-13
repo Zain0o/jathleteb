@@ -365,7 +365,9 @@ async function checkLearner(browser, label) {
   try {
     await page.clock.setFixedTime(new Date("2026-11-14T12:00:00Z"));
     await page.goto(`${origin}/learn`);
-    await expect(page.locator(".weekly-target strong")).toHaveText("1 / 3");
+    await expect(page.locator(".weekly-workouts p")).toHaveText(
+      "1 workout completed",
+    );
     await page
       .getByRole("link", { name: "Log a workout", exact: true })
       .click();
@@ -447,7 +449,9 @@ async function checkLearner(browser, label) {
       .getByRole("navigation", { name: "Learning navigation" })
       .getByRole("link", { name: "Dashboard", exact: true })
       .click();
-    await expect(page.locator(".weekly-target strong")).toHaveText("2 / 3");
+    await expect(page.locator(".weekly-workouts p")).toHaveText(
+      "2 workouts completed",
+    );
     console.log(
       `PASS ${label}: future workouts do not count; Repeat prepares today's editable workout and saves once`,
     );

@@ -326,7 +326,7 @@
 }
 .course-catalogue article,
 .continue-course,
-.weekly-target {
+.weekly-workouts {
   background: #191c19;
 }
 .course-catalogue article > div {
@@ -509,11 +509,11 @@
   .continue-course .academy-button {
     width: 100%;
   }
-  .weekly-target {
+  .weekly-workouts {
     padding: 18px;
     gap: 10px;
   }
-  .weekly-target a.academy-secondary {
+  .weekly-workouts a.academy-secondary {
     padding-inline: 12px;
     font-size: 13px;
   }

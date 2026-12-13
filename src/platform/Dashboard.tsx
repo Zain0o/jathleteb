@@ -73,24 +73,11 @@ export function Dashboard({ data, prefix }: { data: Data; prefix: string }) {
             </a>
           </div>
         )}
-        <section className="weekly-target">
-          <h2>WEEKLY TARGET</h2>
+        <section className="weekly-workouts">
+          <h2>THIS WEEK</h2>
           <p>
-            <strong>{count} / 3</strong> workouts
-          </p>
-          <div className="target-track" aria-hidden="true">
-            {[1, 2, 3].map((n) => (
-              <span key={n} data-done={count >= n} />
-            ))}
-          </div>
-          <p>
-            {count >= 3
-              ? "Weekly target reached."
-              : count === 2
-                ? "One workout to go."
-                : count === 1
-                  ? "Two workouts to go."
-                  : "Log your first workout this week."}
+            <strong>{count}</strong>{" "}
+            {count === 1 ? "workout completed" : "workouts completed"}
           </p>
           <a className="academy-secondary" href={`${prefix}/workouts`}>
             Log a workout

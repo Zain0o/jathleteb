@@ -159,8 +159,9 @@ export function TrainingIntake({ demo = false }: { demo?: boolean }) {
               </p>
               {personalised(offer) && (
                 <p>
-                  Josh sends personalised plans within 48 hours. You’ll find
-                  yours in your account.
+                  Josh sends your personalised plan to your account within 48
+                  hours after you’ve both paid and submitted your training
+                  details.
                 </p>
               )}
               <Recommendation />

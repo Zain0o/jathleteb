@@ -365,7 +365,7 @@ body:has(.workspace-dialog[open]) {
   height: 290px;
 }
 .academy progress,
-.weekly-target strong,
+.weekly-workouts strong,
 .progress-summary strong {
   font-variant-numeric: tabular-nums;
 }
