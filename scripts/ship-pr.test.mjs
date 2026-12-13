@@ -165,7 +165,6 @@ test("dirty, protected, detached or stale-base checkouts never ship", () => {
     { branch: "" },
     { branch: "main" },
     { branch: "V1-WEBSITE" },
-    { branch: BASE },
     { remoteBase: mergeSha },
   ]) {
     const h = harness();
@@ -189,7 +188,7 @@ test("failed verification never merges", () => {
   }
 });
 
-test("code, review or feature base changes during checks never merge", () => {
+test("code, review or PR base changes during checks never merge", () => {
   for (const mutate of [
     (s) => {
       s.dirty = true;
@@ -252,7 +251,7 @@ test("required reviews, requested changes, drafts and blocked PRs never merge", 
     { state: "CLOSED" },
     { latestReviews: [{ state: "CHANGES_REQUESTED" }] },
     { baseRefOid: mergeSha },
-    { baseRefName: "main" },
+    { baseRefName: "feature-course-branch" },
     { headRefOid: mergeSha },
     { isCrossRepository: true },
   ]) {
@@ -265,8 +264,8 @@ test("required reviews, requested changes, drafts and blocked PRs never merge", 
 
 test("an existing PR against any other base is never retargeted or merged", () => {
   const h = harness();
-  h.state.pr.baseRefName = "main";
-  assert.throws(h.run, /targeting feature-course-branch only/);
+  h.state.pr.baseRefName = "feature-course-branch";
+  assert.throws(h.run, /targeting main only/);
   assert.equal(merges(h).length, 0);
   assert.equal(
     h.calls.some(([p, a]) => p === "gh" && ["edit", "create"].includes(a[1])),
@@ -274,7 +273,7 @@ test("an existing PR against any other base is never retargeted or merged", () =
   );
 });
 
-test("successful pipelines create or reuse a feature PR and merge only the checked head", () => {
+test("successful pipelines create or reuse a PR against main and merge only the checked head", () => {
   for (const existing of [false, true]) {
     const h = harness({ existing });
     const result = h.run();
@@ -294,7 +293,7 @@ test("successful pipelines create or reuse a feature PR and merge only the check
         "pr",
         "create",
         "--base",
-        BASE,
+        "main",
         "--head",
         "codex/delete-account",
         "--title",
@@ -331,7 +330,7 @@ test("queued, unconfirmed or mismatched merges never report success", () => {
     { state: "OPEN" },
     { mergeCommit: null },
     { headRefOid: mergeSha },
-    { baseRefName: "main" },
+    { baseRefName: "feature-course-branch" },
   ]) {
     const h = harness();
     Object.assign(h.state.merged, change);
