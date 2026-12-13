@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import Stripe from "stripe";
 import {
   intakeSchema,
   coachingRules,
@@ -7,6 +8,7 @@ import {
   progressionRule,
 } from "./training-policy.mjs";
 import { turnaround } from "./plan-reviews.mjs";
+import { migrateOrderPaidAt } from "./migrations/0020-order-paid-at.mjs";
 
 const base = {
   experience: "Two years of bar training",
@@ -107,7 +109,20 @@ test("paid personalised plans are due within 48 hours, then show a late message,
   );
 });
 
-test("the questionnaire alone makes no delivery promise; a paid £50 order starts the 48 hours", async (t) => {
+test("the SQLite paid_at migration preserves legacy rows and runs twice safely", async (t) => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(`CREATE TABLE orders(status TEXT, created_at TEXT);
+    INSERT INTO orders VALUES('paid','2026-12-01T10:00:00Z')`);
+  await migrateOrderPaidAt(db);
+  await migrateOrderPaidAt(db);
+  const row = db.prepare("SELECT * FROM orders").get();
+  assert.equal(row.paid_at, null);
+  assert.equal(row.created_at, "2026-12-01T10:00:00Z");
+});
+
+test("both £50 plan views count 48 hours from the later of payment and intake", async (t) => {
   const { mkdtemp, rm } = await import("node:fs/promises");
   const os = await import("node:os");
   const path = await import("node:path");
@@ -124,8 +139,15 @@ test("the questionnaire alone makes no delivery promise; a paid £50 order start
     production: false,
     devMail: false,
     mediaDirectory: directory,
+    stripeWebhookSecret: "whsec_local_fixture",
   };
-  const app = await buildApp({ db, config, sendNotice: async () => {} });
+  const stripe = new Stripe("sk_test_local_fixture");
+  const app = await buildApp({
+    db,
+    config,
+    stripe,
+    sendNotice: async () => {},
+  });
   t.after(async () => {
     await app.close();
     await db.close();
@@ -167,27 +189,90 @@ test("the questionnaire alone makes no delivery promise; a paid £50 order start
     (await customer.call("/api/training-intakes"))
       .json()
       .intakes.find((i) => i.id === id);
-  // Not bought: no promise, no late state, nothing overdue for Josh.
-  assert.equal((await mine(first)).expected_by, undefined);
-  assert.equal((await mine(first)).late, undefined);
-  await db.query(
-    "INSERT INTO orders(id,user_id,course_id,status,payment_intent,created_at) VALUES($1,$2,'customised-plan','paid','pi_turnaround',now())",
-    [randomUUID(), customer.id],
-  );
-  const paid = await mine(first);
-  assert.equal(paid.late, false);
-  assert.ok(new Date(paid.expected_by) > new Date());
-  assert.ok(
-    (await coach.call("/api/admin/plan-reviews"))
+  const checkBoth = async (id, expected, late) => {
+    const review = (await coach.call("/api/admin/plan-reviews"))
       .json()
-      .items.find((i) => i.intake_id === first).expected_by,
+      .items.find((i) => i.intake_id === id);
+    for (const row of [await mine(id), review]) {
+      assert.equal(row.late, late);
+      assert.equal(row.expected_by, expected);
+    }
+  };
+  await checkBoth(first, undefined, undefined);
+
+  const hour = 3600 * 1000;
+  const now = Math.floor(Date.now() / 1000) * 1000;
+  const at = (hours) => new Date(now + hours * hour).toISOString();
+  const orderId = randomUUID();
+  await db.query("UPDATE training_intakes SET created_at=$1 WHERE id=$2", [
+    at(-60),
+    first,
+  ]);
+  await db.query(
+    "INSERT INTO orders(id,user_id,course_id,status,session_id,created_at) VALUES($1,$2,'customised-plan','pending','cs_turnaround',$3)",
+    [orderId, customer.id, at(-72)],
   );
+  const webhook = async (type, hours, payment_status) => {
+    const payload = JSON.stringify({
+      id: randomUUID(),
+      type,
+      livemode: false,
+      created: (now + hours * hour) / 1000,
+      data: {
+        object: {
+          id: "cs_turnaround",
+          metadata: { orderId },
+          client_reference_id: orderId,
+          mode: "payment",
+          livemode: false,
+          payment_status,
+          payment_intent: "pi_turnaround",
+          amount_total: 5000,
+          currency: "gbp",
+        },
+      },
+    });
+    const response = await app.inject({
+      url: "/api/stripe/webhook",
+      method: "POST",
+      payload,
+      headers: {
+        "content-type": "application/json",
+        "stripe-signature": stripe.webhooks.generateTestHeaderString({
+          payload,
+          secret: config.stripeWebhookSecret,
+        }),
+      },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+  };
+  await webhook("checkout.session.completed", -59, "unpaid");
+  await checkBoth(first, undefined, undefined);
+  // Delayed delivery and a second success event must not move the payment time.
+  await webhook("checkout.session.async_payment_succeeded", -3, "paid");
+  await webhook("checkout.session.async_payment_succeeded", -1, "paid");
+  // Reapplying the migration must preserve the original payment time.
+  await migrateOrderPaidAt(db);
+  await checkBoth(first, at(45), false);
+
   // A newer personalised request replaces the older one's promise.
   const second = (
     await customer.call("/api/training-intakes", "POST", intake)
   ).json().id;
-  assert.equal((await mine(first)).expected_by, undefined);
-  assert.ok((await mine(second)).expected_by);
+  await checkBoth(first, undefined, undefined);
+  const submitted = Date.parse((await mine(second)).created_at);
+  await checkBoth(second, new Date(submitted + 48 * hour).toISOString(), false);
+
+  // Legacy paid rows retain their creation-time fallback and late window.
+  await db.query("UPDATE orders SET paid_at=NULL, created_at=$1 WHERE id=$2", [
+    at(-51),
+    orderId,
+  ]);
+  await db.query("UPDATE training_intakes SET created_at=$1 WHERE id=$2", [
+    at(-54),
+    second,
+  ]);
+  await checkBoth(second, at(45), true);
 });
 
 test("drafting rules carry Josh's goal guidance and his moving-up rule", () => {
