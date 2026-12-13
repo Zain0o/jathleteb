@@ -1,8 +1,8 @@
 # Email DNS setup for jathleteb.com
 
-Resend is provisioned on the free plan in Ireland (`eu-west-1`). Its domain verification is currently **not started**. These records were returned by Resend for this account on 2 November 2026. They are public DNS records, not API credentials.
+The [12 November audit](PRODUCTION_READINESS.md) recorded the Resend domain as verified. The [operations rehearsal](PRODUCTION_OPERATIONS.md) tested verification and password reset with a controlled inbox. Recheck the current sender and DNS before making changes.
 
-The domain owner or their DNS administrator needs to add the following records in the DNS dashboard. Names below are relative to `jathleteb.com`; some dashboards append the domain automatically.
+These are the original records returned by Resend in Ireland on 2 November 2026. Names below are relative to `jathleteb.com`; some dashboards append the domain automatically.
 
 | Type  | Name / host         | Value / target                                                                                                                                                                                                               | TTL  |
 | ----- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
@@ -12,6 +12,6 @@ The domain owner or their DNS administrator needs to add the following records i
 
 Keep existing website records and inbox-routing records. These additions verify outbound account emails; receiving email is disabled in this Resend setup. If a record with the same name already exists, review it before replacing it.
 
-Once the records are published, open the [Resend resource dashboard](https://vercel.com/d/dashboard/integrations/resend/icfg_fqJiXyjgvb4toORTPvRKXUn2/resources/ir_WDIds7jIuaKdIWTA), start domain verification and confirm each record passes. Actual verification and password-reset delivery must then be tested through the connected API before public account launch.
+If re-verification is needed, open the [Resend resource dashboard](https://vercel.com/d/dashboard/integrations/resend/icfg_fqJiXyjgvb4toORTPvRKXUn2/resources/ir_WDIds7jIuaKdIWTA), start domain verification and confirm each record passes. Actual verification and password-reset delivery must then be tested through the connected API before public account launch.
 
 No DNS changes or outgoing emails were performed during provisioning.

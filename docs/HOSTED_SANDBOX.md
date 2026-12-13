@@ -2,7 +2,7 @@
 
 > Historical rehearsal record. Current live-service and email-domain findings are in [production readiness](PRODUCTION_READINESS.md), checked 12 November 2026. The email-verification limits below describe the original sandbox setup and do not describe the current live-checkout sender.
 
-A hosted copy of the full platform (website, learning workspace and API on one origin) was set up on 12 November 2026 for rehearsal. It takes **Stripe sandbox payments only**. It is not the public site: `main` and the Vercel production deployment are unchanged, and the public site does not link to it. The address is unlisted, not access-controlled: anyone who has it can reach the sign-in pages and the published test programme.
+A hosted copy of the full platform (website, learning workspace and API on one origin) was set up on 12 November 2026 for rehearsal. It takes **Stripe sandbox payments only**. The rehearsal did not change the public site or the static Vercel preview. The address is unlisted, not access-controlled: anyone who has it can reach the sign-in pages and the published test programme.
 
 | Piece           | Where                                                                                               | Notes                                                                                      |
 | --------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
@@ -29,7 +29,7 @@ One published programme, "Sandbox test programme", remains so that wallet paymen
 
 ## Known limits of this setup
 
-These are acceptable for rehearsal and are launch gates for real customers.
+These limits describe the November rehearsal. The [launch checklist](LAUNCH_CHECKLIST.md#client-ips-and-rate-limits) covers current proxy settings and the separate Stripe rate limit. Verify the deployed configuration before launch.
 
 - **The free host sleeps** after about 15 minutes without traffic. The first request then takes up to a minute, and a Stripe webhook arriving during sleep is delayed until Stripe retries.
 - **Email reaches only the Resend account owner** until the [DNS records for `jathleteb.com`](EMAIL_DNS_SETUP.md) are added and the sender is switched to that domain. Until then nobody else can verify an account, so nobody else can buy.
@@ -37,7 +37,7 @@ These are acceptable for rehearsal and are launch gates for real customers.
 - **Region:** the API runs in Frankfurt and the database in London. Record both in the privacy notice before launch.
 - **No backups** on the free database plan, and it pauses after about a week without use. It was found paused on 12 November and restored by the owner.
 - **Coach sign-in:** the only coach account is the temporary one used for the run; its random password was discarded. Create the real coach login with `npm run coach:create` against the hosted database before use.
-- **Not rehearsed on the hosted origin:** the £200 monthly subscription, renewals and failed renewals, cancellation and the Customer Portal, disputes, delayed payments, password reset and real verification email. The subscription, duplicate-subscription refusal and portal were exercised locally against the same sandbox; the rest of the deployed-origin rehearsal in [Supabase setup](SUPABASE_SETUP.md) is still to do.
+- **Not rehearsed on the hosted origin:** the legacy monthly subscription, renewals and failed renewals, cancellation and the Customer Portal, disputes, delayed payments, password reset and real verification email. The subscription, duplicate-subscription refusal and portal were exercised locally against the same sandbox; the rest of the deployed-origin rehearsal in [Supabase setup](SUPABASE_SETUP.md) is still to do.
 - Apple Pay and Google Pay were not completed. The Apple Pay button renders on the sandbox Checkout page in iOS Simulator Safari; Google Pay is enabled in the sandbox only.
 
 Before real sales: an always-on host, verified email, the live Stripe account configured to match the sandbox (prices, webhook endpoint, wallets, Customer Portal) with the explicit live-payment opt-in, a paid database plan with tested backups of both the database and the Storage objects, Josh's final content, coach access controls, monitoring and ingress abuse controls, and the trader details and purchase, cancellation and privacy wording described under "Before paid launch" in [Supabase setup](SUPABASE_SETUP.md) and in [SECURITY.md](../SECURITY.md).

@@ -8,7 +8,7 @@ Selected and read in full:
 - Design Taste Frontend: athletic direction, typography, responsive composition, purposeful motion, contrast and reduced-motion checks.
 - Emil Design Engineering: short responsive control transitions, precise easing, touch-safe hover behavior and animation cleanup.
 - Imagegen: internal layout concept generation. Original client photos are used in the production site.
-- Vercel Deployments / CI/CD: intended account, project and commit checks; Git-connected production deployment and inspection.
+- Vercel Deployments / CI/CD: intended account, project and commit checks; Git-connected static previews and inspection. See the [launch checklist](LAUNCH_CHECKLIST.md) for the planned Render deployment.
 
 Sites was inspected, but its Cloudflare hosting workflow is not used because the user explicitly requested GitHub and Vercel. App integrations for unrelated services, native app skills, finance workflows, ad campaigns and audit-only planning skills do not help implement this brief. Combining every frontend skill would introduce conflicting design and implementation rules, so the selected set owns the work.
 
