@@ -21,7 +21,7 @@ function run(program, args) {
 
 export function quickCheck({ prePush = false } = {}) {
   const head = git(["rev-parse", "HEAD"]);
-  const base = git(["merge-base", "HEAD", "origin/feature-course-branch"]);
+  const base = git(["merge-base", "HEAD", "origin/main"]);
   const ranges = [[`${base}...HEAD`]];
   if (prePush) {
     if (git(["status", "--porcelain", "--untracked-files=all"]))
