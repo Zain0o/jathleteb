@@ -131,13 +131,13 @@
       "title": "Pause-rep push-ups",
       "exercises": ["Pause-rep push-ups"]
     },
-    "pike-holds-at-bottom": {
+    "pike-holds": {
+      "title": "Pike hold",
+      "exercises": ["Pike hold (top)"]
+    },
+    "pike-holds-at-the-bottom": {
       "title": "Pike hold (bottom)",
       "exercises": ["Pike hold (bottom)"]
-    },
-    "pike-holds-at-top": {
-      "title": "Pike hold (top)",
-      "exercises": ["Pike hold (top)"]
     },
     "pike-push-ups": {
       "title": "Pike push-ups",
