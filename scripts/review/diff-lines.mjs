@@ -17,39 +17,102 @@ export function isIgnoredPath(file, extra = []) {
 // Parse a unified diff into per-file added and removed lines with their line numbers.
 export function parseDiff(text) {
   const files = new Map();
-  let cur = null, oldLine = 0, newLine = 0;
+  let cur = null,
+    oldLine = 0,
+    newLine = 0;
   for (const raw of String(text || "").split("\n")) {
     if (raw.startsWith("diff --git ")) {
       const m = /^diff --git a\/(.+?) b\/(.+)$/.exec(raw);
-      cur = { path: m ? m[2] : "", oldPath: m ? m[1] : "", status: "modified", added: [], removed: [], lines: [] };
+      cur = {
+        path: m ? m[2] : "",
+        oldPath: m ? m[1] : "",
+        status: "modified",
+        added: [],
+        removed: [],
+        lines: [],
+      };
       if (cur.path) files.set(cur.path, cur);
       continue;
     }
     if (!cur) continue;
-    if (raw.startsWith("new file mode")) { cur.status = "added"; cur.lines.push(raw); continue; }
-    if (raw.startsWith("deleted file mode")) { cur.status = "deleted"; cur.lines.push(raw); continue; }
-    if (raw.startsWith("rename from ") || raw.startsWith("rename to ")) { cur.status = "renamed"; cur.lines.push(raw); continue; }
-    if (raw.startsWith("--- ") || raw.startsWith("+++ ") || raw.startsWith("index ") || raw.startsWith("similarity index") || raw.startsWith("Binary files")) {
+    if (raw.startsWith("new file mode")) {
+      cur.status = "added";
+      cur.lines.push(raw);
+      continue;
+    }
+    if (raw.startsWith("deleted file mode")) {
+      cur.status = "deleted";
+      cur.lines.push(raw);
+      continue;
+    }
+    if (raw.startsWith("rename from ") || raw.startsWith("rename to ")) {
+      cur.status = "renamed";
+      cur.lines.push(raw);
+      continue;
+    }
+    if (
+      raw.startsWith("--- ") ||
+      raw.startsWith("+++ ") ||
+      raw.startsWith("index ") ||
+      raw.startsWith("similarity index") ||
+      raw.startsWith("Binary files")
+    ) {
       if (raw.startsWith("Binary files")) cur.binary = true;
       continue;
     }
     const h = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(raw);
-    if (h) { oldLine = Number(h[1]); newLine = Number(h[2]); cur.lines.push(raw); continue; }
+    if (h) {
+      oldLine = Number(h[1]);
+      newLine = Number(h[2]);
+      cur.lines.push(raw);
+      continue;
+    }
     if (raw.startsWith("\\")) continue;
-    if (raw.startsWith("+")) { cur.added.push({ line: newLine, text: raw.slice(1) }); cur.lines.push(raw); newLine++; continue; }
-    if (raw.startsWith("-")) { cur.removed.push({ line: oldLine, text: raw.slice(1) }); cur.lines.push(raw); oldLine++; continue; }
-    if (raw.startsWith(" ")) { cur.lines.push(raw); oldLine++; newLine++; }
+    if (raw.startsWith("+")) {
+      cur.added.push({ line: newLine, text: raw.slice(1) });
+      cur.lines.push(raw);
+      newLine++;
+      continue;
+    }
+    if (raw.startsWith("-")) {
+      cur.removed.push({ line: oldLine, text: raw.slice(1) });
+      cur.lines.push(raw);
+      oldLine++;
+      continue;
+    }
+    if (raw.startsWith(" ")) {
+      cur.lines.push(raw);
+      oldLine++;
+      newLine++;
+    }
   }
   return { files };
 }
 
 export function git(args, cwd = process.cwd()) {
-  return execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
+  return execFileSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
 }
 
 // Diff of the pull request: merge base of base and head, to head. Three-dot keeps main's own changes out.
 export function prDiff(base, head, cwd = process.cwd()) {
-  return git(["diff", "--no-color", "--unified=3", "--find-renames", base + "..." + head], cwd);
+  return git(
+    [
+      "diff",
+      "--no-color",
+      "--unified=3",
+      "--find-renames",
+      base + "..." + head,
+    ],
+    cwd,
+  );
 }
 
-export const norm = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
+export const norm = (s) =>
+  String(s ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
