@@ -39,14 +39,14 @@ jobs:
       pull-requests: write
     steps:
       - name: Check out the pull request head
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
@@ -126,14 +126,14 @@ jobs:
       pull-requests: write
     steps:
       - name: Check out the pull request head
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
@@ -149,7 +149,7 @@ jobs:
 
       - name: Restore OpenCode
         id: oc-cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.local/opencode
           key: opencode-${{ runner.os }}-${{ env.OPENCODE_VERSION }}
@@ -180,13 +180,13 @@ jobs:
           # Zero-retention fallback (OpenRouter free model, ZDR endpoints only) for when the OpenCode free
           # allowance is used up; OpenCode buckets it per IP and GitHub runners share IPs. Free key, no card.
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          REVIEW_MODELS: ${{ vars.AI_REVIEW_MODELS || 'openrouter/meta/muse-ember-1.1:free,openrouter/z-ai/glm-5.3:free' }}
+          REVIEW_MODELS: ${{ vars.AI_REVIEW_MODELS || 'openrouter/z-ai/glm-5.3:free,opencode/deepseek-v4.1-flash-free' }}
           REVIEW_OUT: ${{ runner.temp }}/review-ai.json
         run: node "$RUNNER_TEMP/reviewer/scripts/review/ai-review.mjs"
 
       - name: Upload findings for the merge gate and t3-repair
         if: success() || failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: review-ai
           path: ${{ runner.temp }}/review-ai.json
@@ -202,11 +202,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - name: Unit tests for the review scripts
@@ -224,11 +224,11 @@ jobs:
       run:
         working-directory: ${{ vars.REVIEW_APP_DIR || '.' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - name: Install dependencies

@@ -30,8 +30,8 @@ export const BLOCKING = new Set([
 // OpenRouter :free models on zero-data-retention endpoints. The OpenCode free tier is rate-limited per
 // egress IP and GitHub runners are exhausted, and glm-5.3:free (Decart) returned upstream 429s on 14 Dec 2026.
 export const DEFAULT_MODELS = [
-  "openrouter/meta/muse-ember-1.1:free",
   "openrouter/z-ai/glm-5.3:free",
+  "opencode/deepseek-v4.1-flash-free",
 ];
 export const OPENROUTER_RETRY_MS = Number(
   process.env.REVIEW_OPENROUTER_RETRY_MS || 20000,
