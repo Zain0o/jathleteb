@@ -3,7 +3,10 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
-RUN npm run check && npm run test:platform && npm run build
+# Type check and build only. The platform test suite runs in GitHub Actions
+# (Website checks -> scripts/platform-ci.mjs) and the local Dagger checks before
+# merge; running it here exceeded Render's 8 GiB build memory limit.
+RUN npm run check && npm run build
 
 FROM node:24-alpine AS runtime
 WORKDIR /app
