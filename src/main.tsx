@@ -1,6 +1,7 @@
 import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import { Analytics } from "@vercel/analytics/react";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 import "@fontsource/barlow-condensed/latin-800.css";
 import "@fontsource/barlow-condensed/latin-800-italic.css";
 import "@fontsource/manrope/latin-400.css";
@@ -38,12 +39,15 @@ const tree = (
       <App policy={policy} notFound={!publicPage} />
     )}
     {import.meta.env.PROD && publicPage && (
-      <Analytics
-        beforeSend={(event) => ({
-          ...event,
-          url: window.location.origin + window.location.pathname,
-        })}
-      />
+      <>
+        <Analytics
+          beforeSend={(event) => ({
+            ...event,
+            url: window.location.origin + window.location.pathname,
+          })}
+        />
+        <SpeedInsights />
+      </>
     )}
   </React.StrictMode>
 );
