@@ -16,6 +16,7 @@ import { mediaRoutes } from "./media.mjs";
 import { paymentRoutes } from "./payments.mjs";
 import { fail } from "./security.mjs";
 import { coachingRoutes, validateCoachingConfig } from "./coaching.mjs";
+import { validateCoursePriceConfig } from "./course-prices.mjs";
 import { planReviewRoutes } from "./plan-reviews.mjs";
 import { trialRoutes } from "./trial.mjs";
 import { assistantGuideRoutes } from "./assistant-guides.mjs";
@@ -32,6 +33,7 @@ export async function buildApp({
   writeError = (line) => console.error(line),
 }) {
   validateCoachingConfig(config);
+  validateCoursePriceConfig(config);
   const app = Fastify({
     logger: false,
     bodyLimit: 1024 * 1024,

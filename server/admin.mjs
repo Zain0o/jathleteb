@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { fail } from "./security.mjs";
 import { coachingClients, retestsForCoach } from "./progress.mjs";
+import { resolveCoursePriceId } from "./course-prices.mjs";
 const courseSchema = z.object({
   title: z.string().trim().min(1).max(120),
   level: z.enum(["beginner", "intermediate", "advanced", "any"]),
@@ -83,9 +84,12 @@ export async function adminRoutes(app, { db, config }) {
       limits: { mediaMaxMb: config.mediaMaxMb },
     };
   });
-  function validatePublish(b) {
-    if (b.published && !b.sample && !b.price_id)
-      fail(400, "A paid programme needs a Stripe Price ID before publication.");
+  function validatePublish(b, product = "course") {
+    if (!b.published || b.sample || b.price_id) return;
+    // In test mode an environment Price is enough to publish a product; live
+    // checkout still needs the Price ID stored on the course row.
+    if (resolveCoursePriceId({ product, price_id: null }, config)) return;
+    fail(400, "A paid programme needs a Stripe Price ID before publication.");
   }
   app.post(
     "/api/admin/courses",
@@ -116,7 +120,6 @@ export async function adminRoutes(app, { db, config }) {
     { preHandler: app.requireCoach },
     async (request) => {
       const b = courseSchema.parse(request.body);
-      validatePublish(b);
       await db.transaction(async (tx) => {
         const previous = (
           await tx.query(
@@ -125,6 +128,7 @@ export async function adminRoutes(app, { db, config }) {
           )
         ).rows[0];
         if (!previous) fail(404, "Course not found.");
+        validatePublish(b, previous.product);
         if (previous.product !== "course" && b.sample)
           fail(
             400,

@@ -50,6 +50,13 @@ const config = {
   coachingMonthlyPriceId: process.env.COACHING_MONTHLY_PRICE_ID,
   coachingFourWeekPriceId: process.env.COACHING_FOUR_WEEK_PRICE_ID,
   coachingTwelveWeekPriceId: process.env.COACHING_TWELVE_WEEK_PRICE_ID,
+  // Test-mode course Prices, keyed by course product. Live checkout keeps
+  // using the Price stored on the course row.
+  coursePriceIds: {
+    programme: process.env.COURSE_PRICE_ID_PROGRAMME,
+    routine: process.env.COURSE_PRICE_ID_ROUTINE,
+    customised: process.env.COURSE_PRICE_ID_CUSTOM,
+  },
   // Legacy: new monthly subscriptions stay off unless explicitly re-enabled.
   coachingMonthlySales: process.env.COACHING_MONTHLY_SALES === "1",
   coachingCapacity: process.env.COACHING_CAPACITY

@@ -28,7 +28,9 @@ Migration `0012-programme-catalogue` creates the ten programme rows. Migration `
 
 ## Before selling
 
-Create test-mode Prices (£250, £25, £50), check each amount and currency in Stripe, add the IDs to the matching rows and upload the routine PDFs and guides. Course checkout uses the configured Price ID. Publish each product only after resolving its open terms below. Exercise purchase, refund and dispute end to end on the hosted sandbox before switching to live keys.
+Create test-mode Prices (£250, £25, £50), check each amount and currency in Stripe, add the IDs to the matching rows and upload the routine PDFs and guides. Publish each product only after resolving its open terms below. Exercise purchase, refund and dispute end to end on the hosted sandbox before switching to live keys.
+
+While the server uses a Stripe **test** key (`liveMode` is false), course checkout takes the Price for `programme`, `routine` and `customised` rows from the server-only `COURSE_PRICE_ID_PROGRAMME`, `COURSE_PRICE_ID_ROUTINE` and `COURSE_PRICE_ID_CUSTOM` variables, never from the row. This keeps a test key away from the live Price IDs stored in the database. If a product's variable is empty, that product is not purchasable in test mode; there is no fallback to the stored Price. With a live key, checkout uses the `price_id` stored on the matching course row, as before. Original `course` rows use their stored `price_id` in both modes. A test-mode coach can publish a programme, routine or customised product with an environment Price and no row Price; the row Price is only required before live sales.
 
 ## Open points for Josh
 

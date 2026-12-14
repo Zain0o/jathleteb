@@ -80,12 +80,18 @@ test("weekly PDFs, 12-week programmes and £50 plans sell with their own terms a
     url: "https://checkout.stripe.com/c/pay/fixture",
   });
   const notices = [];
+  const coursePriceIds = {
+    programme: "price_TestProgramme",
+    routine: "price_TestRoutine",
+    customised: "price_TestCustom",
+  };
   const config = {
     origin: "http://127.0.0.1:5173",
     production: false,
     devMail: false,
     mediaDirectory: directory,
     stripeWebhookSecret: "whsec_local_fixture",
+    coursePriceIds,
   };
   const app = await buildApp({
     db,
@@ -208,6 +214,9 @@ test("weekly PDFs, 12-week programmes and £50 plans sell with their own terms a
 
   // £25 routine: its own wording on Stripe, the order and the confirmation email.
   const routine = await buy(buyer, "routine-beginner");
+  // The environment test Price is used instead of the stored live Price.
+  assert.equal(lastCheckout.line_items[0].price, coursePriceIds.routine);
+  assert.notEqual(lastCheckout.line_items[0].price, "price_Routine");
   assert.equal(
     lastCheckout.custom_text.submit.message,
     purchaseNotices.routine,
@@ -260,6 +269,8 @@ test("weekly PDFs, 12-week programmes and £50 plans sell with their own terms a
 
   // £250 programme: opened when the sessions are first returned.
   const programme = await buy(buyer, "beginner-3-day-bodyweight");
+  assert.equal(lastCheckout.line_items[0].price, coursePriceIds.programme);
+  assert.notEqual(lastCheckout.line_items[0].price, "price_Programme");
   assert.equal(
     lastCheckout.custom_text.submit.message,
     purchaseNotices.programme,
@@ -364,6 +375,8 @@ test("weekly PDFs, 12-week programmes and £50 plans sell with their own terms a
     404,
   );
   const custom = await buy(buyer, "customised-plan");
+  assert.equal(lastCheckout.line_items[0].price, coursePriceIds.customised);
+  assert.notEqual(lastCheckout.line_items[0].price, "price_Custom");
   assert.equal(
     lastCheckout.custom_text.submit.message,
     purchaseNotices.customised,
@@ -505,4 +518,75 @@ test("weekly PDFs, 12-week programmes and £50 plans sell with their own terms a
     assert.equal(res.statusCode, 409);
     assert.match(res.json().error, /Josh has not yet confirmed/);
   }
+  // A missing test-mode variable makes the product unavailable, without
+  // charging or revealing the stored live Price.
+  for (const [product, courseId, storedPrice] of [
+    ["programme", "beginner-3-day-bodyweight", "price_Programme"],
+    ["routine", "routine-beginner", "price_Routine"],
+    ["customised", "customised-plan", "price_Custom"],
+  ]) {
+    const configured = coursePriceIds[product];
+    delete coursePriceIds[product];
+    const before = lastCheckout;
+    const response = await other.call("/api/checkout", "POST", {
+      courseId,
+      consent: true,
+    });
+    assert.equal(response.statusCode, 409, response.body);
+    assert.match(response.json().error, /not available for purchase yet/);
+    assert.equal(lastCheckout, before, "Stripe is not called without a Price");
+    assert.doesNotMatch(response.body, new RegExp(storedPrice));
+    coursePriceIds[product] = configured;
+  }
+  // Test mode can publish a product with only an environment Price, and it
+  // stays listed and purchasable without exposing any Price ID.
+  const routineRow = (
+    await db.query("SELECT * FROM courses WHERE id='routine-intermediate'")
+  ).rows[0];
+  assert.equal(routineRow.price_id, null);
+  const published = await coach.call(
+    "/api/admin/courses/routine-intermediate",
+    "PUT",
+    {
+      title: routineRow.title,
+      level: routineRow.level,
+      description: routineRow.description,
+      image: routineRow.image,
+      sample: false,
+      coaching: false,
+      published: true,
+      price_id: null,
+    },
+  );
+  assert.equal(published.statusCode, 200, published.body);
+  assert.equal(
+    (
+      await db.query(
+        "SELECT price_id FROM courses WHERE id='routine-intermediate'",
+      )
+    ).rows[0].price_id,
+    null,
+  );
+  const envBuyer = await actor();
+  const listed = (await envBuyer.call("/api/courses")).json().courses;
+  assert.ok(listed.some((c) => c.id === "routine-intermediate"));
+  assert.equal(
+    listed.some((c) => "price_id" in c),
+    false,
+  );
+  const envCheckout = await envBuyer.call("/api/checkout", "POST", {
+    courseId: "routine-intermediate",
+    consent: true,
+  });
+  assert.equal(envCheckout.statusCode, 200, envCheckout.body);
+  assert.equal(lastCheckout.line_items[0].price, coursePriceIds.routine);
+  // Live mode still uses the Price stored on the course row.
+  config.stripeKey = "sk_live_fixture";
+  const liveBuyer = await actor();
+  const liveCheckout = await liveBuyer.call("/api/checkout", "POST", {
+    courseId: "beginner-3-day-bodyweight",
+    consent: true,
+  });
+  assert.equal(liveCheckout.statusCode, 200, liveCheckout.body);
+  assert.equal(lastCheckout.line_items[0].price, "price_Programme");
 });
