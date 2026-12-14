@@ -180,7 +180,7 @@ jobs:
           # Zero-retention fallback (OpenRouter free model, ZDR endpoints only) for when the OpenCode free
           # allowance is used up; OpenCode buckets it per IP and GitHub runners share IPs. Free key, no card.
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          REVIEW_MODELS: ${{ vars.AI_REVIEW_MODELS || 'opencode/deepseek-v4.1-flash-free,opencode/hy4-flash-free,opencode/mimo-v2.6-flash-free,openrouter/z-ai/glm-5.3:free' }}
+          REVIEW_MODELS: ${{ vars.AI_REVIEW_MODELS || 'openrouter/meta/muse-ember-1.1:free,openrouter/z-ai/glm-5.3:free' }}
           REVIEW_OUT: ${{ runner.temp }}/review-ai.json
         run: node "$RUNNER_TEMP/reviewer/scripts/review/ai-review.mjs"
 

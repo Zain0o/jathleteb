@@ -27,12 +27,15 @@ export const BLOCKING = new Set([
   "payments",
   "data-loss",
 ]);
+// OpenRouter :free models on zero-data-retention endpoints. The OpenCode free tier is rate-limited per
+// egress IP and GitHub runners are exhausted, and glm-5.3:free (Decart) returned upstream 429s on 14 Dec 2026.
 export const DEFAULT_MODELS = [
-  "opencode/deepseek-v4.1-flash-free",
-  "opencode/hy4-flash-free",
-  "opencode/mimo-v2.6-flash-free",
+  "openrouter/meta/muse-ember-1.1:free",
   "openrouter/z-ai/glm-5.3:free",
 ];
+export const OPENROUTER_RETRY_MS = Number(
+  process.env.REVIEW_OPENROUTER_RETRY_MS || 20000,
+);
 // Whole review budget: stays under ubuntu-slim's 15-minute job cap, so a slow run ends as "unavailable", never red.
 const BUDGET_MS = Number(process.env.REVIEW_BUDGET_MS || 600000);
 const PER_MODEL_MS = Number(process.env.REVIEW_MODEL_TIMEOUT_MS || 240000);
@@ -596,9 +599,27 @@ async function main() {
     }
     const t0 = Date.now();
     const timeout = Math.min(PER_MODEL_MS, left);
-    const r = model.startsWith("openrouter/")
+    let r = model.startsWith("openrouter/")
       ? await runOpenRouter(model, promptFile, timeout)
       : runModel(model, promptFile, cwd, timeout);
+    // Free OpenRouter endpoints answer 429 when briefly rate-limited upstream; retry the same model once.
+    if (
+      model.startsWith("openrouter/") &&
+      r.status === 429 &&
+      BUDGET_MS - (Date.now() - started) > OPENROUTER_RETRY_MS + 60000
+    ) {
+      console.log(
+        model + ": 429, retrying once in " + OPENROUTER_RETRY_MS / 1000 + "s",
+      );
+      await new Promise((ok) => setTimeout(ok, OPENROUTER_RETRY_MS));
+      const again = await runOpenRouter(
+        model,
+        promptFile,
+        Math.min(PER_MODEL_MS, BUDGET_MS - (Date.now() - started)),
+      );
+      attempts.push(model + ": first try exit 429");
+      r = again;
+    }
     const j = extractJson(r.out);
     if (/Free usage limit reached/i.test(r.out + r.err)) freeExhausted = true;
     attempts.push(
