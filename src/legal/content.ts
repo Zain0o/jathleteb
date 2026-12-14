@@ -157,7 +157,7 @@ export const policies: Record<
         paragraphs: [
           "Connected accounts use an essential, HttpOnly sign-in cookie for up to seven days, with same-site protection and HTTPS in production. Verification and password-reset links expire after 30 minutes. Video grants expire after 90 seconds without renewal. Access expiry is not a promise that all associated records have already been deleted.",
           "Coach sign-in requires an authenticator code or unused backup code before access to the training workspace. Initial setup and incomplete security checks expire after ten minutes. Repeated failed security attempts cause a temporary account-wide lockout.",
-          "The site currently has no advertising cookies or optional analytics trackers. Fonts and website images are served with the site. Hosting security/access features and external sites you visit may have their own storage. We use access checks and private, non-cacheable media responses to protect personal information; no internet service can promise absolute security.",
+          "The site has no advertising cookies. On the homepage and the terms, privacy and copyright pages we use Vercel Web Analytics, which is cookieless and counts page views in aggregate only; it does not build personal profiles. Fonts and website images are served with the site. Hosting security/access features and external sites you visit may have their own storage. We use access checks and private, non-cacheable media responses to protect personal information; no internet service can promise absolute security.",
         ],
       },
       {

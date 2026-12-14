@@ -1,5 +1,6 @@
 import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
+import { Analytics } from "@vercel/analytics/react";
 import "@fontsource/barlow-condensed/latin-800.css";
 import "@fontsource/barlow-condensed/latin-800-italic.css";
 import "@fontsource/manrope/latin-400.css";
@@ -25,6 +26,8 @@ const policyPath = window.location.pathname.replace(/\/$/, "").slice(1);
 const policy = ["terms", "privacy", "copyright"].includes(policyPath)
   ? (policyPath as PolicyKey)
   : undefined;
+const publicPage =
+  !!policy || ["/", "/index.html"].includes(window.location.pathname);
 const tree = (
   <React.StrictMode>
     {learning ? (
@@ -32,11 +35,14 @@ const tree = (
         <Platform />
       </Suspense>
     ) : (
-      <App
-        policy={policy}
-        notFound={
-          !policy && !["/", "/index.html"].includes(window.location.pathname)
-        }
+      <App policy={policy} notFound={!publicPage} />
+    )}
+    {import.meta.env.PROD && publicPage && (
+      <Analytics
+        beforeSend={(event) => ({
+          ...event,
+          url: window.location.origin + window.location.pathname,
+        })}
       />
     )}
   </React.StrictMode>
