@@ -33,6 +33,7 @@ test("Josh's free level swap moves a paid 12-week programme and still follows th
     devMail: false,
     mediaDirectory: directory,
     stripeWebhookSecret: "whsec_local_fixture",
+    coursePriceIds: { programme: "price_TestProgramme" },
   };
   const app = await buildApp({
     db,

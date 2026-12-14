@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { fail } from "./security.mjs";
 import { applyCoachingEvent, liveMode } from "./coaching.mjs";
+import { resolveCoursePriceId } from "./course-prices.mjs";
 import { lockAccount, finishCheckout } from "./account.mjs";
 import {
   CONSENT_VERSION,
@@ -36,7 +37,8 @@ export async function paymentRoutes(
             [courseId],
           )
         ).rows[0];
-        if (!course?.price_id)
+        const priceId = resolveCoursePriceId(course, config);
+        if (!priceId)
           fail(409, "This programme is not available for purchase yet.");
         // Each customised order pays for one delivered plan, so it can be bought
         // again once the previous plan has been sent. Other products are owned.
@@ -95,7 +97,7 @@ export async function paymentRoutes(
         const params = {
           mode: "payment",
           customer_email: request.user.email,
-          line_items: [{ price: course.price_id, quantity: 1 }],
+          line_items: [{ price: priceId, quantity: 1 }],
           client_reference_id: id,
           metadata: { orderId: id },
           custom_text: { submit: { message: purchaseNotices[kind] } },
