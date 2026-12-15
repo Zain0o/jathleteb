@@ -56,3 +56,7 @@ Mergify runs the merge queue (.mergify.yml). Nobody merges by hand.
 | Dependabot PRs | Dependabot PRs queue once they carry el-approved, which the lead adds after the gate, same as el/* PRs. Green CI alone is not enough |
 | Pushes | Every push removes el-approved, so a Dependabot rebase or a new commit needs a fresh gate and a fresh label |
 | What the queue does | Mergify builds a batch of up to 4 queued PRs on top of current main in a draft PR. CI (build, review-static) re-tests that exact result, and only then does the Mergify app squash-merge each PR |
+
+## After merge: QA Gate and deploys
+
+For PRs that change no runtime code (CI, config, docs or dependabot.yml only), QA Gate may PASS on the first production deploy of a descendant SHA that contains the merge commit, if that deploy itself passed QA. Runtime PRs still need their exact SHA, or a descendant deploy plus a full QA run.
