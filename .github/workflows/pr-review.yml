@@ -32,7 +32,7 @@ env:
 jobs:
   review-static:
     name: review-static
-    runs-on: ubuntu-slim
+    runs-on: ${{ vars.CI_RUNNER && fromJSON(vars.CI_RUNNER) || 'ubuntu-slim' }}
     timeout-minutes: 12
     permissions:
       contents: read
@@ -118,7 +118,7 @@ jobs:
   review-ai:
     name: review-ai
     if: github.event.pull_request.draft == false && github.event.pull_request.user.type != 'Bot' && !contains(github.event.pull_request.labels.*.name, 'skip-ai-review')
-    runs-on: ubuntu-slim
+    runs-on: ${{ vars.CI_RUNNER && fromJSON(vars.CI_RUNNER) || 'ubuntu-slim' }}
     # ubuntu-slim caps jobs at 15 minutes; the script's own budget (REVIEW_BUDGET_MS, 10 min) ends first.
     timeout-minutes: 14
     permissions:
@@ -197,7 +197,7 @@ jobs:
     name: review-selftest
     # The PR's own copy of the review scripts is tested here, separately and with a read-only token,
     # never inside the blocking jobs (those always run the base branch's copy).
-    runs-on: ubuntu-slim
+    runs-on: ${{ vars.CI_RUNNER && fromJSON(vars.CI_RUNNER) || 'ubuntu-slim' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -215,7 +215,7 @@ jobs:
   review-lint:
     name: review-lint
     if: vars.REVIEW_LINT_INLINE == 'true' && github.event.pull_request.draft == false
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER && fromJSON(vars.CI_RUNNER) || 'ubuntu-latest' }}
     timeout-minutes: 15
     permissions:
       contents: read
