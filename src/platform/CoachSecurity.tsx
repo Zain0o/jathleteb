@@ -99,16 +99,19 @@ function CodeInput({
   onComplete,
   disabled,
   label,
+  errorId,
 }: {
   value: string;
   onChange: (value: string) => void;
   onComplete: (value: string) => void;
   disabled: boolean;
   label: string;
+  errorId?: string;
 }) {
   return (
-    <label>
+    <label className="coach-code-field">
       {label}
+      <span className="coach-code-frame">
       <input
         className="coach-code-input"
         autoComplete="one-time-code"
@@ -119,6 +122,22 @@ function CodeInput({
         value={value}
         disabled={disabled}
         autoFocus
+        aria-invalid={errorId ? true : undefined}
+        aria-describedby={errorId}
+        onPaste={(e) => {
+          // Read the clipboard directly so a pasted "123 456" is not cut to
+          // five digits by maxlength before spaces and dashes are removed.
+          e.preventDefault();
+          if (disabled) return;
+          const digits = e.clipboardData
+            .getData("text")
+            .replace(/[\s-]/g, "")
+            .replace(/\D/g, "")
+            .slice(0, 6);
+          if (!digits) return;
+          onChange(digits);
+          if (digits.length === 6 && digits !== value) onComplete(digits);
+        }}
         onChange={(e) => {
           const digits = e.target.value.replace(/\D/g, "").slice(0, 6);
           onChange(digits);
@@ -126,6 +145,7 @@ function CodeInput({
         }}
         required
       />
+      </span>
     </label>
   );
 }
@@ -315,7 +335,7 @@ export function CoachSecurity({
                   : "PROTECT YOUR COACH ACCOUNT."}
         </h1>
         {error && (
-          <p className="academy-error" role="alert">
+          <p id="coach-security-error" className="academy-error" role="alert">
             {error}
           </p>
         )}
@@ -510,6 +530,7 @@ export function CoachSecurity({
                 onChange={setCode}
                 onComplete={confirmSetup}
                 disabled={busy}
+                errorId={error ? "coach-security-error" : undefined}
               />
               <button
                 className="academy-button"
@@ -620,6 +641,7 @@ export function CoachSecurity({
                   onChange={setCode}
                   onComplete={verifyCode}
                   disabled={busy}
+                  errorId={error ? "coach-security-error" : undefined}
                 />
               )}
               <button
