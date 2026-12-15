@@ -14,12 +14,13 @@ updates:
         update-types:
           - minor
           - patch
-        # 0.x minors are breaking under semver, so 0.x runtime dependencies stay
-        # out of this group and get their own PRs. Otherwise one 0.x bump that
+        # 0.x minors are breaking under semver, so 0.x dependencies, runtime and dev,
+        # stay out of this group and get their own PRs. Otherwise one 0.x bump that
         # needs review holds back every patch in the group, security fixes included
         # (jathleteb #126: pglite 0.5 -> 0.6 held back the fastify security fixes).
         exclude-patterns:
           - "@electric-sql/pglite"
+          - "sharp"
       # Majors land as one PR instead of one per package (fewer PRs to gate).
       major-updates:
         update-types:
