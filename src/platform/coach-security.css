@@ -73,8 +73,17 @@
   font-family: "Barlow Condensed", sans-serif;
   font-size: 40px;
   letter-spacing: 0.32em;
+  text-indent: 0.32em;
   text-align: center;
   font-variant-numeric: tabular-nums;
+  padding-inline: 0;
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0,
+    transparent calc(100% / 6 - 1px),
+    #555c52 calc(100% / 6 - 1px),
+    #555c52 calc(100% / 6)
+  );
 }
 .academy .coach-code-input::placeholder {
   color: #4a5045;
@@ -130,5 +139,6 @@
   .academy .coach-code-input {
     font-size: 34px;
     letter-spacing: 0.26em;
+    text-indent: 0.26em;
   }
 }
