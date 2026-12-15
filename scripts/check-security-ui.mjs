@@ -93,6 +93,74 @@ async function dispatchPaste(input, text) {
   }, text);
 }
 
+// Each digit of the code must sit inside its own cell of the six-cell frame
+// and be centred in it. Inputs do not expose text nodes, so each digit box is
+// derived from the text start, the measured digit advance and letter-spacing.
+async function assertDigitsInCells(input, context) {
+  const measured = await input.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const frame = element.parentElement;
+    const frameStyle = getComputedStyle(frame);
+    const frameRect = frame.getBoundingClientRect();
+    const left = frameRect.left + Number.parseFloat(frameStyle.borderLeftWidth);
+    const width =
+      frameRect.width -
+      Number.parseFloat(frameStyle.borderLeftWidth) -
+      Number.parseFloat(frameStyle.borderRightWidth);
+    const cell = width / 6;
+    const rect = element.getBoundingClientRect();
+    const textStart =
+      rect.left +
+      Number.parseFloat(style.borderLeftWidth) +
+      Number.parseFloat(style.paddingLeft) +
+      (Number.parseFloat(style.textIndent) || 0);
+    const spacing = Number.parseFloat(style.letterSpacing) || 0;
+    const span = document.createElement("span");
+    span.style.fontFamily = style.fontFamily;
+    span.style.fontSize = style.fontSize;
+    span.style.fontWeight = style.fontWeight;
+    span.style.fontStyle = style.fontStyle;
+    span.style.fontVariantNumeric = style.fontVariantNumeric;
+    span.style.letterSpacing = "0px";
+    span.style.position = "absolute";
+    span.style.whiteSpace = "pre";
+    document.body.appendChild(span);
+    const digits = [...element.value].map((char, index) => {
+      span.textContent = char;
+      const glyph = span.getBoundingClientRect().width;
+      const start = textStart + index * (glyph + spacing);
+      return { char, start, end: start + glyph, centre: start + glyph / 2 };
+    });
+    span.remove();
+    return {
+      left,
+      cell,
+      scrollLeft: element.scrollLeft + frame.scrollLeft,
+      digits,
+    };
+  });
+  assert.equal(measured.digits.length, 6, context + ": expected six digits");
+  assert.equal(measured.scrollLeft, 0, context + ": the code field scrolled");
+  measured.digits.forEach((digit, index) => {
+    const cellStart = measured.left + index * measured.cell;
+    const cellEnd = cellStart + measured.cell;
+    assert.ok(
+      digit.start >= cellStart - 0.5 && digit.end <= cellEnd + 0.5,
+      context +
+        ": digit " + (index + 1) + " spans " + digit.start.toFixed(1) + "-" +
+        digit.end.toFixed(1) + ", outside cell " + (index + 1) + " " +
+        cellStart.toFixed(1) + "-" + cellEnd.toFixed(1),
+    );
+    const offset = digit.centre - (cellStart + measured.cell / 2);
+    assert.ok(
+      Math.abs(offset) <= 2,
+      context + ": digit " + (index + 1) + " is " + offset.toFixed(1) +
+        "px off the centre of cell " + (index + 1),
+    );
+  });
+  return measured;
+}
+
 async function checkCodeInput(browser, label) {
   const submitted = [];
   let gate = Promise.resolve();
@@ -171,6 +239,76 @@ async function checkCodeInput(browser, label) {
       .toEqual(["123456"]);
     await expect(alert).toBeVisible();
     assert.deepEqual(errors, []);
+
+    // Digit alignment: every digit sits centred in its own cell at desktop and
+    // phone widths, and typing, paste and autofill give the same positions.
+    const positions = {};
+    for (const [name, viewport] of [
+      ["desktop 1440", { width: 1440, height: 900 }],
+      ["phone 390", { width: 390, height: 844 }],
+    ]) {
+      await page.setViewportSize(viewport);
+      const centres = {};
+      for (const method of ["type", "paste", "autofill"]) {
+        const waiting = deferred();
+        gate = waiting.promise;
+        submitted.length = 0;
+        await page.reload();
+        await expect(
+          page.getByRole("heading", { name: "ONE MORE CHECK." }),
+        ).toBeVisible();
+        const field = page.getByLabel(labelText, { exact: true });
+        await expect(field).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        const emptyBox = await field.boundingBox();
+        if (method === "type") {
+          await field.focus();
+          await page.keyboard.type("123456");
+        } else if (method === "paste") {
+          await dispatchPaste(field, "123 456");
+        } else {
+          await field.evaluate((element) => {
+            const setter = Object.getOwnPropertyDescriptor(
+              HTMLInputElement.prototype,
+              "value",
+            ).set;
+            setter.call(element, "123-456");
+            element.dispatchEvent(new Event("input", { bubbles: true }));
+          });
+        }
+        await expect(field).toHaveValue("123456");
+        const filledBox = await field.boundingBox();
+        assert.deepEqual(
+          filledBox,
+          emptyBox,
+          name + " " + method + ": the code field moved or resized when filled",
+        );
+        const measured = await assertDigitsInCells(
+          field,
+          label + " " + name + " " + method,
+        );
+        centres[method] = measured.digits.map((digit) => digit.centre);
+        waiting.resolve();
+        gate = Promise.resolve();
+      }
+      for (const method of ["paste", "autofill"]) {
+        centres[method].forEach((centre, index) => {
+          assert.ok(
+            Math.abs(centre - centres.type[index]) <= 0.5,
+            name + ": " + method + " digit " + (index + 1) +
+              " differs from typed position",
+          );
+        });
+      }
+      positions[name] = centres.type.map((c) => c.toFixed(1)).join(",");
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+    console.log(
+      "PASS " + label + ": each digit is centred in its own cell (" +
+        Object.entries(positions)
+          .map(([name, value]) => name + ": " + value)
+          .join("; ") + ")",
+    );
 
     if (screenshotDirectory) {
       await page.reload();

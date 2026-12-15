@@ -111,6 +111,7 @@ function CodeInput({
   return (
     <label className="coach-code-field">
       {label}
+      <span className="coach-code-frame">
       <input
         className="coach-code-input"
         autoComplete="one-time-code"
@@ -144,6 +145,7 @@ function CodeInput({
         }}
         required
       />
+      </span>
     </label>
   );
 }
