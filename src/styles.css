@@ -255,7 +255,9 @@ input:focus-visible,
   transition:
     background-color 140ms ease,
     border-color 140ms ease,
-    color 140ms ease;
+    color 140ms ease,
+    transform 120ms ease,
+    opacity 120ms ease;
 }
 .button-primary,
 .academy .academy-button {
@@ -1066,10 +1068,12 @@ html:has(dialog[open]) {
     color: var(--text);
   }
 }
-.button:active,
-.academy :is(.academy-button, .academy-secondary):not(:disabled):active {
-  filter: brightness(0.88);
-  transition-duration: 50ms;
+@media (prefers-reduced-motion: no-preference) {
+  .button-primary:active,
+  .academy .academy-button:not(:disabled):active {
+    transform: scale(0.98);
+    opacity: 0.92;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .hero .campaign-actions,

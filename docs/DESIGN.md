@@ -22,7 +22,7 @@ An accessible mobile navigation control is an intentional interface addition. No
 
 ## Motion
 
-The headline enters in sequence to establish hierarchy. Original hero media has a restrained scroll parallax. Sections reveal once to guide reading. Programme tab underline and control feedback make the selected state visible. Transforms and opacity handle animated content. Hover-only motion is gated by pointer capability. Reduced motion disables position changes, automatic entry motion, parallax and smooth scrolling. Native dialogs manage focus, Escape and modal semantics.
+The headline enters in sequence to establish hierarchy. Original hero media has a restrained scroll parallax. Sections reveal once to guide reading. Programme tab underline and control feedback make the selected state visible. Transforms and opacity handle animated content. Primary buttons use a CSS-only press scale of 0.98 with a small opacity change over 120ms, without moving layout. Hover-only motion is gated by pointer capability. Reduced motion disables position changes, automatic entry motion, press scaling, parallax and smooth scrolling. Native dialogs manage focus, Escape and modal semantics.
 
 ## Intentional reference deviations
 

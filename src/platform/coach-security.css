@@ -69,12 +69,55 @@
   letter-spacing: 0.06em;
   user-select: all;
 }
+/* Six cells of exactly --cell each. The field is as wide as six cells (plus its
+   1px borders), digits are left aligned with a pitch of one cell, and each
+   digit is indented by half the gap between the cell and the digit width, so
+   digit i sits in the middle of cell i. Tabular figures keep every digit the
+   same width. */
+.coach-code-frame {
+  --cell: 2.1em;
+  display: block;
+  width: calc(6 * var(--cell) + 2px);
+  max-width: 100%;
+  margin: 8px auto 0;
+  font-size: 40px;
+  overflow: clip;
+  border: 1px solid #555c52;
+  border-radius: var(--control-radius);
+  background: #191c19;
+}
+.coach-code-frame:focus-within {
+  outline: 2px solid var(--lime);
+  outline-offset: 5px;
+}
 .academy .coach-code-input {
+  --cell: 2.1em;
+  /* Digit advance in Barlow Condensed with tabular figures, measured at
+     0.5203em; 1ch is narrower (about 0.456em), so it cannot set the pitch. */
+  --digit: 0.5203em;
+  display: block;
+  /* Wider than six cells by the left padding; the frame clips the extra strip. */
+  width: calc(6 * var(--cell) + (var(--cell) - var(--digit)) / 2 + 2px);
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
   font-family: "Barlow Condensed", sans-serif;
   font-size: 40px;
-  letter-spacing: 0.32em;
-  text-align: center;
+  letter-spacing: calc(var(--cell) - var(--digit));
+  text-align: left;
   font-variant-numeric: tabular-nums;
+  padding-inline: 0;
+  padding-left: calc((var(--cell) - var(--digit)) / 2);
+  background-origin: padding-box;
+  background-repeat: repeat-x;
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0,
+    transparent calc(var(--cell) - 1px),
+    #555c52 calc(var(--cell) - 1px),
+    #555c52 var(--cell)
+  );
 }
 .academy .coach-code-input::placeholder {
   color: #4a5045;
@@ -127,8 +170,14 @@
     grid-template-columns: 132px minmax(0, 1fr);
     align-items: center;
   }
-  .academy .coach-code-input {
+  .coach-code-frame {
+    --cell: 1.6em;
+    /* Matches the input font size so em units agree. */
     font-size: 34px;
-    letter-spacing: 0.26em;
+  }
+  .academy .coach-code-input {
+    /* Narrower cells keep six of them inside a 390px phone with page padding. */
+    --cell: 1.6em;
+    font-size: 34px;
   }
 }
