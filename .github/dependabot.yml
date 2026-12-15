@@ -10,7 +10,14 @@ updates:
         update-types:
           - minor
           - patch
+      # Majors land as one PR instead of one per package (fewer PRs to gate).
+      major-updates:
+        update-types:
+          - major
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
