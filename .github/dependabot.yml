@@ -5,12 +5,25 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Wait a week before proposing brand-new releases (malicious or unstable
+    # versions are usually pulled quickly). Security updates ignore cooldown.
+    cooldown:
+      default-days: 7
     groups:
       compatible-updates:
         update-types:
           - minor
           - patch
+      # Majors land as one PR instead of one per package (fewer PRs to gate).
+      major-updates:
+        update-types:
+          - major
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
