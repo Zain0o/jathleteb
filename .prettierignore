@@ -1,1 +1,3 @@
 .github/review/review-rules.md
+# Vendored, unmodified upstream Stageshow kit (see kit/README.md).
+src/components/programme-preview/kit/
