@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, rm, readFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import Fastify from "fastify";
@@ -188,3 +188,123 @@ for (const wildcard of [true, false]) {
     }
   });
 }
+
+test("website responses carry the vercel.json cache policy: immutable hashed assets, cached images, no-store HTML and API", async (t) => {
+  const website = JSON.parse(
+    await readFile(new URL("../vercel.json", import.meta.url), "utf8"),
+  );
+  const ruleHeader = (source, key) =>
+    website.headers
+      .find((rule) => rule.source === source)
+      .headers.find((header) => header.key === key).value;
+  const assetPolicy = ruleHeader("/assets/(.*)", "Cache-Control");
+  const imagePolicy = ruleHeader("/images/(.*)", "Cache-Control");
+  assert.equal(assetPolicy, "public, max-age=31536000, immutable");
+  assert.equal(
+    imagePolicy,
+    "public, max-age=86400, stale-while-revalidate=604800",
+  );
+  const securityHeaders = website.headers.find(
+    (rule) => rule.source === "/(.*)",
+  ).headers;
+
+  // Serve a built-site fixture from its own folder so the real dist/ is untouched.
+  const directory = await mkdtemp(path.join(os.tmpdir(), "jathleteb-cache-"));
+  const dist = path.join(directory, "dist");
+  for (const folder of [
+    "assets",
+    "images",
+    "learn",
+    "terms",
+    "privacy",
+    "copyright",
+  ])
+    await mkdir(path.join(dist, folder), { recursive: true });
+  const page = (title) => `<!doctype html><title>${title}</title>`;
+  await writeFile(path.join(dist, "index.html"), page("Home fixture"));
+  await writeFile(path.join(dist, "404.html"), page("Missing fixture"));
+  await writeFile(
+    path.join(dist, "learn", "index.html"),
+    page("Learn fixture"),
+  );
+  for (const policy of ["terms", "privacy", "copyright"])
+    await writeFile(path.join(dist, policy, "index.html"), page(policy));
+  const hashed = [
+    "/assets/index-B3x9kQ2a.js",
+    "/assets/index-Dq_7-Lm0.css",
+    "/assets/FlexCarousel-hskr_vig.css",
+    "/assets/manrope-latin-400-normal-C3Kj8n2P.woff2",
+  ];
+  const unhashed = [
+    "/assets/site.css",
+    "/assets/logo.svg",
+    "/assets/app-v2.js",
+  ];
+  for (const url of [...hashed, ...unhashed])
+    await writeFile(path.join(dist, url), "fixture");
+  await writeFile(path.join(dist, "images", "hero.webp"), "fixture");
+
+  const db = await openTestDatabase();
+  const previous = process.cwd();
+  process.chdir(directory);
+  let app;
+  try {
+    app = await buildApp({
+      db,
+      config: {
+        origin: "http://127.0.0.1:5173",
+        production: true,
+        serveWebsite: true,
+        devMail: true,
+        mediaDirectory: path.join(directory, "media"),
+      },
+      sendMail: async () => {},
+    });
+  } finally {
+    process.chdir(previous);
+  }
+  t.after(async () => {
+    await app.close();
+    await db.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  const expectSecurityHeaders = (response, url) => {
+    for (const { key, value } of securityHeaders)
+      assert.equal(
+        response.headers[key.toLowerCase()],
+        value,
+        `${key} on ${url}`,
+      );
+  };
+  const check = async (url, expected, status = 200) => {
+    for (const method of ["GET", "HEAD"]) {
+      const response = await app.inject({ url, method });
+      assert.equal(response.statusCode, status, `${method} ${url}`);
+      assert.equal(
+        response.headers["cache-control"],
+        expected,
+        `${method} ${url}`,
+      );
+      expectSecurityHeaders(response, `${method} ${url}`);
+    }
+  };
+
+  for (const url of hashed) await check(url, assetPolicy);
+  await check("/images/hero.webp", imagePolicy);
+  // Immutable is only safe for content-hashed names; others must revalidate.
+  for (const url of unhashed) await check(url, "private, no-store");
+  for (const url of [
+    "/",
+    "/learn",
+    "/learn/course",
+    "/terms",
+    "/privacy",
+    "/copyright",
+  ])
+    await check(url, "private, no-store");
+  await check("/assets/missing-B3x9kQ2a.js", "private, no-store", 404);
+  await check("/images/missing.webp", "private, no-store", 404);
+  await check("/api/health", "private, no-store");
+  await check("/api/missing", "private, no-store", 404);
+});
