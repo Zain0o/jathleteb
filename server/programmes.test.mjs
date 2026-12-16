@@ -52,6 +52,18 @@ test("all ten final programmes load, cover twelve weeks and match their variant"
   });
 });
 
+test("weighted subtitles never say bodyweight and bodyweight subtitles stay correct", () => {
+  for (const p of programmes.values()) {
+    if (p.weighted) assert.doesNotMatch(p.subtitle, /bodyweight/i, p.key);
+    else
+      assert.equal(
+        p.subtitle,
+        "Push, pull, legs and core built on bodyweight strength.",
+        p.key,
+      );
+  }
+});
+
 test("the £25 drafting sources carry the corrected intermediate dips natively", async () => {
   const { default: source } = await import(
     "./programme-sources/intermediate.json",
