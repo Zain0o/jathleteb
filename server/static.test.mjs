@@ -308,3 +308,40 @@ test("website responses carry the vercel.json cache policy: immutable hashed ass
   await check("/api/health", "private, no-store");
   await check("/api/missing", "private, no-store", 404);
 });
+
+test("local preview responses carry the same security headers as production", async (t) => {
+  const website = JSON.parse(
+    await readFile(new URL("../vercel.json", import.meta.url), "utf8"),
+  );
+  const securityHeaders = website.headers.find(
+    (rule) => rule.source === "/(.*)",
+  ).headers;
+  const directory = await mkdtemp(
+    path.join(os.tmpdir(), "jathleteb-local-headers-"),
+  );
+  const db = await openTestDatabase();
+  const app = await buildApp({
+    db,
+    config: {
+      origin: "http://127.0.0.1:5173",
+      production: false,
+      devMail: true,
+      mediaDirectory: directory,
+    },
+    sendMail: async () => {},
+  });
+  t.after(async () => {
+    await app.close();
+    await db.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+  for (const url of ["/api/health", "/api/missing"]) {
+    const response = await app.inject(url);
+    for (const { key, value } of securityHeaders)
+      assert.equal(
+        response.headers[key.toLowerCase()],
+        value,
+        `${key} on local ${url}`,
+      );
+  }
+});

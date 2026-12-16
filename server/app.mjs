@@ -109,8 +109,7 @@ export async function buildApp({
   app.addHook("onRequest", async (request, reply) => {
     reply.header("Cache-Control", "private, no-store");
     reply.header("Referrer-Policy", "no-referrer");
-    if (config.production)
-      for (const { key, value } of websiteHeaders) reply.header(key, value);
+    for (const { key, value } of websiteHeaders) reply.header(key, value);
     if (
       request.url.startsWith("/api/") &&
       request.headers["sec-fetch-site"] === "cross-site" &&

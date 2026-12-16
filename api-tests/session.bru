@@ -1,0 +1,24 @@
+meta {
+  name: Anonymous session
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/session
+  body: none
+  auth: none
+}
+
+tests {
+  test("anonymous session is empty", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.user).to.equal(null);
+    expect(res.body.csrf).to.equal(null);
+  });
+
+  test("response is not cacheable and has no snapshots", function () {
+    expect(res.getHeader("cache-control")).to.equal("private, no-store");
+    expect(res.getHeader("referrer-policy")).to.equal("no-referrer");
+  });
+}
