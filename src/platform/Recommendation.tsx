@@ -11,9 +11,9 @@ export function Recommendation({ product = "12-week programme" }) {
         started or follow a clear plan, it’s all you need.
       </p>
       <p>
-        For quicker, more personalised progress, online coaching is the best
-        option: Josh builds and updates your plan around you, with weekly
-        check-ins. It goes further; it doesn’t replace the programme.
+        For quicker, more personalised progress, online coaching goes further:
+        Josh builds and updates your plan around you, with weekly check-ins. It
+        doesn’t replace the programme.
       </p>
     </aside>
   );

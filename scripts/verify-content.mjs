@@ -27,6 +27,19 @@ for (const file of files) {
   const text = fs.readFileSync(file, "utf8");
   assert.ok(!/[—–]/.test(text), `Unexpected dash in ${file}`);
 }
+function sourceFiles(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const name = `${dir}/${entry.name}`;
+    return entry.isDirectory() ? sourceFiles(name) : [name];
+  });
+}
+for (const file of sourceFiles("src")) {
+  const text = fs.readFileSync(file, "utf8");
+  assert.ok(
+    !/best option/i.test(text),
+    `Unwanted "best option" claim in ${file}`,
+  );
+}
 console.log(
-  "Verified all six original product URLs, five optimized assets and visible copy checks.",
+  'Verified all six original product URLs, five optimized assets, visible copy checks and no "best option" claim in src.',
 );

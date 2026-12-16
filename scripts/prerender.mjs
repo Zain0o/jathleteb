@@ -76,17 +76,29 @@ try {
   const { policies } = await server.ssrLoadModule("/src/legal/content.ts");
   let html = await fs.readFile("dist/index.html", "utf8");
   await fs.mkdir("dist/learn", { recursive: true });
-  const learningHtml = (await withPlatformPreloads(html))
+  const learningDescription =
+    "Follow your calisthenics programme, log workouts and check in with Josh in the JATHLETEB learning workspace.";
+  let learningHtml = (await withPlatformPreloads(html))
     .replace(
       /<title>[\s\S]*?<\/title>/,
       "<title>Learning & coaching | JATHLETEB</title>",
     )
     .replace(/<link\b[^>]*rel="canonical"[^>]*>/g, "")
-    .replace(/<link\b[^>]*rel="preload"[^>]*as="image"[^>]*>/g, "")
-    .replace(
-      "</head>",
-      '<meta name="robots" content="noindex,nofollow" /></head>',
-    );
+    .replace(/<link\b[^>]*rel="preload"[^>]*as="image"[^>]*>/g, "");
+  learningHtml = replaceOnce(
+    learningHtml,
+    /<meta\s+name="description"[^>]*>/,
+    `<meta name="description" content="${attribute(learningDescription)}" />`,
+  );
+  learningHtml = replaceOnce(
+    learningHtml,
+    /<meta\s+property="og:description"[^>]*>/,
+    `<meta property="og:description" content="${attribute(learningDescription)}" />`,
+  );
+  learningHtml = learningHtml.replace(
+    "</head>",
+    '<meta name="robots" content="noindex,nofollow" /></head>',
+  );
   await fs.writeFile("dist/learn/index.html", learningHtml);
   for (const policy of ["terms", "privacy", "copyright"]) {
     const titles = {
@@ -97,7 +109,7 @@ try {
     const policyBody = renderToString(React.createElement(App, { policy }));
     // Each policy page describes and links to itself rather than repeating
     // the homepage's search and link-preview metadata.
-    const url = `${siteUrl}${policy}/`;
+    const url = `${siteUrl}${policy}`;
     const title = `${titles[policy]} | JATHLETEB`;
     const description = attribute(policies[policy].description);
     let policyHtml = html
@@ -158,6 +170,38 @@ try {
     '<meta name="robots" content="noindex,follow" /></head>',
   );
   await fs.writeFile("dist/404.html", notFoundHtml);
+
+  // Build check: the learning shell must not reuse the home page description,
+  // and each policy canonical/og:url must match the internal link form and sitemap.
+  const descriptionOf = (page) =>
+    page.match(/<meta\s+name="description"\s+content="([^"]*)"\s*\/>/)?.[1];
+  const [homePage, learnPage, sitemap] = await Promise.all(
+    ["dist/index.html", "dist/learn/index.html", "dist/sitemap.xml"].map(
+      (file) => fs.readFile(file, "utf8"),
+    ),
+  );
+  const homeDescription = descriptionOf(homePage);
+  const learnDescription = descriptionOf(learnPage);
+  if (!learnDescription || learnDescription === homeDescription)
+    throw new Error(
+      "dist/learn/index.html must have its own meta description, different from the home page.",
+    );
+  for (const policy of ["terms", "privacy", "copyright"]) {
+    const page = await fs.readFile(`dist/${policy}/index.html`, "utf8");
+    const expected = `${siteUrl}${policy}`;
+    const canonical = page.match(
+      /<link\b[^>]*rel="canonical"[^>]*href="([^"]*)"/,
+    )?.[1];
+    const ogUrl = page.match(
+      /<meta\s+property="og:url"[^>]*content="([^"]*)"/,
+    )?.[1];
+    if (canonical !== expected || ogUrl !== expected)
+      throw new Error(
+        `${policy} canonical and og:url must equal ${expected}, got ${canonical} and ${ogUrl}.`,
+      );
+    if (!sitemap.includes(`<loc>${expected}</loc>`))
+      throw new Error(`sitemap.xml must list ${expected}.`);
+  }
   console.log("Pre-rendered complete page content into dist/index.html.");
 } finally {
   await server.close();

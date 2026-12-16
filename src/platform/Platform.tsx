@@ -64,6 +64,15 @@ const authTitles: Record<AuthMode, string> = {
   reset: "Choose a new password",
   verify: "Verify your email",
 };
+const authDescriptions: Record<AuthMode, string> = {
+  login:
+    "Sign in to your JATHLETEB learning account to open your programme, training log and check-ins.",
+  register:
+    "Create a JATHLETEB learning account to follow Josh’s programmes, log workouts and check in.",
+  forgot: "Request a password reset link for your JATHLETEB learning account.",
+  reset: "Choose a new password for your JATHLETEB learning account.",
+  verify: "Verify your email address for your JATHLETEB learning account.",
+};
 // Matches the server's order: newest day first, then the most recently added
 // record, which the stable sort keeps ahead of earlier ones from that day.
 const newestFirst = <T extends { day: string }>(records: T[]) =>
@@ -205,9 +214,32 @@ export function Platform() {
                 : (workspacePages.find(
                     (page) => page.path === (mode && `/${mode}`),
                   )?.label ?? "Learning & coaching"));
+  const pageDescription =
+    (needsCoachSecurity || mode === "security"
+      ? "Secure your JATHLETEB coach account with an authenticator code."
+      : undefined) ??
+    (isAuthMode(mode) ? authDescriptions[mode] : undefined) ??
+    (mode === "assistant"
+      ? "Ask JathleteB about Josh’s calisthenics programmes, equipment, free trial and online coaching."
+      : mode === "trial"
+        ? "Try a free sample week of Josh’s 12-week calisthenics programmes."
+        : mode === "course"
+          ? `Follow ${courseData?.course.title ?? "your programme"} in your JATHLETEB learning workspace.`
+          : mode === "training"
+            ? "Share your training details with Josh so he can prepare your programme or customised plan."
+            : mode === "admin"
+              ? "Manage JATHLETEB programmes, customers and plan reviews in the coach studio."
+              : "Follow your calisthenics programme, log workouts and check in with Josh in the JATHLETEB learning workspace.");
   useEffect(() => {
     document.title = `${pageTitle}${demo ? " (sample)" : ""} | JATHLETEB`;
-  }, [pageTitle, demo]);
+    for (const selector of [
+      'meta[name="description"]',
+      'meta[property="og:description"]',
+    ])
+      document
+        .querySelector<HTMLMetaElement>(selector)
+        ?.setAttribute("content", pageDescription);
+  }, [pageTitle, pageDescription, demo]);
   const navigate = (url: string) => {
     history.pushState({}, "", url);
     // Clear in the same render so a newly mounted form never shows a stale error.
@@ -781,7 +813,7 @@ export function Platform() {
             setQuery(location.search);
           }}
         />
-      ) : !ready && !demo ? (
+      ) : !ready && !demo && mode !== "courses" ? (
         <WorkspaceSkeleton />
       ) : !logged ? (
         <>
