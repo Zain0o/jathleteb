@@ -1,4 +1,3 @@
-import fs from "node:fs/promises";
 import sharp from "sharp";
 
 // Josh's programme pictures (Drive folder "Other vids", 10 Dec 2026) are
