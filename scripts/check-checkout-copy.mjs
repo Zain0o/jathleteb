@@ -94,6 +94,12 @@ for (const answer of [
   `${copy.priceNote.before} learning platform${copy.priceNote.after}`,
 ])
   assert.ok(page.includes(answer), `Home page is missing: ${answer}`);
+assert.ok(
+  page.includes(
+    `final course content is prepared. ${copy.priceNote.before} learning platform${copy.priceNote.after}`,
+  ),
+  "The price note is missing or not separated from the course sentence.",
+);
 for (const price of ["£25", "£50", "£200", "£500", "£250"])
   assert.ok(page.includes(price), `Home page is missing the price ${price}`);
 if (!checkoutAvailable) {

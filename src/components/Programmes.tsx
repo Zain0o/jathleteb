@@ -394,7 +394,7 @@ export function Programmes() {
       </div>
       <p className="small-print price-note">
         Courses are £{coursePrice} each. The learning platform currently uses
-        free, labelled sample lessons while final course content is prepared.
+        free, labelled sample lessons while final course content is prepared.{" "}
         {offerCopy.priceNote.before}{" "}
         <a href={checkout.catalogue()}>learning platform</a>
         {offerCopy.priceNote.after} For a plan built around you, explore{" "}
