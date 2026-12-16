@@ -4,6 +4,7 @@ The [readiness audit](PRODUCTION_READINESS.md) and [operations record](PRODUCTIO
 
 ## Done in code
 
+- Security audit completed and dated 16 December 2026: [pre-live security audit](SECURITY_AUDIT_2026-12.md) covers the free scanners, the 20-point checklist and findings across `/api/*`, Stripe checkout/webhooks and private media.
 - Prices: £250 12-week programme, £25 weekly PDF, £50 customised 7-day plan, £200 for 4 weeks and £500 for 12 weeks of coaching (25-client cap, waiting list).
 - Per-product purchase terms ticked before payment, repeated on the Stripe page, recorded with the order and emailed on confirmation (`server/consent.mjs`, `src/platform/consent.ts`).
 - Ask JathleteB uses fixed answers, identifies itself as automated when asked and offers a 48-hour handoff to Josh. The server checks access before returning paid guide text. Website checks run `npm run check:guide-bundle` after the build.
