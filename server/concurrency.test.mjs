@@ -7,6 +7,13 @@ import path from "node:path";
 import pg from "pg";
 import Stripe from "stripe";
 import { openDatabase } from "./db.mjs";
+import {
+  makeUser,
+  makeOrder,
+  makeCoachingOrder,
+  makeEnrolment,
+  seedBuilders,
+} from "./test-support/builders.mjs";
 import { buildApp } from "./app.mjs";
 import { seedCourses } from "./seed.mjs";
 import { digest } from "./security.mjs";
@@ -20,6 +27,7 @@ if (
   throw new Error(
     "TEST_POSTGRES_URL must name the disposable local PostgreSQL service.",
   );
+seedBuilders(136);
 
 test("PostgreSQL concurrency preserves capacity and recovery-token lock ordering", async (t) => {
   const schema = `concurrency_${randomUUID().replaceAll("-", "")}`;
@@ -95,10 +103,13 @@ test("PostgreSQL concurrency preserves capacity and recovery-token lock ordering
   await db.query(
     "UPDATE courses SET sample=false,price_id='price_fixture' WHERE id='beginner'",
   );
-  await db.query(
-    "INSERT INTO orders(id,user_id,course_id,status,session_id) VALUES('pending',$1,'beginner','pending','cs_fixture')",
-    [user.id],
-  );
+  await makeOrder(db, {
+    id: "pending",
+    user_id: user.id,
+    course_id: "beginner",
+    status: "pending",
+    session_id: "cs_fixture",
+  });
   await t.test(
     "one account cannot fill the connection pool with billing waiters",
     async () => {
@@ -210,19 +221,18 @@ test("PostgreSQL concurrency preserves capacity and recovery-token lock ordering
     async () => {
       const coachId = randomUUID();
       const coachToken = "coach_concurrency_fixture";
-      await db.query(
-        "INSERT INTO users(id,email,name,password_hash,role,verified) VALUES($1,'coach@example.invalid','Coach','fixture','coach',true)",
-        [coachId],
-      );
+      await makeUser(db, { id: coachId, role: "coach", verified: true });
       await db.query(
         "INSERT INTO sessions(token_hash,user_id,csrf,expires_at) VALUES($1,$2,'coach-csrf',now()+interval '1 hour')",
         [digest(coachToken), coachId],
       );
       await db.query("UPDATE orders SET status='paid' WHERE id='pending'");
-      await db.query(
-        "INSERT INTO enrolments(user_id,course_id,source,session_id) VALUES($1,'beginner','stripe','cs_fixture')",
-        [user.id],
-      );
+      await makeEnrolment(db, {
+        user_id: user.id,
+        course_id: "beginner",
+        source: "stripe",
+        session_id: "cs_fixture",
+      });
       const resume = () =>
         app.inject({
           url: "/api/admin/enrolments",
@@ -337,10 +347,7 @@ test("PostgreSQL coaching checkouts cannot take the same last place", async (t) 
   for (let i = 0; i < 4; i++) {
     const id = randomUUID(),
       token = randomUUID();
-    await db.query(
-      "INSERT INTO users(id,email,name,password_hash,verified) VALUES($1,$2,'Racer','unused',true)",
-      [id, `${id}@example.test`],
-    );
+    await makeUser(db, { id, verified: true });
     await db.query(
       "INSERT INTO sessions(token_hash,user_id,csrf,expires_at) VALUES($1,$2,'fixture',now()+interval '1 day')",
       [digest(token), id],
@@ -408,10 +415,7 @@ test("PostgreSQL serializes overlapping coaching and retest updates", async (t) 
   async function actor(role) {
     const id = randomUUID(),
       token = randomUUID();
-    await db.query(
-      "INSERT INTO users(id,email,name,password_hash,role,verified) VALUES($1,$2,'Fixture','unused',$3,true)",
-      [id, `${id}@example.test`, role],
-    );
+    await makeUser(db, { id, role, verified: true });
     await db.query(
       "INSERT INTO sessions(token_hash,user_id,csrf,expires_at) VALUES($1,$2,'fixture',now()+interval '1 day')",
       [digest(token), id],
@@ -448,11 +452,16 @@ test("PostgreSQL serializes overlapping coaching and retest updates", async (t) 
     assert.fail("Expected waiting transactions");
   }
   const order = randomUUID();
-  await db.query(
-    `INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status,confirmed_at)
-    VALUES($1,$2,'twelve-week','price_Twelve',50000,'gbp','paid',now()-interval '8 days')`,
-    [order, buyer.id],
-  );
+  await makeCoachingOrder(db, {
+    id: order,
+    user_id: buyer.id,
+    plan: "twelve-week",
+    price_id: "price_Twelve",
+    amount: 50000,
+    currency: "gbp",
+    status: "paid",
+    confirmed_at: new Date(Date.now() - 8 * 86400000).toISOString(),
+  });
   await t.test("only one finished week can be repeated", async () => {
     await observer.query("BEGIN");
     await observer.query(
@@ -517,11 +526,16 @@ test("PostgreSQL serializes overlapping coaching and retest updates", async (t) 
     "a partial refund racing the first paid event cannot leave a paid coaching order",
     async () => {
       const id = randomUUID();
-      await db.query(
-        `INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status,session_id)
-      VALUES($1,$2,'four-week','price_Four',20000,'gbp','pending','cs_race')`,
-        [id, buyer.id],
-      );
+      await makeCoachingOrder(db, {
+        id,
+        user_id: buyer.id,
+        plan: "four-week",
+        price_id: "price_Four",
+        amount: 20000,
+        currency: "gbp",
+        status: "pending",
+        session_id: "cs_race",
+      });
       const hook = (type, object) => {
         const payload = JSON.stringify({
           id: randomUUID(),
