@@ -1,11 +1,12 @@
 # jathleteb engineering workflow (source of truth)
 
-Last updated: 2026-12-15
+Last updated: 2026-12-16
 
 > Follows the global kit convention for .agents/WORKFLOW.md. Project facts live in AGENTS.md. This file describes how jathleteb actually runs; keep it true.
 
 ## Changelog
 
+- 2026-12-16: Website checks run `npm run test:session-ui` against the production build on pull requests and `main`, covering the account verification copy and two-tab sign-out/401 flows with fixture APIs (jathleteb #160).
 - 2026-12-15: Dependabot grouping: 0.x dependencies, runtime and dev (`@electric-sql/pglite`, `sharp`), are listed in `exclude-patterns` of the `compatible-updates` group in `.github/dependabot.yml`, because 0.x minors are breaking under semver. They get their own PRs, so a 0.x bump that needs review cannot hold back patch and minor updates, including security fixes (jathleteb #126).
 - 2026-12-15: unapprove-on-push gets pull-requests: write and fails loudly when the label removal fails (the Dependabot rebase on #127 hit a 403 that || true hid). Added this file with the merge queue section. The queue (.mergify.yml, #116) now accepts el/* branches or Dependabot PRs, and only once the lead has applied el-approved after the gate.
 

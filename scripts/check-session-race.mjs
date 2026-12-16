@@ -29,6 +29,11 @@ async function restrictFixture(page) {
   await page.context().routeWebSocket(/.*/, (route) => route.close());
 }
 for (const engine of [chromium, webkit]) {
+  let passed = 0;
+  const pass = (message) => {
+    passed += 1;
+    console.log(`PASS ${message}`);
+  };
   const browser = await engine.launch({
     ...(engine === chromium
       ? {
@@ -146,8 +151,8 @@ for (const engine of [chromium, webkit]) {
       await expect(
         demoPage.getByRole("heading", { name: "YOUR NEXT REP STARTS HERE." }),
       ).toBeVisible();
-      console.log(
-        `PASS ${engine.name()} sample: usable with a pending session; local changes survive its reply and reset on reload`,
+      pass(
+        `${engine.name()} sample: usable with a pending session; local changes survive its reply and reset on reload`,
       );
     } finally {
       releaseDemoSession();
@@ -224,8 +229,8 @@ for (const engine of [chromium, webkit]) {
           catalogue.locator(".course-catalogue article"),
         ).toHaveCount(count);
       }
-      console.log(
-        `PASS ${engine.name()} guest catalogue: loading, unavailable product focus, accessible titles and level counts`,
+      pass(
+        `${engine.name()} guest catalogue: loading, unavailable product focus, accessible titles and level counts`,
       );
     } finally {
       releaseCatalogue();
@@ -353,8 +358,8 @@ for (const engine of [chromium, webkit]) {
           page.getByRole("heading", { name: "YOUR TRAINING. YOUR SPACE." }),
         ).toHaveCount(0);
         assert.deepEqual(errors, []);
-        console.log(
-          `PASS ${engine.name()} ${action}: late anonymous session cannot overwrite new sign-in`,
+        pass(
+          `${engine.name()} ${action}: late anonymous session cannot overwrite new sign-in`,
         );
         await page.setViewportSize({ width: 1280, height: 900 });
         await page
@@ -391,8 +396,8 @@ for (const engine of [chromium, webkit]) {
         await expect(
           page.getByRole("button", { name: "Sign out", exact: true }),
         ).toHaveCount(0);
-        console.log(
-          `PASS ${engine.name()} ${action}: delayed profile cannot restore signed-out identity`,
+        pass(
+          `${engine.name()} ${action}: delayed profile cannot restore signed-out identity`,
         );
         const skip = page.getByRole("link", {
           name: "Skip to learning content",
@@ -402,8 +407,8 @@ for (const engine of [chromium, webkit]) {
         await page.keyboard.press("Enter");
         await expect(page.locator("#academy-main")).toBeFocused();
         await page.waitForLoadState("networkidle");
-        console.log(
-          `PASS ${engine.name()} ${action}: keyboard skip link focuses learning content`,
+        pass(
+          `${engine.name()} ${action}: keyboard skip link focuses learning content`,
         );
         assert.deepEqual(errors, []);
       } finally {
@@ -462,8 +467,8 @@ for (const engine of [chromium, webkit]) {
       }
       assert.deepEqual(linkWrites, [], "Invalid links must not call the API");
       assert.deepEqual(linkErrors, []);
-      console.log(
-        `PASS ${engine.name()} auth links: short and missing tokens show the friendly message with a new-link path`,
+      pass(
+        `${engine.name()} auth links: short and missing tokens show the friendly message with a new-link path`,
       );
     } finally {
       await linkPage.close();
@@ -552,6 +557,20 @@ for (const engine of [chromium, webkit]) {
         .getByRole("navigation", { name: "Learning navigation" })
         .getByRole("link", { name: "Account", exact: true })
         .click();
+      await expect(accountPage).toHaveURL(`${origin}/learn/account`);
+    };
+    const assertDeliveryStateNotPersisted = async (caseName) => {
+      const state = await accountPage.evaluate(() => ({
+        href: location.href,
+        local: { ...localStorage },
+        session: { ...sessionStorage },
+      }));
+      assert.equal(state.href, `${origin}/learn/account`, caseName);
+      assert.doesNotMatch(
+        JSON.stringify([state.local, state.session]),
+        /verification|pending@example\.invalid|"failed"|"sent"/i,
+        `${caseName}: verification delivery state must stay in memory only`,
+      );
     };
     try {
       await registerAndOpenAccount("failed");
@@ -574,12 +593,14 @@ for (const engine of [chromium, webkit]) {
           exact: true,
         }),
       ).toBeVisible();
+      await assertDeliveryStateNotPersisted("failed");
       await registerAndOpenAccount("sent");
       await expect(
         accountPage.getByText(
           "Email verification is pending. Use the link sent when you registered.",
         ),
       ).toBeVisible();
+      await assertDeliveryStateNotPersisted("sent");
       await accountPage.reload();
       await expect(
         accountPage.getByText(
@@ -589,9 +610,16 @@ for (const engine of [chromium, webkit]) {
       await expect(
         accountPage.getByText(/Use the link sent when you registered/),
       ).toHaveCount(0);
+      await expect(
+        accountPage.getByRole("button", {
+          name: "Resend verification email",
+          exact: true,
+        }),
+      ).toBeVisible();
+      await assertDeliveryStateNotPersisted("unknown");
       assert.deepEqual(accountErrors, []);
-      console.log(
-        `PASS ${engine.name()} account copy: failed, sent and unknown verification states match the server result`,
+      pass(
+        `${engine.name()} account copy: failed, sent and unknown verification states match the server result`,
       );
     } finally {
       await accountPage.close();
@@ -667,14 +695,43 @@ for (const engine of [chromium, webkit]) {
         await page.route("**/api/**", handle);
         page.on("pageerror", (error) => twoTabErrors.push(error.message));
       }
+      const waitForApi = (page, paths) => {
+        const pending = Promise.all(
+          paths.map((path) =>
+            page.waitForResponse(
+              (response) =>
+                new URL(response.url()).origin === origin &&
+                new URL(response.url()).pathname === path,
+            ),
+          ),
+        );
+        pending.catch(() => {});
+        return pending;
+      };
+      const aLoaded = waitForApi(pageA, [
+        "/api/session",
+        "/api/courses",
+        "/api/dashboard",
+      ]);
       await pageA.goto(`${origin}/learn`);
+      await aLoaded;
+      const bLoaded = waitForApi(pageB, [
+        "/api/session",
+        "/api/courses",
+        "/api/dashboard",
+      ]);
       await pageB.goto(`${origin}/learn`);
+      await bLoaded;
       await expect(
         pageA.getByRole("heading", { name: "MAKE EVERY REP COUNT." }),
       ).toBeVisible();
       await expect(
         pageB.getByRole("heading", { name: "MAKE EVERY REP COUNT." }),
       ).toBeVisible();
+      const bAfterSignOut = waitForApi(pageB, [
+        "/api/coaching",
+        "/api/courses",
+      ]);
       await pageA
         .getByRole("button", { name: "Sign out", exact: true })
         .click();
@@ -687,39 +744,63 @@ for (const engine of [chromium, webkit]) {
       await expect(
         pageB.getByRole("heading", { name: "MAKE EVERY REP COUNT." }),
       ).toHaveCount(0);
+      await bAfterSignOut;
+      const bLoginPage = waitForApi(pageB, ["/api/session", "/api/courses"]);
       await pageB.goto(`${origin}/learn/login`);
+      await bLoginPage;
       await pageB
         .getByLabel("Email address", { exact: true })
         .fill("two@example.invalid");
       await pageB
         .getByLabel("Password", { exact: true })
         .fill("Private local fixture password!");
+      const bSignedIn = waitForApi(pageB, [
+        "/api/auth/login",
+        "/api/courses",
+        "/api/dashboard",
+      ]);
       await pageB.getByRole("button", { name: "Sign in", exact: true }).click();
       await expect(
         pageB.getByRole("heading", { name: "MAKE EVERY REP COUNT." }),
       ).toBeVisible();
+      await bSignedIn;
       // Session ended without a notice: focusing the tab rechecks the session.
+      const bAfterFocus = waitForApi(pageB, [
+        "/api/session",
+        "/api/coaching",
+        "/api/courses",
+      ]);
       signedIn = false;
       await pageB.evaluate(() => window.dispatchEvent(new Event("focus")));
       await expect(
         pageB.getByRole("heading", { name: "YOUR TRAINING. YOUR SPACE." }),
       ).toBeVisible();
+      await bAfterFocus;
       // A 401 from an authenticated call clears the stale signed-in view.
+      const bLoginAgain = waitForApi(pageB, ["/api/session", "/api/courses"]);
       await pageB.goto(`${origin}/learn/login`);
+      await bLoginAgain;
       await pageB
         .getByLabel("Email address", { exact: true })
         .fill("two@example.invalid");
       await pageB
         .getByLabel("Password", { exact: true })
         .fill("Private local fixture password!");
+      const bSignedInAgain = waitForApi(pageB, [
+        "/api/auth/login",
+        "/api/courses",
+        "/api/dashboard",
+      ]);
       await pageB.getByRole("button", { name: "Sign in", exact: true }).click();
       await expect(
         pageB.getByRole("heading", { name: "MAKE EVERY REP COUNT." }),
       ).toBeVisible();
+      await bSignedInAgain;
       await pageB
         .getByRole("navigation", { name: "Learning navigation" })
         .getByRole("link", { name: "Account", exact: true })
         .click();
+      const bAfter401 = waitForApi(pageB, ["/api/coaching", "/api/courses"]);
       profileUnauthorized = true;
       await pageB
         .getByRole("button", { name: "Save profile", exact: true })
@@ -731,9 +812,10 @@ for (const engine of [chromium, webkit]) {
         pageB.getByRole("heading", { name: "YOUR ACCOUNT." }),
       ).toHaveCount(0);
       await expect(pageB.getByRole("alert")).toHaveCount(0);
+      await bAfter401;
       assert.deepEqual(twoTabErrors, []);
-      console.log(
-        `PASS ${engine.name()} two-tab sign-out: other tab clears on notice, focus recheck and 401, then can sign in again`,
+      pass(
+        `${engine.name()} two-tab sign-out: other tab clears on notice, focus recheck and 401, then can sign in again`,
       );
     } finally {
       await twoTabContext.close();
@@ -825,8 +907,8 @@ for (const engine of [chromium, webkit]) {
       assert.ok(sessionReads >= 2);
       await verificationPage.waitForLoadState("networkidle");
       assert.deepEqual(verificationErrors, []);
-      console.log(
-        `PASS ${engine.name()} coach verification: refresh reloads the server-verified state`,
+      pass(
+        `${engine.name()} coach verification: refresh reloads the server-verified state`,
       );
       coachId = "coach-retry-fixture";
       verifiedElsewhere = false;
@@ -870,8 +952,8 @@ for (const engine of [chromium, webkit]) {
         verificationPage.getByText(/We’ve sent a verification link/),
       ).toBeVisible();
       assert.equal(verificationSends, 2);
-      console.log(
-        `PASS ${engine.name()} coach verification: unfinished and failed sends never claim success; retry works`,
+      pass(
+        `${engine.name()} coach verification: unfinished and failed sends never claim success; retry works`,
       );
       coachId = "coach-storage-fixture";
       verificationSends = 0;
@@ -909,12 +991,13 @@ for (const engine of [chromium, webkit]) {
       );
       await verificationPage.waitForLoadState("networkidle");
       assert.deepEqual(verificationErrors, []);
-      console.log(
-        `PASS ${engine.name()} coach verification: automatic send remains deduplicated without browser storage`,
+      pass(
+        `${engine.name()} coach verification: automatic send remains deduplicated without browser storage`,
       );
     } finally {
       await verificationPage.close();
     }
+    console.log(`PASS ${engine.name()} session UI: ${passed} checks passed`);
   } finally {
     await browser.close();
   }

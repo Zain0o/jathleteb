@@ -58,6 +58,28 @@ jobs:
           TEST_POSTGRES_URL: postgres://postgres:disposable_ci_only@127.0.0.1:5432/jathleteb_ci
       - run: npm run test:workflow
       - run: npm run build
+      - name: Install browser test engines
+        run: npx playwright install --with-deps webkit chrome
+      - name: Run session UI browser tests
+        shell: bash
+        run: |
+          node node_modules/vite/bin/vite.js preview \
+            --host 127.0.0.1 --port 5191 --strictPort \
+            > "$RUNNER_TEMP/session-ui-preview.log" 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:5191/ > /dev/null; then
+              break
+            fi
+            if ! kill -0 "$preview_pid" 2>/dev/null; then
+              cat "$RUNNER_TEMP/session-ui-preview.log"
+              exit 1
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:5191/ > /dev/null
+          BROWSER_TEST_ORIGIN=http://127.0.0.1:5191 npm run test:session-ui
       - run: npm run check:guide-bundle
       - run: npm audit --audit-level=high
       - name: Stop containers
