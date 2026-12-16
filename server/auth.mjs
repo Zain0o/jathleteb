@@ -23,6 +23,8 @@ const credentials = z.object({
 const invalidLinkMessage =
   "This link is invalid or has expired. Request a new one.";
 const linkToken = z.string().min(32).max(100);
+export const SIGN_IN_ACCOUNT_LIMIT = { max: 12, timeWindow: "15 minutes" };
+export const SIGN_IN_ADDRESS_LIMIT = { max: 40, timeWindow: "15 minutes" };
 export async function authRoutes(app, { db, config, sendMail, report }) {
   const cookieName = config.production ? "__Host-jathleteb" : "jathleteb";
   const cookieOptions = {
@@ -149,6 +151,23 @@ export async function authRoutes(app, { db, config, sendMail, report }) {
     csrf: request.session?.csrf ?? null,
   }));
   const authLimit = { rateLimit: { max: 12, timeWindow: "15 minutes" } };
+  // Failed sign-ins are keyed on the normalised account (hashed) so one
+  // account cannot exhaust the limit for others behind a shared proxy.
+  // Successful sign-ins are refunded and do not count against the account.
+  const signInFailures = app.createRateLimit({
+    max: SIGN_IN_ACCOUNT_LIMIT.max,
+    timeWindow: SIGN_IN_ACCOUNT_LIMIT.timeWindow,
+    keyGenerator: (request) => `signin-account:${request.signInAccountKey}`,
+  });
+  // A looser per-address backstop still limits one client spraying many
+  // accounts. It uses the same trusted-proxy resolution as global limits.
+  const loginLimit = {
+    rateLimit: {
+      max: SIGN_IN_ADDRESS_LIMIT.max,
+      timeWindow: SIGN_IN_ADDRESS_LIMIT.timeWindow,
+      keyGenerator: app.rateLimitIp,
+    },
+  };
   async function createAccountLink(user, purpose) {
     const value = token();
     await db.query(
@@ -220,30 +239,53 @@ export async function authRoutes(app, { db, config, sendMail, report }) {
       };
     },
   );
-  app.post("/api/auth/login", { config: authLimit }, async (request, reply) => {
-    const { email, password } = credentials.parse(request.body);
-    const user = (await db.query("SELECT * FROM users WHERE email=$1", [email]))
-      .rows[0];
-    const valid = await passwordMatches(
-      password,
-      user?.password_hash ?? dummyHash,
-    );
-    if (!user || !valid) fail(401, "Email or password is incorrect.");
-    return db.transaction(async (tx) => {
-      // Verify the expensive hash outside the lock, then bind issuance to the
-      // same credential under the account lock used by reset and deletion.
-      const current = (
-        await tx.query("SELECT * FROM users WHERE id=$1 FOR UPDATE", [user.id])
+  app.post(
+    "/api/auth/login",
+    { config: loginLimit },
+    async (request, reply) => {
+      const { email, password } = credentials.parse(request.body);
+      request.signInAccountKey = digest(email);
+      const account = await signInFailures(request);
+      if (account.isExceeded) {
+        reply.header("x-ratelimit-limit", account.max);
+        reply.header("x-ratelimit-remaining", 0);
+        reply.header("x-ratelimit-reset", account.ttlInSeconds);
+        reply.header("retry-after", account.ttlInSeconds);
+        const minutes = Math.max(1, Math.ceil(account.ttlInSeconds / 60));
+        fail(
+          429,
+          `Rate limit exceeded, retry in ${minutes} minute${minutes === 1 ? "" : "s"}`,
+        );
+      }
+      const user = (
+        await db.query("SELECT * FROM users WHERE email=$1", [email])
       ).rows[0];
-      if (!current || current.password_hash !== user.password_hash)
-        fail(401, "Email or password is incorrect.");
-      if (request.session)
-        await tx.query("DELETE FROM sessions WHERE token_hash=$1", [
-          request.session.token_hash,
-        ]);
-      return session(reply, current, tx);
-    });
-  });
+      const valid = await passwordMatches(
+        password,
+        user?.password_hash ?? dummyHash,
+      );
+      if (!user || !valid) fail(401, "Email or password is incorrect.");
+      const result = await db.transaction(async (tx) => {
+        // Verify the expensive hash outside the lock, then bind issuance to the
+        // same credential under the account lock used by reset and deletion.
+        const current = (
+          await tx.query("SELECT * FROM users WHERE id=$1 FOR UPDATE", [
+            user.id,
+          ])
+        ).rows[0];
+        if (!current || current.password_hash !== user.password_hash)
+          fail(401, "Email or password is incorrect.");
+        if (request.session)
+          await tx.query("DELETE FROM sessions WHERE token_hash=$1", [
+            request.session.token_hash,
+          ]);
+        return session(reply, current, tx);
+      });
+      // Successful sign-ins do not count against the account's failure limit.
+      await signInFailures(request, { refund: true });
+      return result;
+    },
+  );
   app.post(
     "/api/auth/logout",
     { preHandler: app.requireUser },
