@@ -104,6 +104,14 @@ export function markerName(key) {
   return `ci-pass-${key}`;
 }
 
+function githubHeaders(token) {
+  return {
+    accept: "application/vnd.github+json",
+    authorization: `Bearer ${token}`,
+    "x-github-api-version": "2022-11-28",
+  };
+}
+
 export function isLiveMarker(
   artifact,
   name,
@@ -113,6 +121,7 @@ export function isLiveMarker(
   const run = artifact.workflow_run;
   if (
     !run ||
+    !Number.isInteger(run.id) ||
     !Number.isInteger(run.repository_id) ||
     !Number.isInteger(run.head_repository_id) ||
     run.repository_id !== run.head_repository_id
@@ -130,6 +139,43 @@ export function isLiveMarker(
     const expiresAt = Date.parse(artifact.expires_at);
     if (Number.isFinite(expiresAt) && expiresAt <= now) return false;
   }
+  return true;
+}
+
+async function isTrustedRun({
+  artifact,
+  repository,
+  token,
+  baseUrl,
+  fetchImpl,
+  repositoryId,
+}) {
+  const response = await fetchImpl(
+    `${baseUrl}/repos/${repository}/actions/runs/${artifact.workflow_run.id}`,
+    { headers: githubHeaders(token) },
+  );
+  if (!response.ok)
+    throw new Error(`GitHub workflow run API returned ${response.status}.`);
+  const run = await response.json();
+  if (
+    !run ||
+    run.id !== artifact.workflow_run.id ||
+    run.repository?.full_name !== repository ||
+    run.head_repository?.full_name !== repository ||
+    !Number.isInteger(run.repository?.id) ||
+    run.repository.id !== run.head_repository?.id ||
+    (repositoryId !== undefined &&
+      repositoryId !== null &&
+      String(repositoryId) !== "" &&
+      Number(repositoryId) !== run.repository.id) ||
+    !["push", "pull_request"].includes(run.event) ||
+    run.path !== ".github/workflows/quality.yml" ||
+    run.name !== "Website checks" ||
+    run.conclusion !== "success" ||
+    run.head_sha !== artifact.workflow_run.head_sha ||
+    run.head_branch !== artifact.workflow_run.head_branch
+  )
+    return false;
   return true;
 }
 
@@ -157,22 +203,26 @@ export async function hasPassMarker({
     url.searchParams.set("per_page", String(perPage));
     url.searchParams.set("page", String(page));
     const response = await fetchImpl(url, {
-      headers: {
-        accept: "application/vnd.github+json",
-        authorization: `Bearer ${token}`,
-        "x-github-api-version": "2022-11-28",
-      },
+      headers: githubHeaders(token),
     });
     if (!response.ok)
       throw new Error(`GitHub artifacts API returned ${response.status}.`);
     const body = await response.json();
     const artifacts = Array.isArray(body?.artifacts) ? body.artifacts : [];
-    if (
-      artifacts.some((artifact) =>
-        isLiveMarker(artifact, name, { repositoryId }),
+    for (const artifact of artifacts) {
+      if (!isLiveMarker(artifact, name, { repositoryId })) continue;
+      if (
+        await isTrustedRun({
+          artifact,
+          repository,
+          token,
+          baseUrl,
+          fetchImpl,
+          repositoryId,
+        })
       )
-    )
-      return true;
+        return true;
+    }
     const total = Number.isInteger(body?.total_count)
       ? body.total_count
       : artifacts.length;

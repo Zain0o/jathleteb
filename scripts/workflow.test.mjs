@@ -308,6 +308,14 @@ test("pass marker keys change with every input, Node, runner, job and workflow c
   }
   writeMarkerFixture(root, "README.md", "still not a CI input\n");
   assert.equal(computeKey(options), base);
+  const packagePath = join(root, "package.json");
+  const originalPackage = readFileSync(packagePath);
+  rmSync(packagePath);
+  const missingKey = computeKey(options);
+  writeMarkerFixture(root, "package.json", "missing");
+  assert.notEqual(computeKey(options), missingKey);
+  writeFileSync(packagePath, originalPackage);
+  assert.equal(computeKey(options), base);
   assert.notEqual(
     computeKey({ ...options, nodeVersion: "v24.1.0" }),
     base,
@@ -329,7 +337,25 @@ test("a live pass marker is a hit while expired, mismatched, fork or absent mark
   const key = "a".repeat(64);
   const name = markerName(key);
   assert.equal(name, `ci-pass-${key}`);
-  const sameRepoRun = { id: 9, repository_id: 42, head_repository_id: 42 };
+  const sameRepoRun = {
+    id: 9,
+    repository_id: 42,
+    head_repository_id: 42,
+    head_branch: "el/example",
+    head_sha: "b".repeat(40),
+  };
+  const runFixture = (overrides = {}) => ({
+    id: 9,
+    name: "Website checks",
+    path: ".github/workflows/quality.yml",
+    event: "pull_request",
+    conclusion: "success",
+    head_branch: sameRepoRun.head_branch,
+    head_sha: sameRepoRun.head_sha,
+    repository: { id: 42, full_name: "owner/repo" },
+    head_repository: { id: 42, full_name: "owner/repo" },
+    ...overrides,
+  });
   const artifact = (overrides = {}) => ({
     name,
     expired: false,
@@ -338,9 +364,15 @@ test("a live pass marker is a hit while expired, mismatched, fork or absent mark
   });
   const requests = [];
   const fetchWith =
-    (artifacts, totalCount = artifacts.length) =>
+    (artifacts, totalCount = artifacts.length, runOverrides = {}) =>
     async (url, init) => {
-      requests.push({ url: new URL(url), init });
+      const parsed = new URL(url);
+      requests.push({ url: parsed, init });
+      if (/\/actions\/runs\/\d+$/.test(parsed.pathname))
+        return {
+          ok: true,
+          json: async () => runFixture(runOverrides),
+        };
       return {
         ok: true,
         json: async () => ({ total_count: totalCount, artifacts }),
@@ -358,6 +390,7 @@ test("a live pass marker is a hit while expired, mismatched, fork or absent mark
   assert.equal(requests[0].url.pathname, "/repos/owner/repo/actions/artifacts");
   assert.equal(requests[0].url.searchParams.get("name"), name);
   assert.equal(requests[0].init.headers.authorization, "Bearer test-token");
+  assert.equal(requests[1].url.pathname, "/repos/owner/repo/actions/runs/9");
   for (const artifacts of [
     [artifact({ expired: true })],
     [artifact({ name: "ci-pass-other" })],
@@ -378,9 +411,31 @@ test("a live pass marker is a hit while expired, mismatched, fork or absent mark
       false,
     );
   }
+  for (const runOverrides of [
+    { conclusion: "failure" },
+    { path: ".github/workflows/other.yml" },
+    { name: "Other checks" },
+    { event: "workflow_dispatch" },
+    { head_sha: "c".repeat(40) },
+    { head_branch: "other/branch" },
+    { head_repository: { id: 99, full_name: "owner/fork" } },
+    { repository: { id: 7, full_name: "owner/repo" } },
+  ]) {
+    assert.equal(
+      await hasPassMarker({
+        ...options,
+        fetchImpl: fetchWith([artifact()], 1, runOverrides),
+      }),
+      false,
+      `run override ${JSON.stringify(runOverrides)} must miss`,
+    );
+  }
   const pages = [];
   const fetchPages = async (url) => {
-    const page = Number(new URL(url).searchParams.get("page"));
+    const parsed = new URL(url);
+    if (/\/actions\/runs\/\d+$/.test(parsed.pathname))
+      return { ok: true, json: async () => runFixture() };
+    const page = Number(parsed.searchParams.get("page"));
     pages.push(page);
     return {
       ok: true,
@@ -524,23 +579,42 @@ test("pass marker CLI reports hit and miss outputs and writes a marker file only
   writeFileSync(outputFile, "");
   const code = await runCli(["check"], env, {
     cwd: root,
-    fetchImpl: async () => ({
-      ok: true,
-      json: async () => ({
-        total_count: 1,
-        artifacts: [
-          {
-            name,
-            expired: false,
-            workflow_run: {
-              id: 9,
-              repository_id: 42,
-              head_repository_id: 42,
+    fetchImpl: async (url) => {
+      if (/\/actions\/runs\/\d+$/.test(new URL(url).pathname))
+        return {
+          ok: true,
+          json: async () => ({
+            id: 9,
+            name: "Website checks",
+            path: ".github/workflows/quality.yml",
+            event: "pull_request",
+            conclusion: "success",
+            head_branch: "el/example",
+            head_sha: "b".repeat(40),
+            repository: { id: 42, full_name: "owner/repo" },
+            head_repository: { id: 42, full_name: "owner/repo" },
+          }),
+        };
+      return {
+        ok: true,
+        json: async () => ({
+          total_count: 1,
+          artifacts: [
+            {
+              name,
+              expired: false,
+              workflow_run: {
+                id: 9,
+                repository_id: 42,
+                head_repository_id: 42,
+                head_branch: "el/example",
+                head_sha: "b".repeat(40),
+              },
             },
-          },
-        ],
-      }),
-    }),
+          ],
+        }),
+      };
+    },
     stdout: () => {},
   });
   assert.equal(code, 0);
