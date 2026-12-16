@@ -1,0 +1,16 @@
+{
+  "name": "mixed code + ci + deps",
+  "files": ["src/server.ts", ".github/workflows/ci.yml", "package.json"],
+  "expectedTypes": ["code", "ci", "deps"],
+  "expectedRequiredChecks": [
+    "CI",
+    "review-static",
+    "review-ai",
+    "guard/banned-words",
+    "guard/workflow-doc",
+    "review/tests",
+    "actionlint",
+    "zizmor",
+    "review/deps"
+  ]
+}

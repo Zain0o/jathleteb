@@ -1,0 +1,12 @@
+{
+  "name": "code",
+  "files": ["src/server.ts"],
+  "expectedTypes": ["code"],
+  "expectedRequiredChecks": [
+    "CI",
+    "review-static",
+    "review-ai",
+    "guard/banned-words",
+    "guard/workflow-doc"
+  ]
+}

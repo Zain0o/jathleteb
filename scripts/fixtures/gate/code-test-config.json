@@ -1,0 +1,13 @@
+{
+  "name": "code with test config change",
+  "files": ["src/server.ts", "jest.config.js"],
+  "expectedTypes": ["code"],
+  "expectedRequiredChecks": [
+    "CI",
+    "review-static",
+    "review-ai",
+    "guard/banned-words",
+    "guard/workflow-doc",
+    "review/tests"
+  ]
+}

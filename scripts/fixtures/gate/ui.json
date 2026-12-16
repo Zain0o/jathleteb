@@ -1,0 +1,13 @@
+{
+  "name": "ui",
+  "files": ["app/page.tsx"],
+  "expectedTypes": ["ui"],
+  "expectedRequiredChecks": [
+    "CI",
+    "review-static",
+    "review-ai",
+    "guard/banned-words",
+    "guard/workflow-doc",
+    "review/design"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "docs",
+  "files": ["README.md", "docs/guide.md"],
+  "expectedTypes": ["docs"],
+  "expectedRequiredChecks": ["guard/banned-words", "guard/workflow-doc"]
+}

@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Zain0o/jathleteb/gate.schema.json",
+  "title": "PR gate configuration",
+  "description": "PR types, path globs, required verdict checks, banned words, check aliases and workflow-doc guard paths. Validated by scripts/validate-gate.mjs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contexts",
+    "guards",
+    "bannedWords",
+    "precedence",
+    "types",
+    "workflowDoc"
+  ],
+  "properties": {
+    "$schema": { "type": "string", "minLength": 1 },
+    "contexts": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "guards": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "bannedWords": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "precedence": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "defaultType": { "type": "string", "minLength": 1 },
+    "checkAliases": {
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "string", "minLength": 1 },
+          {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          }
+        ]
+      }
+    },
+    "nonRequired": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "speedThresholds": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "gateToMergeP50Minutes": { "type": "number", "minimum": 0 },
+        "queueWaitP90Minutes": { "type": "number", "minimum": 0 },
+        "flakeRatePercent": { "type": "number", "minimum": 0 }
+      }
+    },
+    "types": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/typeRule" }
+    },
+    "workflowDoc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["doc", "guardedPaths"],
+      "properties": {
+        "doc": { "type": "string", "minLength": 1 },
+        "guardedPaths": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "pathList": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "typeRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["paths", "required"],
+      "properties": {
+        "paths": { "$ref": "#/$defs/pathList" },
+        "required": { "$ref": "#/$defs/pathList" },
+        "whenChanged": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["paths"],
+            "properties": {
+              "paths": { "$ref": "#/$defs/pathList" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

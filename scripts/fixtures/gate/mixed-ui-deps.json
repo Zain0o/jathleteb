@@ -1,0 +1,14 @@
+{
+  "name": "mixed ui + deps",
+  "files": ["app/page.tsx", "package-lock.json"],
+  "expectedTypes": ["ui", "deps"],
+  "expectedRequiredChecks": [
+    "CI",
+    "review-static",
+    "review-ai",
+    "guard/banned-words",
+    "guard/workflow-doc",
+    "review/design",
+    "review/deps"
+  ]
+}

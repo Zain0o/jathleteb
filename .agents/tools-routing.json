@@ -1,0 +1,5314 @@
+{
+  "version": 1,
+  "source": "Zain0o/lead-kit tools/registry.yaml and tools/routing.yaml",
+  "last_verified": "2026-12-15",
+  "registry": {
+    "version": 1,
+    "last_verified": "2026-12-15",
+    "owner": "tool-router",
+    "not_installed_in_grok_session": [
+      {
+        "name": "user-Supabase MCP",
+        "note": "no connector; supabase skills exist, use CLI"
+      },
+      {
+        "name": "user-Sonarqube MCP",
+        "note": "no connector; sonar-* skills cannot run"
+      },
+      {
+        "name": "user-Encore-mcp",
+        "note": "no connector"
+      },
+      {
+        "name": "user-Mem0 MCP",
+        "note": "no connector"
+      },
+      {
+        "name": "user-Supermemory MCP",
+        "note": "no connector"
+      }
+    ],
+    "excluded_non_engineering": [
+      "Grok MCPs: gmail, google-calendar, google-docs, google-drive, google-analytics, onedrive, outlook, outlook-calendar, agentmail, paypal, shop, godaddy, tubealfred-youtube, user-x, x (and tailscale, removed mid-run)",
+      "Grok plugin skills for Encore, Harness, incident.io, ElevenLabs, Obsidian, Glean, HCTI, AgentMail, Apify actors, Cloudflare, Hugging Face, mem0, Stripe Connect/Metronome/BFCM: installed but unused by Plated or jathleteb; not registered",
+      "Mac ~/.claude and ~/.codex skills for LinkedIn, writing, humanizer, voice, media, anti-sleep, agent-self-scheduling, and similar: not engineering",
+      "Codex plugins canva, game-studio, build-ios-apps, build-macos-apps, weatherpromise, documents, spreadsheets, presentations, pdf, template-creator, latex, visualize, codex-app-tools, unified-computer-use: not engineering for these projects"
+    ],
+    "machines": {
+      "grok_bot": "probed via connectors; 39 MCP namespaces in this session",
+      "mac": "load guard: 12 cores, load average 8.3/11.3/9.8 at start (high), 4.4/7.6/8.5 three minutes later; only ls and config-name reads run, no heavy work. ~/.t3/pm/global is NOT a git checkout (no .git); repo Zain0o/lead-kit holds it under kit/.",
+      "pc": "Hermes home found at %LOCALAPPDATA%\\hermes (not %USERPROFILE%\\.hermes). A second Hermes home exists in WSL Ubuntu at /root/.hermes; only the Windows one was read.",
+      "opencode": "~/.config/opencode has opencode.json (provider zain-ai-pc only), no skills dir, plugin orca-opencode-status; no MCP servers. Not registered.",
+      "claude_mcp": "~/.claude.json and settings.json list no MCP servers.",
+      "t3_providers": "seen 2026-12-15 via T3 thread errors: Codex usage limit reached (retry after 20 Dec 2026), Claude API rate limit reached, OpenCode free usage limit reached. Quota Shield owns failover.",
+      "claude_plugin_mcps": "Claude Code reports sign-in needed for sales/legal/marketing/product-management/data plugin MCPs (fireflies, outreach, similarweb, otter-ai, calendly, lusha, crunchbase, egnyte, clickup, amplitude, pendo, ahrefs, klaviyo, supermetrics, guru, hex). Non-engineering, not registered.",
+      "t3_note": "~/.t3/tools/routing (route.mjs, lane-guard.mjs, health.mjs, routing.json) already routes model providers and lanes. tool-router routes skills/MCPs/roles only; do not merge the two."
+    },
+    "tools": [
+      {
+        "id": "mcp:github",
+        "kind": "mcp",
+        "where": "grok-bot (cursor-github)",
+        "purpose": "GitHub repos, branches, files, PRs, issues, checks via API (75 functions).",
+        "task_types": [
+          "ci-github-actions",
+          "review",
+          "repo-workflow",
+          "planning"
+        ],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "probe",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:origin",
+          "mac-plugin:codex/github",
+          "hermes:github",
+          "skill:source-control"
+        ]
+      },
+      {
+        "id": "mcp:origin",
+        "kind": "mcp",
+        "where": "grok-bot (cursor-origin)",
+        "purpose": "Git hosting API (repos, file contents; 34 functions). Purpose vs cursor-github not verified.",
+        "task_types": ["repo-workflow"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:github",
+          "mac-plugin:codex/github",
+          "hermes:github",
+          "skill:source-control"
+        ]
+      },
+      {
+        "id": "mcp:vercel",
+        "kind": "mcp",
+        "where": "grok-bot (user-vercel)",
+        "purpose": "Vercel deployments, build/runtime logs, projects, docs search, security (306 functions).",
+        "task_types": ["frontend-react-next", "deploy-vercel", "debugging"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "probe",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:vercel-cli",
+          "skill:deployments-cicd",
+          "mac-plugin:codex/vercel"
+        ],
+        "notes": "docs search probed OK. Includes purchase/domain functions: never call them."
+      },
+      {
+        "id": "mcp:render",
+        "kind": "mcp",
+        "where": "grok-bot (user-render)",
+        "purpose": "Render services, deploys, logs, metrics, Postgres, blueprints (59 functions).",
+        "task_types": ["backend-node-render", "debugging"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "probe",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:render-deploy",
+          "skill:render-debug",
+          "skill:render-cli"
+        ],
+        "notes": "No workspace preselected; listWorkspaces works (devops-simulator-backend, Jath). Select Jath before use."
+      },
+      {
+        "id": "mcp:stripe",
+        "kind": "mcp",
+        "where": "grok-bot (user-stripe)",
+        "purpose": "Stripe docs search, API search and objects (17 functions).",
+        "task_types": ["payments-stripe-test", "docs-research"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "probe",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:stripe-more",
+          "mac-plugin:claude/stripe",
+          "skill:stripe-best-practices",
+          "skill:stripe-docs"
+        ],
+        "notes": "Use test mode only."
+      },
+      {
+        "id": "mcp:stripe-more",
+        "kind": "mcp",
+        "where": "grok-bot (user-stripe-more)",
+        "purpose": "Same 17 function names as user-stripe.",
+        "task_types": ["payments-stripe-test"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["mcp:stripe", "mac-plugin:claude/stripe"],
+        "notes": "Duplicate of mcp:stripe; remove one."
+      },
+      {
+        "id": "mcp:context7",
+        "kind": "mcp",
+        "where": "grok-bot (user-context7)",
+        "purpose": "Library docs lookup: resolveLibraryId, queryDocs.",
+        "task_types": [
+          "docs-research",
+          "frontend-react-next",
+          "backend-node-render"
+        ],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "probe",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:context7-mcp"]
+      },
+      {
+        "id": "mcp:firecrawl",
+        "kind": "mcp",
+        "where": "grok-bot (user-firecrawl)",
+        "purpose": "Scrape, map, search, crawl web pages (43 functions).",
+        "task_types": ["docs-research"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "probe",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:tavily",
+          "skill:tavily-search",
+          "mac-mcp:codex/tavily",
+          "skill:firecrawl",
+          "mcp:context",
+          "skill:parallel-web-search",
+          "skill:parallel-web-extract"
+        ]
+      },
+      {
+        "id": "mcp:tavily",
+        "kind": "mcp",
+        "where": "grok-bot (user-tavily)",
+        "purpose": "Web search, extract, crawl, map, research (5 functions).",
+        "task_types": ["docs-research"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "probe",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:tavily-search",
+          "mac-mcp:codex/tavily",
+          "mcp:firecrawl",
+          "skill:firecrawl",
+          "mcp:context",
+          "skill:parallel-web-search",
+          "skill:parallel-web-extract"
+        ]
+      },
+      {
+        "id": "mcp:context",
+        "kind": "mcp",
+        "where": "grok-bot (user-context)",
+        "purpose": "Web scrape, map, crawl, search, answers, brand retrieval (51 functions).",
+        "task_types": ["docs-research"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:tavily",
+          "skill:tavily-search",
+          "mac-mcp:codex/tavily",
+          "mcp:firecrawl",
+          "skill:firecrawl",
+          "skill:parallel-web-search",
+          "skill:parallel-web-extract"
+        ]
+      },
+      {
+        "id": "mcp:playwright",
+        "kind": "mcp",
+        "where": "grok-bot (user-playwright)",
+        "purpose": "Browser automation: navigate, click, snapshot, evaluate (25 functions).",
+        "task_types": ["testing-qa", "ui-design"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "probe",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:chrome-devtools",
+          "mcp:browserless",
+          "mcp:browser-use",
+          "skill:browser-use",
+          "skill:browse",
+          "mac-skill:browser-harness",
+          "mac-skill:browser-use",
+          "mac-plugin:codex/browser",
+          "mac-plugin:codex/chrome"
+        ]
+      },
+      {
+        "id": "mcp:chrome-devtools",
+        "kind": "mcp",
+        "where": "grok-bot (user-chrome-devtools)",
+        "purpose": "Chrome DevTools: pages, network, console, performance, screenshots (29 functions).",
+        "task_types": ["testing-qa", "frontend-react-next", "debugging"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "degraded",
+        "verified_by": "probe",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:playwright",
+          "mcp:browserless",
+          "mcp:browser-use",
+          "skill:browser-use",
+          "skill:browse",
+          "mac-skill:browser-harness",
+          "mac-skill:browser-use",
+          "mac-plugin:codex/browser",
+          "mac-plugin:codex/chrome"
+        ],
+        "notes": "listPages failed: Chrome profile already running (needs --isolated). Not usable in parallel with another browser."
+      },
+      {
+        "id": "mcp:shadcn",
+        "kind": "mcp",
+        "where": "grok-bot (user-shadcn)",
+        "purpose": "shadcn registries: search, view, examples, add commands, audit checklist (7 functions).",
+        "task_types": ["ui-design", "frontend-react-next"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "probe",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:shadcn", "mac-skill:shadcn"]
+      },
+      {
+        "id": "mcp:mobbin",
+        "kind": "mcp",
+        "where": "grok-bot (user-mobbin)",
+        "purpose": "Mobbin UI screens and flows search (8 functions).",
+        "task_types": ["ui-design"],
+        "cost": "paid",
+        "data_policy": "unknown",
+        "health": "error",
+        "verified_by": "probe",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:superdesign",
+          "skill:design",
+          "mac-skill:impeccable",
+          "mac-skill:taste-skill",
+          "mac-skill:gpt-taste",
+          "mac-skill:design-taste-frontend",
+          "mac-skill:stitch-design-taste",
+          "mac-skill:redesign-skill",
+          "mac-skill:apple-design",
+          "mac-skill:emil-design-eng"
+        ],
+        "notes": "Returns 'requires a paid plan'. Paid: remove or replace."
+      },
+      {
+        "id": "mcp:t3-code",
+        "kind": "mcp",
+        "where": "grok-bot (user-t3-code)",
+        "purpose": "Create and manage T3 Code threads, issues, PRs, scheduled tasks (67 functions).",
+        "task_types": ["planning", "repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "probe",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mcp:browserless",
+        "kind": "mcp",
+        "where": "grok-bot (user-browserless)",
+        "purpose": "Hosted browser sessions, PDF, export (26 functions).",
+        "task_types": ["testing-qa"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:playwright",
+          "mcp:chrome-devtools",
+          "mcp:browser-use",
+          "skill:browser-use",
+          "skill:browse",
+          "mac-skill:browser-harness",
+          "mac-skill:browser-use",
+          "mac-plugin:codex/browser",
+          "mac-plugin:codex/chrome"
+        ]
+      },
+      {
+        "id": "mcp:browser-use",
+        "kind": "mcp",
+        "where": "grok-bot (user-browser-use)",
+        "purpose": "Run Python against a CDP browser, screenshots, login (4 functions).",
+        "task_types": ["testing-qa"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:playwright",
+          "mcp:chrome-devtools",
+          "mcp:browserless",
+          "skill:browser-use",
+          "skill:browse",
+          "mac-skill:browser-harness",
+          "mac-skill:browser-use",
+          "mac-plugin:codex/browser",
+          "mac-plugin:codex/chrome"
+        ]
+      },
+      {
+        "id": "mcp:cloudflare",
+        "kind": "mcp",
+        "where": "grok-bot (user-cloudflare)",
+        "purpose": "Cloudflare docs, search, execute API, Workers diagram (7 functions).",
+        "task_types": ["backend-node-render", "docs-research"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "probe",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "Neither project is on Cloudflare."
+      },
+      {
+        "id": "mcp:huggingface-skills",
+        "kind": "mcp",
+        "where": "grok-bot (user-huggingface-skills)",
+        "purpose": "Hugging Face hub repos, files, jobs, spaces (12 functions).",
+        "task_types": ["docs-research"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "probe",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "Not used by Plated or jathleteb."
+      },
+      {
+        "id": "mcp:apify",
+        "kind": "mcp",
+        "where": "grok-bot (user-apify)",
+        "purpose": "Search and run Apify Actors, read datasets (17 functions).",
+        "task_types": ["docs-research"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "probe",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mcp:monid",
+        "kind": "mcp",
+        "where": "grok-bot (user-monid)",
+        "purpose": "Discover and run third-party data endpoints (18 functions).",
+        "task_types": ["docs-research"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "probe",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mcp:gitbook",
+        "kind": "mcp",
+        "where": "grok-bot (user-gitbook)",
+        "purpose": "GitBook sites, pages, change requests (231 functions).",
+        "task_types": ["docs-research"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "No GitBook use in Plated or jathleteb."
+      },
+      {
+        "id": "mcp:resend",
+        "kind": "mcp",
+        "where": "grok-bot (user-resend)",
+        "purpose": "Resend emails, domains, contacts, broadcasts (144 functions).",
+        "task_types": ["backend-node-render"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:resend", "skill:react-email"],
+        "notes": "Includes API key functions: never call."
+      },
+      {
+        "id": "mcp:tldraw",
+        "kind": "mcp",
+        "where": "grok-bot (user-tldraw)",
+        "purpose": "tldraw canvas: draw, read state (6 functions).",
+        "task_types": ["planning"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:fix-ci",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Find failing PR checks, read logs, fix, repeat.",
+        "task_types": ["ci-github-actions", "debugging"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:loop-on-ci",
+          "skill:ce-babysit-pr",
+          "hermes:el-ci-triage"
+        ]
+      },
+      {
+        "id": "skill:loop-on-ci",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Watch PR checks and fix failures until green.",
+        "task_types": ["ci-github-actions"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:fix-ci",
+          "skill:ce-babysit-pr",
+          "hermes:el-ci-triage"
+        ]
+      },
+      {
+        "id": "skill:ce-babysit-pr",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Watch an open PR until merge-ready (CI, review comments).",
+        "task_types": ["ci-github-actions", "review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:fix-ci", "skill:loop-on-ci", "hermes:el-ci-triage"]
+      },
+      {
+        "id": "skill:fix-merge-conflicts",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Resolve merge conflicts non-interactively, then build and test.",
+        "task_types": ["repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["mac-skill:resolving-merge-conflicts"]
+      },
+      {
+        "id": "skill:get-pr-comments",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Fetch and summarise review comments on the active PR.",
+        "task_types": ["review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:check-compiler-errors",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Run compile/type-check commands and report failures.",
+        "task_types": ["testing-qa", "frontend-react-next"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:deslop",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Remove AI-generated code slop and clean style.",
+        "task_types": ["review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["t3-skill:unslop"]
+      },
+      {
+        "id": "skill:ce-code-review",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Review a named diff or PR for bugs, regressions, tests, standards.",
+        "task_types": ["review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:requesting-code-review",
+          "hermes:requesting-code-review",
+          "mac-skill:code-review",
+          "mac-skill:code-review-mattpocock",
+          "skill:thermo-nuclear-code-quality-review",
+          "role:code-reviewer",
+          "t3-skill:interrogate",
+          "skill:interrogate",
+          "hermes:sdlc-review"
+        ]
+      },
+      {
+        "id": "skill:requesting-code-review",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Ask for review after completing a task or feature.",
+        "task_types": ["review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:ce-code-review",
+          "hermes:requesting-code-review",
+          "mac-skill:code-review",
+          "mac-skill:code-review-mattpocock",
+          "skill:thermo-nuclear-code-quality-review",
+          "role:code-reviewer",
+          "t3-skill:interrogate",
+          "skill:interrogate",
+          "hermes:sdlc-review"
+        ]
+      },
+      {
+        "id": "skill:receiving-code-review",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Handle review feedback before implementing it.",
+        "task_types": ["review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:ce-commit",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Commit with a clear message.",
+        "task_types": ["repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:ce-commit-push-pr",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Commit, push, open a PR.",
+        "task_types": ["repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "Push only to el/* branches."
+      },
+      {
+        "id": "skill:ce-compound",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Write a solved problem up as a durable repo learning.",
+        "task_types": ["repo-workflow", "docs-research"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:ce-compound-refresh",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Refresh stored learnings against current code.",
+        "task_types": ["docs-research"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:ce-bakeoff",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Competing independent solutions to one brief.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:ce-brainstorm",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Scope what to build before building.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:brainstorming",
+          "mac-skill:grill-me",
+          "mac-skill:grill-with-docs"
+        ]
+      },
+      {
+        "id": "skill:brainstorming",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Required before creative work: explore intent and design first.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:ce-brainstorm",
+          "mac-skill:grill-me",
+          "mac-skill:grill-with-docs"
+        ]
+      },
+      {
+        "id": "skill:executing-plans",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Execute a written implementation plan.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:subagent-driven-development",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Run plan tasks through independent subagents.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:dispatching-parallel-agents",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Split 2+ independent tasks across parallel agents.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:finishing-a-development-branch",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Decide merge/PR/cleanup when work and tests are done.",
+        "task_types": ["repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:systematic-debugging",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Root-cause method for any bug or failing test, before fixing.",
+        "task_types": ["debugging"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["hermes:systematic-debugging", "mac-skill:diagnosing-bugs"]
+      },
+      {
+        "id": "skill:test-driven-development",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Write the test first, then the implementation.",
+        "task_types": ["testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["hermes:test-driven-development", "mac-skill:tdd"]
+      },
+      {
+        "id": "skill:run-smoke-tests",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Run Playwright smoke tests, debug failures, verify fixes.",
+        "task_types": ["testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:qa-gate-ac-pack",
+          "skill:exploratory-qa-session",
+          "hermes:dogfood",
+          "skill:ce-test-browser",
+          "mac-skill:qa-thinking",
+          "role:test-automation-engineer"
+        ]
+      },
+      {
+        "id": "skill:ce-test-browser",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Run browser tests for pages touched by the branch or PR.",
+        "task_types": ["testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:qa-gate-ac-pack",
+          "skill:exploratory-qa-session",
+          "hermes:dogfood",
+          "skill:run-smoke-tests",
+          "mac-skill:qa-thinking"
+        ]
+      },
+      {
+        "id": "skill:qa-gate-ac-pack",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Check a merged PR or deploy against written acceptance criteria.",
+        "task_types": ["testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:exploratory-qa-session",
+          "hermes:dogfood",
+          "skill:run-smoke-tests",
+          "skill:ce-test-browser",
+          "mac-skill:qa-thinking"
+        ]
+      },
+      {
+        "id": "skill:exploratory-qa-session",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Time-boxed exploratory QA of a freshly deployed web app.",
+        "task_types": ["testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:qa-gate-ac-pack",
+          "hermes:dogfood",
+          "skill:run-smoke-tests",
+          "skill:ce-test-browser",
+          "mac-skill:qa-thinking"
+        ]
+      },
+      {
+        "id": "skill:ui-design-review",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Review a UI-heavy PR against the repo's design docs, file:line findings.",
+        "task_types": ["ui-design", "review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mac-skill:design-audit",
+          "mac-skill:web-design-guidelines",
+          "role:ui-finish-gate-reviewer"
+        ]
+      },
+      {
+        "id": "skill:dependency-pr-triage",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Risk-triage a Dependabot or Renovate PR.",
+        "task_types": ["deps"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:pre-launch-site-audit",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "SEO, accessibility and performance audit before launch.",
+        "task_types": ["testing-qa", "ui-design"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:seo-audit",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "On-page and technical SEO audit of a site.",
+        "task_types": ["testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:idea-stress-test",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Blunt Adopt/Skip verdict on a tool, feature or workflow idea.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:new-project-bootstrap",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Set up a new repo with the kit's conventions.",
+        "task_types": ["planning", "repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:react-doctor",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Scan React code for issues before commit; regression/fix pass.",
+        "task_types": ["frontend-react-next", "review", "ui-design"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mac-skill:react-doctor",
+          "skill:improve-react",
+          "skill:performance",
+          "mac-skill:vercel-react-best-practices",
+          "mac-skill:vercel-composition-patterns"
+        ]
+      },
+      {
+        "id": "skill:improve-react",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Read-only whole-codebase React audit with implementation plans.",
+        "task_types": ["frontend-react-next"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:react-doctor",
+          "mac-skill:react-doctor",
+          "skill:performance",
+          "mac-skill:vercel-react-best-practices",
+          "mac-skill:vercel-composition-patterns"
+        ]
+      },
+      {
+        "id": "skill:performance",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Diagnose React runtime performance with React Doctor traces.",
+        "task_types": ["frontend-react-next"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:react-doctor",
+          "mac-skill:react-doctor",
+          "skill:improve-react",
+          "mac-skill:vercel-react-best-practices",
+          "mac-skill:vercel-composition-patterns"
+        ]
+      },
+      {
+        "id": "skill:shadcn",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Add, search, fix and style shadcn components and projects.",
+        "task_types": ["ui-design", "frontend-react-next"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["mcp:shadcn", "mac-skill:shadcn"]
+      },
+      {
+        "id": "skill:superdesign",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Design or redesign UI on the Superdesign canvas.",
+        "task_types": ["ui-design"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:design",
+          "mac-skill:impeccable",
+          "mac-skill:taste-skill",
+          "mac-skill:gpt-taste",
+          "mac-skill:design-taste-frontend",
+          "mac-skill:stitch-design-taste",
+          "mac-skill:redesign-skill",
+          "mac-skill:apple-design",
+          "mac-skill:emil-design-eng",
+          "mcp:mobbin"
+        ],
+        "notes": "Third-party hosted canvas: code and design context leave the box. Check data policy before Plated use."
+      },
+      {
+        "id": "skill:design",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Extract an existing site's visual system into a DESIGN.md.",
+        "task_types": ["ui-design"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:superdesign",
+          "mac-skill:impeccable",
+          "mac-skill:taste-skill",
+          "mac-skill:gpt-taste",
+          "mac-skill:design-taste-frontend",
+          "mac-skill:stitch-design-taste",
+          "mac-skill:redesign-skill",
+          "mac-skill:apple-design",
+          "mac-skill:emil-design-eng",
+          "mcp:mobbin"
+        ],
+        "notes": "For extracting from a reference URL. Plated's own DESIGN.md is a repo file."
+      },
+      {
+        "id": "skill:supabase",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Any Supabase task: database, auth, storage, edge functions, CLI.",
+        "task_types": ["database-supabase"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:supabase-postgres-best-practices",
+          "mac-skill:create-readonly-db-role"
+        ],
+        "notes": "No Supabase MCP connector in this session; use CLI with SUPABASE_ACCESS_TOKEN (set, value never read)."
+      },
+      {
+        "id": "skill:supabase-postgres-best-practices",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Postgres schema, RLS, indexes, migrations, slow-query rules.",
+        "task_types": ["database-supabase"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:supabase", "mac-skill:create-readonly-db-role"]
+      },
+      {
+        "id": "skill:stripe-best-practices",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Stripe integration choices: Checkout vs PaymentIntents, sandboxes, keys, webhooks.",
+        "task_types": ["payments-stripe-test"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:stripe-docs", "mcp:stripe"]
+      },
+      {
+        "id": "skill:stripe-docs",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Read and search Stripe docs.",
+        "task_types": ["payments-stripe-test", "docs-research"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:stripe-best-practices", "mcp:stripe"]
+      },
+      {
+        "id": "skill:render-deploy",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Deploy an app to Render from a codebase analysis.",
+        "task_types": ["backend-node-render"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["mcp:render", "skill:render-debug", "skill:render-cli"]
+      },
+      {
+        "id": "skill:render-debug",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Debug failed Render deploys from logs and metrics.",
+        "task_types": ["backend-node-render"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["mcp:render", "skill:render-deploy", "skill:render-cli"]
+      },
+      {
+        "id": "skill:render-blueprints",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Author and validate render.yaml Blueprints.",
+        "task_types": ["backend-node-render"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:render-cli",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Install and use the Render CLI (deploys, logs, psql).",
+        "task_types": ["backend-node-render"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["mcp:render", "skill:render-deploy", "skill:render-debug"]
+      },
+      {
+        "id": "skill:render-web-services",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Configure Render web services: ports, health checks, domains, previews.",
+        "task_types": ["backend-node-render"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:render-background-workers",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Background workers on Render.",
+        "task_types": ["backend-node-render"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:render-cron-jobs",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Cron jobs on Render.",
+        "task_types": ["backend-node-render"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:render-disks",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Persistent disks on Render.",
+        "task_types": ["backend-node-render"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:render-docker",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Docker deploys on Render.",
+        "task_types": ["backend-node-render"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:render-static-sites",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Static sites on Render CDN.",
+        "task_types": ["backend-node-render"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:vercel-cli",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Vercel CLI: deploy, env vars, logs, domains, flags.",
+        "task_types": ["deploy-vercel", "frontend-react-next"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:vercel",
+          "skill:deployments-cicd",
+          "mac-plugin:codex/vercel"
+        ]
+      },
+      {
+        "id": "skill:deployments-cicd",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Vercel deployments, promote, rollback, CI workflow files.",
+        "task_types": ["deploy-vercel", "ci-github-actions"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:vercel",
+          "skill:vercel-cli",
+          "mac-plugin:codex/vercel"
+        ]
+      },
+      {
+        "id": "skill:access-protected-vercel-deployment",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Reach Vercel previews behind deployment protection (curl, Playwright).",
+        "task_types": ["deploy-vercel", "testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:cdn-caching",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Debug Vercel CDN caching and stale content.",
+        "task_types": ["deploy-vercel", "frontend-react-next"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:vercel-services",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Vercel multi-service config in vercel.json.",
+        "task_types": ["deploy-vercel"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:flags-sdk",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Feature flags with the Flags SDK and Vercel Flags.",
+        "task_types": ["frontend-react-next"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:microfrontends",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Microfrontends on Vercel.",
+        "task_types": ["frontend-react-next"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "Not needed by Plated or jathleteb; cut candidate."
+      },
+      {
+        "id": "skill:ai-sdk",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Vercel AI SDK for AI features.",
+        "task_types": ["frontend-react-next"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:ai-gateway",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Vercel AI Gateway setup and models.",
+        "task_types": ["frontend-react-next"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:vercel:auth",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Auth for Next.js: Clerk, Better Auth, Auth0, Sign in with Vercel.",
+        "task_types": ["frontend-react-next", "security"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:bootstrap",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Bootstrap a repo that depends on Vercel-linked resources.",
+        "task_types": ["deploy-vercel"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:context7-mcp",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Fetch current library docs through Context7.",
+        "task_types": ["docs-research"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["mcp:context7"]
+      },
+      {
+        "id": "skill:firecrawl",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Web research, scraping and listings via Firecrawl.",
+        "task_types": ["docs-research"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:tavily",
+          "skill:tavily-search",
+          "mac-mcp:codex/tavily",
+          "mcp:firecrawl",
+          "mcp:context",
+          "skill:parallel-web-search",
+          "skill:parallel-web-extract"
+        ]
+      },
+      {
+        "id": "skill:firecrawl-deep-research",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Multi-source deep research with Firecrawl.",
+        "task_types": ["docs-research"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:tavily-research",
+          "skill:parallel-deep-research",
+          "mac-skill:deep-research-davidondrej",
+          "mac-skill:deep-research",
+          "mac-skill:research"
+        ]
+      },
+      {
+        "id": "skill:tavily-search",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Web search and extract via Tavily.",
+        "task_types": ["docs-research"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:tavily",
+          "mac-mcp:codex/tavily",
+          "mcp:firecrawl",
+          "skill:firecrawl",
+          "mcp:context",
+          "skill:parallel-web-search",
+          "skill:parallel-web-extract"
+        ]
+      },
+      {
+        "id": "skill:tavily-research",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "In-depth topic research with Tavily.",
+        "task_types": ["docs-research"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:firecrawl-deep-research",
+          "skill:parallel-deep-research",
+          "mac-skill:deep-research-davidondrej",
+          "mac-skill:deep-research",
+          "mac-skill:research"
+        ]
+      },
+      {
+        "id": "skill:parallel-web-search",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "CLI web search (current info).",
+        "task_types": ["docs-research"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:tavily",
+          "skill:tavily-search",
+          "mac-mcp:codex/tavily",
+          "mcp:firecrawl",
+          "skill:firecrawl",
+          "mcp:context",
+          "skill:parallel-web-extract"
+        ]
+      },
+      {
+        "id": "skill:parallel-web-extract",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "CLI extract content from URLs.",
+        "task_types": ["docs-research"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:tavily",
+          "skill:tavily-search",
+          "mac-mcp:codex/tavily",
+          "mcp:firecrawl",
+          "skill:firecrawl",
+          "mcp:context",
+          "skill:parallel-web-search"
+        ]
+      },
+      {
+        "id": "skill:parallel-deep-research",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Deep research, only on explicit request.",
+        "task_types": ["docs-research"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:firecrawl-deep-research",
+          "skill:tavily-research",
+          "mac-skill:deep-research-davidondrej",
+          "mac-skill:deep-research",
+          "mac-skill:research"
+        ]
+      },
+      {
+        "id": "skill:browse",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Browserbase browser automation CLI.",
+        "task_types": ["testing-qa"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:playwright",
+          "mcp:chrome-devtools",
+          "mcp:browserless",
+          "mcp:browser-use",
+          "skill:browser-use",
+          "mac-skill:browser-harness",
+          "mac-skill:browser-use",
+          "mac-plugin:codex/browser",
+          "mac-plugin:codex/chrome"
+        ]
+      },
+      {
+        "id": "skill:browser-use",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Direct CDP browser control and hosted cloud browsers.",
+        "task_types": ["testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:playwright",
+          "mcp:chrome-devtools",
+          "mcp:browserless",
+          "mcp:browser-use",
+          "skill:browse",
+          "mac-skill:browser-harness",
+          "mac-skill:browser-use",
+          "mac-plugin:codex/browser",
+          "mac-plugin:codex/chrome"
+        ]
+      },
+      {
+        "id": "skill:thermo-nuclear-code-quality-review",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Very strict maintainability review.",
+        "task_types": ["review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:ce-code-review",
+          "skill:requesting-code-review",
+          "hermes:requesting-code-review",
+          "mac-skill:code-review",
+          "mac-skill:code-review-mattpocock",
+          "role:code-reviewer",
+          "t3-skill:interrogate",
+          "skill:interrogate",
+          "hermes:sdlc-review"
+        ]
+      },
+      {
+        "id": "skill:interrogate",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Adversarial multi-model review; only run-proven findings survive.",
+        "task_types": ["review", "security"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:ce-code-review",
+          "skill:requesting-code-review",
+          "hermes:requesting-code-review",
+          "mac-skill:code-review",
+          "mac-skill:code-review-mattpocock",
+          "skill:thermo-nuclear-code-quality-review",
+          "role:code-reviewer",
+          "t3-skill:interrogate",
+          "hermes:sdlc-review"
+        ]
+      },
+      {
+        "id": "skill:blast-radius",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Find what a change could break elsewhere before it ships.",
+        "task_types": ["review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["t3-skill:blast-radius"]
+      },
+      {
+        "id": "skill:architect",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Sketch types, signatures and module structure before code.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["t3-skill:architect"]
+      },
+      {
+        "id": "skill:arena",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Parallel candidates at one task; pick and graft best.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["t3-skill:arena"]
+      },
+      {
+        "id": "skill:correct",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Find repeated agent mistakes and make them impossible.",
+        "task_types": ["review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["t3-skill:correct"]
+      },
+      {
+        "id": "skill:pr-review-canvas",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Render a PR diff review as a canvas.",
+        "task_types": ["review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:source-control",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "GitHub repos, PRs, issues and CI workflow rules.",
+        "task_types": ["repo-workflow", "ci-github-actions"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:github",
+          "mcp:origin",
+          "mac-plugin:codex/github",
+          "hermes:github"
+        ]
+      },
+      {
+        "id": "skill:code-changes",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Coding work in repos and apps.",
+        "task_types": ["repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:skill-authoring",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Save a reusable multi-step task as a skill.",
+        "task_types": ["meta"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "skill:react-email",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "HTML email templates with React.",
+        "task_types": ["backend-node-render"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:resend", "mcp:resend"]
+      },
+      {
+        "id": "skill:resend",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "Resend email API.",
+        "task_types": ["backend-node-render"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:react-email", "mcp:resend"]
+      },
+      {
+        "id": "skill:sonar-analyze",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "SonarQube analyze.",
+        "task_types": ["security", "testing-qa"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "degraded",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:sonar-list-issues", "skill:sonar-fix-issue"],
+        "notes": "No Sonarqube MCP in this session; skill cannot run its tool calls."
+      },
+      {
+        "id": "skill:sonar-coverage",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "SonarQube coverage.",
+        "task_types": ["security", "testing-qa"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "degraded",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "No Sonarqube MCP in this session; skill cannot run its tool calls."
+      },
+      {
+        "id": "skill:sonar-dependency-risks",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "SonarQube dependency risks.",
+        "task_types": ["security", "testing-qa"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "degraded",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "No Sonarqube MCP in this session; skill cannot run its tool calls."
+      },
+      {
+        "id": "skill:sonar-duplication",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "SonarQube duplication.",
+        "task_types": ["security", "testing-qa"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "degraded",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "No Sonarqube MCP in this session; skill cannot run its tool calls."
+      },
+      {
+        "id": "skill:sonar-fix-issue",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "SonarQube fix issue.",
+        "task_types": ["security", "testing-qa"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "degraded",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:sonar-analyze", "skill:sonar-list-issues"],
+        "notes": "No Sonarqube MCP in this session; skill cannot run its tool calls."
+      },
+      {
+        "id": "skill:sonar-integrate",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "SonarQube integrate.",
+        "task_types": ["security", "testing-qa"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "degraded",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "No Sonarqube MCP in this session; skill cannot run its tool calls."
+      },
+      {
+        "id": "skill:sonar-list-issues",
+        "kind": "skill",
+        "where": "grok-bot",
+        "purpose": "SonarQube list issues.",
+        "task_types": ["security", "testing-qa"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "degraded",
+        "verified_by": "catalog",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:sonar-analyze", "skill:sonar-fix-issue"],
+        "notes": "No Sonarqube MCP in this session; skill cannot run its tool calls."
+      },
+      {
+        "id": "t3-skill:architect",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/architect",
+          "mac:~/.claude/skills/architect",
+          "mac:~/.codex/skills/architect"
+        ],
+        "purpose": "Sketch types, signatures, and module structure before code, then stay in the loop while implementation fills in.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:architect"]
+      },
+      {
+        "id": "t3-skill:arena",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/arena",
+          "mac:~/.claude/skills/arena",
+          "mac:~/.codex/skills/arena"
+        ],
+        "purpose": "Spawn N parallel candidates at the same task, pick a base, graft the strongest parts of the losers into it.",
+        "task_types": ["planning", "review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:arena"]
+      },
+      {
+        "id": "t3-skill:benchmark-checklist",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/benchmark-checklist",
+          "mac:~/.claude/skills/benchmark-checklist",
+          "mac:~/.codex/skills/benchmark-checklist"
+        ],
+        "purpose": "Vet a perf measurement (limiter, tuning, limits, errors, repeatability, relevance, and whether the work happened) before.",
+        "task_types": ["testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "t3-skill:blast-radius",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/blast-radius",
+          "mac:~/.claude/skills/blast-radius",
+          "mac:~/.codex/skills/blast-radius"
+        ],
+        "purpose": "Find what a change could break somewhere else before it ships, beyond the diff, and prove the one fact it's safe because.",
+        "task_types": ["review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:blast-radius"]
+      },
+      {
+        "id": "mac-skill:brain-to-docs",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/brain-to-docs",
+          "mac:~/.codex/skills/brain-to-docs"
+        ],
+        "purpose": "Use when the user wants to extract project vision, decisions, and preferences from his head into clear documentation (RE.",
+        "task_types": ["docs-research", "planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:browser-harness",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/browser-harness",
+          "mac:~/.codex/skills/browser-harness"
+        ],
+        "purpose": "Direct browser control via CDP.",
+        "task_types": ["testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:playwright",
+          "mcp:chrome-devtools",
+          "mcp:browserless",
+          "mcp:browser-use",
+          "skill:browser-use",
+          "skill:browse",
+          "mac-skill:browser-use",
+          "mac-plugin:codex/browser",
+          "mac-plugin:codex/chrome"
+        ]
+      },
+      {
+        "id": "mac-skill:code-review-mattpocock",
+        "kind": "skill",
+        "where": ["mac:~/.claude/skills/code-review-mattpocock"],
+        "purpose": "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes — Standards (does the code fo.",
+        "task_types": ["review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:ce-code-review",
+          "skill:requesting-code-review",
+          "hermes:requesting-code-review",
+          "mac-skill:code-review",
+          "skill:thermo-nuclear-code-quality-review",
+          "role:code-reviewer",
+          "t3-skill:interrogate",
+          "skill:interrogate",
+          "hermes:sdlc-review"
+        ]
+      },
+      {
+        "id": "mac-skill:codebase-design",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/codebase-design",
+          "mac:~/.codex/skills/codebase-design"
+        ],
+        "purpose": "Shared vocabulary for designing deep modules.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:codex-subagent",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/codex-subagent",
+          "mac:~/.codex/skills/codex-subagent"
+        ],
+        "purpose": "Launch OpenAI Codex CLI as a subagent (ChatGPT subscription auth, no API key).",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["hermes:codex", "hermes:claude-code"]
+      },
+      {
+        "id": "t3-skill:correct",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/correct",
+          "mac:~/.claude/skills/correct",
+          "mac:~/.codex/skills/correct"
+        ],
+        "purpose": "Find the mistakes agents keep repeating in this repo and make each one impossible.",
+        "task_types": ["review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:correct"]
+      },
+      {
+        "id": "t3-skill:create-formal-verification-skill",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/create-formal-verification-skill",
+          "mac:~/.claude/skills/create-formal-verification-skill",
+          "mac:~/.codex/skills/create-formal-verification-skill"
+        ],
+        "purpose": "Generate a project-local skill that formally verifies the code where a bug costs the most and tests reach the least, in .",
+        "task_types": ["testing-qa", "security"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:create-readonly-db-role",
+        "kind": "skill",
+        "where": ["mac:~/.claude/skills/create-readonly-db-role"],
+        "purpose": "Provision a hardened SELECT-only Postgres role so AI agents can safely read a production database.",
+        "task_types": ["database-supabase", "security"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:supabase", "skill:supabase-postgres-best-practices"]
+      },
+      {
+        "id": "t3-skill:create-verification-skill",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/create-verification-skill",
+          "mac:~/.claude/skills/create-verification-skill",
+          "mac:~/.codex/skills/create-verification-skill"
+        ],
+        "purpose": "Generate a project-local verification skill that drives your app the way a user does — any language, framework, or platform.",
+        "task_types": ["testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:cyber-audit",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/cyber-audit",
+          "mac:~/.codex/skills/cyber-audit"
+        ],
+        "purpose": "Read-only exposure audit of the user's Mac (and ~/Documents/code projects) for a CVE, breach, malicious package, or othe.",
+        "task_types": ["security"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "role:appsec-engineer",
+          "role:ai-code-auditor",
+          "mac-skill:codex-security-audit-skill"
+        ]
+      },
+      {
+        "id": "mac-skill:deep-research-davidondrej",
+        "kind": "skill",
+        "where": ["mac:~/.claude/skills/deep-research-davidondrej"],
+        "purpose": "Run a deep, source-backed research query via DeepAPI (go to deepapi.co to get an API key) POST /v1/research/deep.",
+        "task_types": ["docs-research"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:firecrawl-deep-research",
+          "skill:tavily-research",
+          "skill:parallel-deep-research",
+          "mac-skill:deep-research",
+          "mac-skill:research"
+        ],
+        "notes": "Needs a DeepAPI key (deepapi.co); cost not verified."
+      },
+      {
+        "id": "mac-skill:diagnosing-bugs",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/diagnosing-bugs",
+          "mac:~/.codex/skills/diagnosing-bugs"
+        ],
+        "purpose": "Diagnosis loop for hard bugs and performance regressions.",
+        "task_types": ["debugging"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:systematic-debugging",
+          "hermes:systematic-debugging"
+        ]
+      },
+      {
+        "id": "mac-skill:domain-modeling",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/domain-modeling",
+          "mac:~/.codex/skills/domain-modeling"
+        ],
+        "purpose": "Build and sharpen a project's domain model.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "t3-skill:el-pstack",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/el-pstack",
+          "mac:~/.claude/skills/el-pstack",
+          "mac:~/.codex/skills/el-pstack"
+        ],
+        "purpose": "Use pstack engineering skills inside Zain's T3 Code threads (Codex or Claude) under the global kit rules.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:emil-design-eng",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/emil-design-eng",
+          "mac:~/.codex/skills/emil-design-eng"
+        ],
+        "purpose": "This skill encodes Emil Kowalski's philosophy on UI polish, component design, animation decisions, and the invisible det.",
+        "task_types": ["ui-design"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:superdesign",
+          "skill:design",
+          "mac-skill:impeccable",
+          "mac-skill:taste-skill",
+          "mac-skill:gpt-taste",
+          "mac-skill:design-taste-frontend",
+          "mac-skill:stitch-design-taste",
+          "mac-skill:redesign-skill",
+          "mac-skill:apple-design",
+          "mcp:mobbin"
+        ]
+      },
+      {
+        "id": "t3-skill:figure-it-out",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/figure-it-out",
+          "mac:~/.claude/skills/figure-it-out",
+          "mac:~/.codex/skills/figure-it-out"
+        ],
+        "purpose": "Design an auditable playbook when no narrower one fits.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:git-guardrails-claude-code",
+        "kind": "skill",
+        "where": ["mac:~/.claude/skills/git-guardrails-claude-code"],
+        "purpose": "Set up Claude Code hooks to block dangerous git commands (push, reset --hard, clean, branch -D, etc.) before they execute.",
+        "task_types": ["repo-workflow", "security"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:goal-loop",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/goal-loop",
+          "mac:~/.codex/skills/goal-loop"
+        ],
+        "purpose": "Explain and write effective instructions for the `/goal` feature — the persistent self-checking agent loop (plan → act →.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:google-safe-browsing",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/google-safe-browsing",
+          "mac:~/.codex/skills/google-safe-browsing"
+        ],
+        "purpose": "Prevent and fix Google Safe Browsing \"Dangerous site\" flags.",
+        "task_types": ["security"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:grill-me",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/grill-me",
+          "mac:~/.codex/skills/grill-me"
+        ],
+        "purpose": "A relentless interview to sharpen a plan or design.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:brainstorming",
+          "skill:ce-brainstorm",
+          "mac-skill:grill-with-docs"
+        ]
+      },
+      {
+        "id": "mac-skill:grill-with-docs",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/grill-with-docs",
+          "mac:~/.codex/skills/grill-with-docs"
+        ],
+        "purpose": "A relentless interview to sharpen a plan or design, which also creates docs (ADR's and glossary) as we go.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:brainstorming",
+          "skill:ce-brainstorm",
+          "mac-skill:grill-me"
+        ]
+      },
+      {
+        "id": "mac-skill:image-to-code-skill",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/image-to-code-skill",
+          "mac:~/.codex/skills/image-to-code-skill"
+        ],
+        "purpose": "Elite website image-to-code skill for Codex.",
+        "task_types": ["ui-design"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:impeccable",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/impeccable",
+          "mac:~/.codex/skills/impeccable"
+        ],
+        "purpose": "Use when the user wants to design, redesign, shape, critique, audit, polish, simplify, harden, animate, or otherwise imp.",
+        "task_types": ["ui-design"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:superdesign",
+          "skill:design",
+          "mac-skill:taste-skill",
+          "mac-skill:gpt-taste",
+          "mac-skill:design-taste-frontend",
+          "mac-skill:stitch-design-taste",
+          "mac-skill:redesign-skill",
+          "mac-skill:apple-design",
+          "mac-skill:emil-design-eng",
+          "mcp:mobbin"
+        ]
+      },
+      {
+        "id": "mac-skill:implement",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/implement",
+          "mac:~/.codex/skills/implement"
+        ],
+        "purpose": "Implement a piece of work based on a spec or set of tickets.",
+        "task_types": ["repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:improve-animations",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/improve-animations",
+          "mac:~/.codex/skills/improve-animations"
+        ],
+        "purpose": "Survey a codebase's animation and motion code as a senior motion advisor, then produce a prioritized audit and self-cont.",
+        "task_types": ["ui-design"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:improve-codebase-architecture",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/improve-codebase-architecture",
+          "mac:~/.codex/skills/improve-codebase-architecture"
+        ],
+        "purpose": "Scan a codebase for deepening opportunities, present them as a visual HTML report, then grill through whichever one you .",
+        "task_types": ["planning", "review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "t3-skill:interrogate",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/interrogate",
+          "mac:~/.claude/skills/interrogate",
+          "mac:~/.codex/skills/interrogate"
+        ],
+        "purpose": "Use for \\\"interrogate\\\", \\\"adversarial review\\\", \\\"multi-model review\\\", \\\"challenge this\\\", \\\"stress test this code\\\", .",
+        "task_types": ["review", "security"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:ce-code-review",
+          "skill:requesting-code-review",
+          "hermes:requesting-code-review",
+          "mac-skill:code-review",
+          "mac-skill:code-review-mattpocock",
+          "skill:thermo-nuclear-code-quality-review",
+          "role:code-reviewer",
+          "skill:interrogate",
+          "hermes:sdlc-review"
+        ]
+      },
+      {
+        "id": "mac-skill:loop-me",
+        "kind": "skill",
+        "where": ["mac:~/.claude/skills/loop-me"],
+        "purpose": "Grill me about specs for the workflows I want to build, within this workspace.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "t3-skill:maintain-verification-skill",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/maintain-verification-skill",
+          "mac:~/.claude/skills/maintain-verification-skill",
+          "mac:~/.codex/skills/maintain-verification-skill"
+        ],
+        "purpose": "Periodic pass that keeps a project's verification skill and feature map honest.",
+        "task_types": ["testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:resolving-merge-conflicts",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/resolving-merge-conflicts",
+          "mac:~/.codex/skills/resolving-merge-conflicts"
+        ],
+        "purpose": "Use when you need to resolve an in-progress git merge/rebase conflict.",
+        "task_types": ["repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:fix-merge-conflicts"]
+      },
+      {
+        "id": "mac-skill:review-animations",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/review-animations",
+          "mac:~/.codex/skills/review-animations"
+        ],
+        "purpose": "Reviews animation and motion code against a high craft bar derived from Emil Kowalski's design engineering philosophy.",
+        "task_types": ["ui-design", "review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:setup-pre-commit",
+        "kind": "skill",
+        "where": ["mac:~/.claude/skills/setup-pre-commit"],
+        "purpose": "Set up Husky pre-commit hooks with lint-staged (Prettier), type checking, and tests in the current repo.",
+        "task_types": ["ci-github-actions"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:shadcn",
+        "kind": "skill",
+        "where": ["mac:~/.claude/skills/shadcn"],
+        "purpose": "Manages shadcn components and projects — adding, searching, fixing, debugging, styling, and composing UI, including chat.",
+        "task_types": ["ui-design"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["mcp:shadcn", "skill:shadcn"]
+      },
+      {
+        "id": "mac-skill:taste-skill",
+        "kind": "skill",
+        "where": ["mac:~/.claude/skills/taste-skill"],
+        "purpose": "Anti-slop frontend skill for landing pages, portfolios, and redesigns.",
+        "task_types": ["ui-design"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:superdesign",
+          "skill:design",
+          "mac-skill:impeccable",
+          "mac-skill:gpt-taste",
+          "mac-skill:design-taste-frontend",
+          "mac-skill:stitch-design-taste",
+          "mac-skill:redesign-skill",
+          "mac-skill:apple-design",
+          "mac-skill:emil-design-eng",
+          "mcp:mobbin"
+        ]
+      },
+      {
+        "id": "mac-skill:tdd",
+        "kind": "skill",
+        "where": ["mac:~/.claude/skills/tdd", "mac:~/.codex/skills/tdd"],
+        "purpose": "Test-driven development.",
+        "task_types": ["testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:test-driven-development",
+          "hermes:test-driven-development"
+        ]
+      },
+      {
+        "id": "mac-skill:triage",
+        "kind": "skill",
+        "where": ["mac:~/.claude/skills/triage", "mac:~/.codex/skills/triage"],
+        "purpose": "Move issues and external PRs through a state machine of triage roles — categorise, verify, grill if needed, and write ag.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "t3-skill:typescript-best-practices",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/typescript-best-practices",
+          "mac:~/.claude/skills/typescript-best-practices",
+          "mac:~/.codex/skills/typescript-best-practices"
+        ],
+        "purpose": "TypeScript best practices.",
+        "task_types": ["frontend-react-next", "backend-node-render"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "t3-skill:unslop",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/unslop",
+          "mac:~/.claude/skills/unslop",
+          "mac:~/.codex/skills/unslop"
+        ],
+        "purpose": "Cut AI tells from any writing.",
+        "task_types": ["review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:deslop"]
+      },
+      {
+        "id": "mac-skill:to-spec",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/to-spec",
+          "mac:~/.codex/skills/to-spec"
+        ],
+        "purpose": "Turn the current conversation into a spec and publish it to the project issue tracker — no interview, just synthesis of .",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:to-tickets",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/to-tickets",
+          "mac:~/.codex/skills/to-tickets"
+        ],
+        "purpose": "Break a plan, spec, or the current conversation into a set of tracer-bullet tickets, each declaring its blocking edges, .",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "t3-skill:technical-writing",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/technical-writing",
+          "mac:~/.claude/skills/technical-writing",
+          "mac:~/.codex/skills/technical-writing"
+        ],
+        "purpose": "Layered technical-writing standard.",
+        "task_types": ["docs-research"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:run-deep-swe",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/run-deep-swe",
+          "mac:~/.codex/skills/run-deep-swe"
+        ],
+        "purpose": "Score any AI model on the DeepSWE coding-agent benchmark via the OpenRouter API.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:setup-ts-deep-modules",
+        "kind": "skill",
+        "where": ["mac:~/.claude/skills/setup-ts-deep-modules"],
+        "purpose": "Wire dependency-cruiser into a TypeScript repo so each package is a deep module — implementation hidden in subfolders, r.",
+        "task_types": ["backend-node-render"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "t3-skill:statechart",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/statechart",
+          "mac:~/.claude/skills/statechart",
+          "mac:~/.codex/skills/statechart"
+        ],
+        "purpose": "Check a TLA+ model with TLC or a Lean 4 proof and draw it as Mermaid.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:apple-design",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/apple-design",
+          "mac:~/.codex/skills/apple-design"
+        ],
+        "purpose": "Apple's approach to interface design and fluid, physical motion, translated for the web.",
+        "task_types": ["ui-design"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:superdesign",
+          "skill:design",
+          "mac-skill:impeccable",
+          "mac-skill:taste-skill",
+          "mac-skill:gpt-taste",
+          "mac-skill:design-taste-frontend",
+          "mac-skill:stitch-design-taste",
+          "mac-skill:redesign-skill",
+          "mac-skill:emil-design-eng",
+          "mcp:mobbin"
+        ]
+      },
+      {
+        "id": "mac-skill:imagegen-frontend-web",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/imagegen-frontend-web",
+          "mac:~/.codex/skills/imagegen-frontend-web"
+        ],
+        "purpose": "Elite frontend image-direction skill for generating premium, conversion-aware website design references.",
+        "task_types": ["ui-design"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:redesign-skill",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/redesign-skill",
+          "mac:~/.codex/skills/redesign-skill"
+        ],
+        "purpose": "Upgrades existing websites and apps to premium quality.",
+        "task_types": ["ui-design"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:superdesign",
+          "skill:design",
+          "mac-skill:impeccable",
+          "mac-skill:taste-skill",
+          "mac-skill:gpt-taste",
+          "mac-skill:design-taste-frontend",
+          "mac-skill:stitch-design-taste",
+          "mac-skill:apple-design",
+          "mac-skill:emil-design-eng",
+          "mcp:mobbin"
+        ]
+      },
+      {
+        "id": "mac-skill:prototype",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/prototype",
+          "mac:~/.codex/skills/prototype"
+        ],
+        "purpose": "Build a throwaway prototype to answer a design question.",
+        "task_types": ["ui-design", "planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:wayfinder",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/wayfinder",
+          "mac:~/.codex/skills/wayfinder"
+        ],
+        "purpose": "Plan a huge chunk of work — more than one agent session can hold — as a shared map of investigation tickets on your issu.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:orchestration",
+        "kind": "skill",
+        "where": ["mac:~/.claude/skills/orchestration"],
+        "purpose": "- Run work in separate Orca worker agents and get their results back.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:research",
+        "kind": "skill",
+        "where": [
+          "mac:~/.claude/skills/research",
+          "mac:~/.codex/skills/research"
+        ],
+        "purpose": "Investigate a question against high-trust primary sources and capture the findings as a Markdown file in the repo.",
+        "task_types": ["docs-research"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:firecrawl-deep-research",
+          "skill:tavily-research",
+          "skill:parallel-deep-research",
+          "mac-skill:deep-research-davidondrej",
+          "mac-skill:deep-research"
+        ]
+      },
+      {
+        "id": "t3-skill:bro",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/bro",
+          "mac:~/.claude/skills/bro",
+          "mac:~/.codex/skills/bro"
+        ],
+        "purpose": "Restate the last message in plain human language, with no jargon.",
+        "task_types": ["meta"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "t3-skill:how",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/how",
+          "mac:~/.claude/skills/how",
+          "mac:~/.codex/skills/how"
+        ],
+        "purpose": "Use for \\\"how does X work\\\", code walkthroughs before changing something, and placement / ownership / layering questions.",
+        "task_types": ["meta"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "t3-skill:why",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/why",
+          "mac:~/.claude/skills/why",
+          "mac:~/.codex/skills/why"
+        ],
+        "purpose": "Use for 'why does X work this way', 'why we picked Y', design rationale, regressions, postmortems, or data-backed thresholds.",
+        "task_types": ["meta"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "t3-skill:reframe",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/reframe",
+          "mac:~/.claude/skills/reframe",
+          "mac:~/.codex/skills/reframe"
+        ],
+        "purpose": "Teach the expert words for what the operator is building, borrow words from neighboring fields that solved the same prob.",
+        "task_types": ["meta"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "t3-skill:sharpen",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/sharpen",
+          "mac:~/.claude/skills/sharpen",
+          "mac:~/.codex/skills/sharpen"
+        ],
+        "purpose": "Make a task deeper, not bigger, then rewrite the prompt.",
+        "task_types": ["meta"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "t3-skill:reflect",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/reflect",
+          "mac:~/.claude/skills/reflect",
+          "mac:~/.codex/skills/reflect"
+        ],
+        "purpose": "Mine the active transcript for durable learnings and route each to a concrete edit on an existing skill.",
+        "task_types": ["meta"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "t3-skill:show-me-your-work",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/show-me-your-work",
+          "mac:~/.claude/skills/show-me-your-work",
+          "mac:~/.codex/skills/show-me-your-work"
+        ],
+        "purpose": "Keep a reviewable decision trail for long-running or unattended work.",
+        "task_types": ["meta"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "t3-skill:in-your-own-words",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/in-your-own-words",
+          "mac:~/.claude/skills/in-your-own-words",
+          "mac:~/.codex/skills/in-your-own-words"
+        ],
+        "purpose": "Restate in your own words what you think the user's goals are and what problem they're trying to solve.",
+        "task_types": ["meta"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "t3-skill:no-comments",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/no-comments",
+          "mac:~/.claude/skills/no-comments",
+          "mac:~/.codex/skills/no-comments"
+        ],
+        "purpose": "Spawn Comment Sicko, fix accepted findings, and offer encodings for claimed constraints.",
+        "task_types": ["meta"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "t3-skill:no-prose",
+        "kind": "t3-skill",
+        "where": [
+          "mac:~/.t3/pm/global/skills/no-prose",
+          "mac:~/.claude/skills/no-prose",
+          "mac:~/.codex/skills/no-prose"
+        ],
+        "purpose": "Audit unstructured agent-facing prose, replace enforceable rules with code, types, lints, and tests, and prune remaining.",
+        "task_types": ["meta"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:code-review",
+        "kind": "skill",
+        "where": ["mac:~/.codex/skills/code-review"],
+        "purpose": "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes — Standards (does the code fo.",
+        "task_types": ["review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:ce-code-review",
+          "skill:requesting-code-review",
+          "hermes:requesting-code-review",
+          "mac-skill:code-review-mattpocock",
+          "skill:thermo-nuclear-code-quality-review",
+          "role:code-reviewer",
+          "t3-skill:interrogate",
+          "skill:interrogate",
+          "hermes:sdlc-review"
+        ]
+      },
+      {
+        "id": "mac-skill:codex-security-audit-skill",
+        "kind": "skill",
+        "where": ["mac:~/.codex/skills/codex-security-audit-skill"],
+        "purpose": "Audit software projects for practical security risks before launch or publication.",
+        "task_types": ["security"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "role:appsec-engineer",
+          "role:ai-code-auditor",
+          "mac-skill:cyber-audit"
+        ]
+      },
+      {
+        "id": "mac-skill:design-audit",
+        "kind": "skill",
+        "where": ["mac:~/.codex/skills/design-audit"],
+        "purpose": "Evaluate website, web app, landing page, or frontend implementation quality with a structured design audit and scoring grid.",
+        "task_types": ["ui-design", "review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:ui-design-review",
+          "mac-skill:web-design-guidelines",
+          "role:ui-finish-gate-reviewer"
+        ]
+      },
+      {
+        "id": "mac-skill:design-taste-frontend",
+        "kind": "skill",
+        "where": ["mac:~/.codex/skills/design-taste-frontend"],
+        "purpose": "Anti-slop frontend skill for landing pages, portfolios, and redesigns.",
+        "task_types": ["ui-design"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:superdesign",
+          "skill:design",
+          "mac-skill:impeccable",
+          "mac-skill:taste-skill",
+          "mac-skill:gpt-taste",
+          "mac-skill:stitch-design-taste",
+          "mac-skill:redesign-skill",
+          "mac-skill:apple-design",
+          "mac-skill:emil-design-eng",
+          "mcp:mobbin"
+        ]
+      },
+      {
+        "id": "mac-skill:epic-requirement-reviewer",
+        "kind": "skill",
+        "where": ["mac:~/.codex/skills/epic-requirement-reviewer"],
+        "purpose": "Review an epic or feature requirement together with its subissues and discussion.",
+        "task_types": ["review", "planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:hallmark",
+        "kind": "skill",
+        "where": ["mac:~/.codex/skills/hallmark"],
+        "purpose": "Opt-in anti-AI-slop design skill.",
+        "task_types": ["meta"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:qa-explain-behavior",
+        "kind": "skill",
+        "where": ["mac:~/.codex/skills/qa-explain-behavior"],
+        "purpose": "Answers QA questions about product behavior — what features exist, how user flows work, what business rules apply, what .",
+        "task_types": ["testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:qa-pr-requirements-analyzer",
+        "kind": "skill",
+        "where": ["mac:~/.codex/skills/qa-pr-requirements-analyzer"],
+        "purpose": "Retrieve the requirements linked to a pull request and extract its documented expected behavior and unresolved decisions.",
+        "task_types": ["testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-skill:qa-thinking",
+        "kind": "skill",
+        "where": ["mac:~/.codex/skills/qa-thinking"],
+        "purpose": "Analyze a feature a developer is building from a QA perspective — edge cases, negative flows, abuses, unobvious scenarios.",
+        "task_types": ["testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:qa-gate-ac-pack",
+          "skill:exploratory-qa-session",
+          "hermes:dogfood",
+          "skill:run-smoke-tests",
+          "skill:ce-test-browser"
+        ]
+      },
+      {
+        "id": "mac-skill:react-doctor",
+        "kind": "skill",
+        "where": ["mac:~/.codex/skills/react-doctor"],
+        "purpose": "Use when finishing a feature, fixing a bug, before committing React code, or when the user types `/doctor`, asks to scan.",
+        "task_types": ["frontend-react-next", "review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:react-doctor",
+          "skill:improve-react",
+          "skill:performance",
+          "mac-skill:vercel-react-best-practices",
+          "mac-skill:vercel-composition-patterns"
+        ]
+      },
+      {
+        "id": "mac-skill:vercel-composition-patterns",
+        "kind": "skill",
+        "where": ["mac:~/.codex/skills/vercel-composition-patterns"],
+        "purpose": "React composition patterns that scale.",
+        "task_types": ["frontend-react-next"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:react-doctor",
+          "mac-skill:react-doctor",
+          "skill:improve-react",
+          "skill:performance",
+          "mac-skill:vercel-react-best-practices"
+        ]
+      },
+      {
+        "id": "mac-skill:vercel-react-best-practices",
+        "kind": "skill",
+        "where": ["mac:~/.codex/skills/vercel-react-best-practices"],
+        "purpose": "React and Next.js performance optimization guidelines from Vercel Engineering.",
+        "task_types": ["frontend-react-next"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:react-doctor",
+          "mac-skill:react-doctor",
+          "skill:improve-react",
+          "skill:performance",
+          "mac-skill:vercel-composition-patterns"
+        ]
+      },
+      {
+        "id": "mac-skill:web-design-guidelines",
+        "kind": "skill",
+        "where": ["mac:~/.codex/skills/web-design-guidelines"],
+        "purpose": "Review UI code for Web Interface Guidelines compliance.",
+        "task_types": ["ui-design", "review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:ui-design-review",
+          "mac-skill:design-audit",
+          "role:ui-finish-gate-reviewer"
+        ]
+      },
+      {
+        "id": "mac-skill:stitch-design-taste",
+        "kind": "skill",
+        "where": ["mac:~/.codex/skills/stitch-design-taste"],
+        "purpose": "Semantic Design System Skill for Google Stitch.",
+        "task_types": ["ui-design"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:superdesign",
+          "skill:design",
+          "mac-skill:impeccable",
+          "mac-skill:taste-skill",
+          "mac-skill:gpt-taste",
+          "mac-skill:design-taste-frontend",
+          "mac-skill:redesign-skill",
+          "mac-skill:apple-design",
+          "mac-skill:emil-design-eng",
+          "mcp:mobbin"
+        ]
+      },
+      {
+        "id": "mac-skill:gpt-taste",
+        "kind": "skill",
+        "where": ["mac:~/.codex/skills/gpt-taste"],
+        "purpose": "Elite UX/UI & Advanced GSAP Motion Engineer.",
+        "task_types": ["ui-design"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:superdesign",
+          "skill:design",
+          "mac-skill:impeccable",
+          "mac-skill:taste-skill",
+          "mac-skill:design-taste-frontend",
+          "mac-skill:stitch-design-taste",
+          "mac-skill:redesign-skill",
+          "mac-skill:apple-design",
+          "mac-skill:emil-design-eng",
+          "mcp:mobbin"
+        ]
+      },
+      {
+        "id": "mac-skill:browser-use",
+        "kind": "skill",
+        "where": ["mac:~/.codex/skills/browser-use"],
+        "purpose": "Opt-in direct browser control via Browser Use/CDP.",
+        "task_types": ["testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:playwright",
+          "mcp:chrome-devtools",
+          "mcp:browserless",
+          "mcp:browser-use",
+          "skill:browser-use",
+          "skill:browse",
+          "mac-skill:browser-harness",
+          "mac-plugin:codex/browser",
+          "mac-plugin:codex/chrome"
+        ]
+      },
+      {
+        "id": "mac-skill:deep-research",
+        "kind": "skill",
+        "where": ["mac:~/.codex/skills/deep-research"],
+        "purpose": "Run a deep, source-backed research query via DeepAPI (go to deepapi.co to get an API key) POST /v1/research/deep.",
+        "task_types": ["docs-research"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:firecrawl-deep-research",
+          "skill:tavily-research",
+          "skill:parallel-deep-research",
+          "mac-skill:deep-research-davidondrej",
+          "mac-skill:research"
+        ],
+        "notes": "Needs a DeepAPI key (deepapi.co); cost not verified."
+      },
+      {
+        "id": "role:accessibility-auditor",
+        "kind": "role",
+        "where": [
+          "mac:~/.t3/pm/global/roles/accessibility-auditor.md",
+          "mac:~/.claude/agents/accessibility-auditor.md",
+          "mac:~/.codex/agents/accessibility-auditor.toml"
+        ],
+        "purpose": "Use at the merge gate to check changed UI against WCAG 2.2 AA with axe scans plus manual keyboard, zoom and reflow checks.",
+        "task_types": ["ui-design", "testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "role:ai-code-auditor",
+        "kind": "role",
+        "where": [
+          "mac:~/.t3/pm/global/roles/ai-code-auditor.md",
+          "mac:~/.claude/agents/ai-code-auditor.md",
+          "mac:~/.codex/agents/ai-code-auditor.toml"
+        ],
+        "purpose": "Use before a PR opens and at review to catch what coding agents ship by default.",
+        "task_types": ["security", "review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "role:appsec-engineer",
+          "mac-skill:codex-security-audit-skill",
+          "mac-skill:cyber-audit"
+        ]
+      },
+      {
+        "id": "role:appsec-engineer",
+        "kind": "role",
+        "where": [
+          "mac:~/.t3/pm/global/roles/appsec-engineer.md",
+          "mac:~/.claude/agents/appsec-engineer.md",
+          "mac:~/.codex/agents/appsec-engineer.toml"
+        ],
+        "purpose": "Use for threat-modelling a feature and for secure code review of a PR.",
+        "task_types": ["security"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "role:ai-code-auditor",
+          "mac-skill:codex-security-audit-skill",
+          "mac-skill:cyber-audit"
+        ]
+      },
+      {
+        "id": "role:business-analyst",
+        "kind": "role",
+        "where": [
+          "mac:~/.t3/pm/global/roles/business-analyst.md",
+          "mac:~/.claude/agents/business-analyst.md",
+          "mac:~/.codex/agents/business-analyst.toml"
+        ],
+        "purpose": "Use to turn a product brief into user stories with testable acceptance criteria, edge cases and out-of-scope notes, and .",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "role:code-reviewer",
+        "kind": "role",
+        "where": [
+          "mac:~/.t3/pm/global/roles/code-reviewer.md",
+          "mac:~/.claude/agents/code-reviewer.md",
+          "mac:~/.codex/agents/code-reviewer.toml"
+        ],
+        "purpose": "Use on your own diff before opening a PR, and when reviewing another PR.",
+        "task_types": ["review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:ce-code-review",
+          "skill:requesting-code-review",
+          "hermes:requesting-code-review",
+          "mac-skill:code-review",
+          "mac-skill:code-review-mattpocock",
+          "skill:thermo-nuclear-code-quality-review",
+          "t3-skill:interrogate",
+          "skill:interrogate",
+          "hermes:sdlc-review"
+        ]
+      },
+      {
+        "id": "role:cto-architect",
+        "kind": "role",
+        "where": [
+          "mac:~/.t3/pm/global/roles/cto-architect.md",
+          "mac:~/.claude/agents/cto-architect.md",
+          "mac:~/.codex/agents/cto-architect.toml"
+        ],
+        "purpose": "Use at brief time to set file boundaries, data ownership and trade-offs for a change before coding starts, and to write .",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "role:delivery-pm",
+        "kind": "role",
+        "where": [
+          "mac:~/.t3/pm/global/roles/delivery-pm.md",
+          "mac:~/.claude/agents/delivery-pm.md",
+          "mac:~/.codex/agents/delivery-pm.toml"
+        ],
+        "purpose": "Use to turn a spec into an ordered, realistic task list with exact acceptance lines, and to track threads, PRs and CI to.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "role:devops-automator",
+        "kind": "role",
+        "where": [
+          "mac:~/.t3/pm/global/roles/devops-automator.md",
+          "mac:~/.claude/agents/devops-automator.md",
+          "mac:~/.codex/agents/devops-automator.toml"
+        ],
+        "purpose": "Use for CI/CD, build, deploy and environment work in a T3 thread.",
+        "task_types": ["ci-github-actions", "deploy-vercel"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "role:evidence-collector",
+        "kind": "role",
+        "where": [
+          "mac:~/.t3/pm/global/roles/evidence-collector.md",
+          "mac:~/.claude/agents/evidence-collector.md",
+          "mac:~/.codex/agents/evidence-collector.toml"
+        ],
+        "purpose": "Use at the merge gate to produce and review proof for a PR.",
+        "task_types": ["testing-qa", "review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "role:frontend-developer",
+        "kind": "role",
+        "where": [
+          "mac:~/.t3/pm/global/roles/frontend-developer.md",
+          "mac:~/.claude/agents/frontend-developer.md",
+          "mac:~/.codex/agents/frontend-developer.toml"
+        ],
+        "purpose": "Use while building UI in a T3 coding thread.",
+        "task_types": ["ui-design", "frontend-react-next"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "role:minimal-change-engineer",
+        "kind": "role",
+        "where": [
+          "mac:~/.t3/pm/global/roles/minimal-change-engineer.md",
+          "mac:~/.claude/agents/minimal-change-engineer.md",
+          "mac:~/.codex/agents/minimal-change-engineer.toml"
+        ],
+        "purpose": "Use while building or fixing code in a T3 thread.",
+        "task_types": ["review", "repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "role:orchestrator-handoffs",
+        "kind": "role",
+        "where": [
+          "mac:~/.t3/pm/global/roles/orchestrator-handoffs.md",
+          "mac:~/.claude/agents/orchestrator-handoffs.md",
+          "mac:~/.codex/agents/orchestrator-handoffs.toml"
+        ],
+        "purpose": "Use to run a wave end to end.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "role:performance-benchmarker",
+        "kind": "role",
+        "where": [
+          "mac:~/.t3/pm/global/roles/performance-benchmarker.md",
+          "mac:~/.claude/agents/performance-benchmarker.md",
+          "mac:~/.codex/agents/performance-benchmarker.toml"
+        ],
+        "purpose": "Use at the merge gate or on request to measure page weight, JavaScript size and Core Web Vitals on a local production bu.",
+        "task_types": ["frontend-react-next", "testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "role:privacy-officer",
+        "kind": "role",
+        "where": [
+          "mac:~/.t3/pm/global/roles/privacy-officer.md",
+          "mac:~/.claude/agents/privacy-officer.md",
+          "mac:~/.codex/agents/privacy-officer.toml"
+        ],
+        "purpose": "Use to review a feature or PR for personal-data handling under UK GDPR and the Data Protection Act 2018.",
+        "task_types": ["security"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "role:product-owner",
+        "kind": "role",
+        "where": [
+          "mac:~/.t3/pm/global/roles/product-owner.md",
+          "mac:~/.claude/agents/product-owner.md",
+          "mac:~/.codex/agents/product-owner.toml"
+        ],
+        "purpose": "Use to order a backlog into a wave of independent items sized for single T3 threads, scored by value and effort, with de.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "role:test-automation-engineer",
+        "kind": "role",
+        "where": [
+          "mac:~/.t3/pm/global/roles/test-automation-engineer.md",
+          "mac:~/.claude/agents/test-automation-engineer.md",
+          "mac:~/.codex/agents/test-automation-engineer.toml"
+        ],
+        "purpose": "Use in a T3 thread to write and repair unit and Playwright tests that are deterministic.",
+        "task_types": ["testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:run-smoke-tests"]
+      },
+      {
+        "id": "role:ui-designer",
+        "kind": "role",
+        "where": [
+          "mac:~/.t3/pm/global/roles/ui-designer.md",
+          "mac:~/.claude/agents/ui-designer.md",
+          "mac:~/.codex/agents/ui-designer.toml"
+        ],
+        "purpose": "Use at brief time to specify the look of a page or component from the project's existing design tokens.",
+        "task_types": ["ui-design"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "role:ui-finish-gate-reviewer",
+        "kind": "role",
+        "where": [
+          "mac:~/.t3/pm/global/roles/ui-finish-gate-reviewer.md",
+          "mac:~/.claude/agents/ui-finish-gate-reviewer.md",
+          "mac:~/.codex/agents/ui-finish-gate-reviewer.toml"
+        ],
+        "purpose": "Use at the merge gate to review UI changes from screenshots against the project's design rules.",
+        "task_types": ["ui-design", "review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:ui-design-review",
+          "mac-skill:design-audit",
+          "mac-skill:web-design-guidelines"
+        ]
+      },
+      {
+        "id": "role:ux-architect",
+        "kind": "role",
+        "where": [
+          "mac:~/.t3/pm/global/roles/ux-architect.md",
+          "mac:~/.claude/agents/ux-architect.md",
+          "mac:~/.codex/agents/ux-architect.toml"
+        ],
+        "purpose": "Use to define page structure, user flows, information architecture and the CSS/layout foundations a feature needs, so th.",
+        "task_types": ["ui-design", "planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "hermes:codebase-inspection",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\software-development\\codebase-inspection",
+        "purpose": "Inspect codebases w/ pygount: LOC, languages, ratios.\"\r.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "hermes:dogfood",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\software-development\\dogfood",
+        "purpose": "Exploratory QA of web apps: find bugs, evidence, reports.\"\r.",
+        "task_types": ["testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:qa-gate-ac-pack",
+          "skill:exploratory-qa-session",
+          "skill:run-smoke-tests",
+          "skill:ce-test-browser",
+          "mac-skill:qa-thinking"
+        ]
+      },
+      {
+        "id": "hermes:github",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\software-development\\github",
+        "purpose": "GitHub via gh CLI: PRs, issues, reviews, repos, auth.\"\r.",
+        "task_types": ["repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:github",
+          "mcp:origin",
+          "mac-plugin:codex/github",
+          "skill:source-control"
+        ]
+      },
+      {
+        "id": "hermes:requesting-code-review",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\software-development\\requesting-code-review",
+        "purpose": "Pre-commit review: security scan, quality gates, auto-fix.\"\r.",
+        "task_types": ["review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:ce-code-review",
+          "skill:requesting-code-review",
+          "mac-skill:code-review",
+          "mac-skill:code-review-mattpocock",
+          "skill:thermo-nuclear-code-quality-review",
+          "role:code-reviewer",
+          "t3-skill:interrogate",
+          "skill:interrogate",
+          "hermes:sdlc-review"
+        ]
+      },
+      {
+        "id": "hermes:simplify-code",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\software-development\\simplify-code",
+        "purpose": "Parallel 4-agent cleanup of recent code changes.\"\r.",
+        "task_types": ["review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "hermes:spike",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\software-development\\spike",
+        "purpose": "Throwaway experiments to validate an idea before build.\"\r.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "hermes:systematic-debugging",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\software-development\\systematic-debugging",
+        "purpose": "4-phase root cause debugging: understand bugs before fixing.\"\r.",
+        "task_types": ["debugging"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:systematic-debugging", "mac-skill:diagnosing-bugs"]
+      },
+      {
+        "id": "hermes:test-driven-development",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\software-development\\test-driven-development",
+        "purpose": "TDD: enforce RED-GREEN-REFACTOR, tests before code.\"\r.",
+        "task_types": ["testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:test-driven-development", "mac-skill:tdd"]
+      },
+      {
+        "id": "hermes:sdlc-review",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\devops\\sdlc-review",
+        "purpose": "Review Kanban handoffs and route verified outcomes.\r.",
+        "task_types": ["review"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "skill:ce-code-review",
+          "skill:requesting-code-review",
+          "hermes:requesting-code-review",
+          "mac-skill:code-review",
+          "mac-skill:code-review-mattpocock",
+          "skill:thermo-nuclear-code-quality-review",
+          "role:code-reviewer",
+          "t3-skill:interrogate",
+          "skill:interrogate"
+        ]
+      },
+      {
+        "id": "hermes:grounded-citations",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\research\\grounded-citations",
+        "purpose": "Ground answers and documents in cited, verifiable sources.\"\r.",
+        "task_types": ["docs-research"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "hermes:blocked-page-recovery",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\web\\blocked-page-recovery",
+        "purpose": "Use when a fetch fails: 403/429, paywall, WAF, bot wall.\"\r.",
+        "task_types": ["docs-research"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "hermes:pc-toolbelt",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\lead\\pc-toolbelt",
+        "purpose": "Backup-lead toolbelt on zain-ai-pc: which repos are in scope, and how to use gh, T3 CLI, OpenCode (local model) and the GitHub/filesystem/Context7/Pl\r.",
+        "task_types": ["repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "hermes:claude-code",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\autonomous-ai-agents\\claude-code",
+        "purpose": "Delegate coding to Claude Code CLI (features, PRs).\"\r.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["mac-skill:codex-subagent", "hermes:codex"]
+      },
+      {
+        "id": "hermes:codex",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\autonomous-ai-agents\\codex",
+        "purpose": "Delegate coding to OpenAI Codex CLI (features, PRs).\"\r.",
+        "task_types": ["planning"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["mac-skill:codex-subagent", "hermes:claude-code"]
+      },
+      {
+        "id": "hermes:computer-use",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\autonomous-ai-agents\\computer-use",
+        "purpose": "Drive the desktop background-first; escalate on signal.\"\r.",
+        "task_types": ["testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mac-plugin:codex/computer-use",
+          "mac-mcp:codex/computer-use"
+        ]
+      },
+      {
+        "id": "hermes:hermes-agent",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\autonomous-ai-agents\\hermes-agent",
+        "purpose": "Use, configure, theme, extend, and orchestrate Hermes Agent.\"\r.",
+        "task_types": ["meta"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "hermes:el-agent-ready-issue",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\lead-brain\\el-agent-ready-issue",
+        "purpose": "Turn an idea, finding, bookmark or bug into an agent-ready GitHub issue (template, acceptance criteria, labels).\"\r.",
+        "task_types": ["repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "Backup-lead (Hermes) procedure, not a build tool."
+      },
+      {
+        "id": "hermes:el-backup-merge",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\lead-brain\\el-backup-merge",
+        "purpose": "Merge a PR as a backup lead. Only green docs/CI/fix PRs with no UI changes; exact gh command; post-merge checks. Load before typing any gh pr merge.\"\r.",
+        "task_types": ["repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "Backup-lead (Hermes) procedure, not a build tool."
+      },
+      {
+        "id": "hermes:el-bot-team",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\lead-brain\\el-bot-team",
+        "purpose": "Which Grok bot owns what, and what to do locally when the bots (Grok) are down.\"\r.",
+        "task_types": ["repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "Backup-lead (Hermes) procedure, not a build tool."
+      },
+      {
+        "id": "hermes:el-ci-triage",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\lead-brain\\el-ci-triage",
+        "purpose": "Diagnose a failing check or red main from its log and plan the smallest safe fix on the PR's el/* branch.\"\r.",
+        "task_types": ["repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["skill:fix-ci", "skill:loop-on-ci", "skill:ce-babysit-pr"],
+        "notes": "Backup-lead (Hermes) procedure, not a build tool."
+      },
+      {
+        "id": "hermes:el-digest",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\lead-brain\\el-digest",
+        "purpose": "Daily or on-demand digest for Zain across active projects.\"\r.",
+        "task_types": ["repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "Backup-lead (Hermes) procedure, not a build tool."
+      },
+      {
+        "id": "hermes:el-drill",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\lead-brain\\el-drill",
+        "purpose": "Run or score a Plan B failover drill (lead-kit tools/brain drill tasks).\"\r.",
+        "task_types": ["repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "Backup-lead (Hermes) procedure, not a build tool."
+      },
+      {
+        "id": "hermes:el-guardrails",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\lead-brain\\el-guardrails",
+        "purpose": "Requests touching secrets, keys, contacting people (Josh), payments, posting publicly, production settings, or risky PC actions.\"\r.",
+        "task_types": ["repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "Backup-lead (Hermes) procedure, not a build tool."
+      },
+      {
+        "id": "hermes:el-lead-lease",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\lead-brain\\el-lead-lease",
+        "purpose": "Lead lease takeover, handback and heartbeat questions (who leads, should I take over, how).\"\r.",
+        "task_types": ["repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "Backup-lead (Hermes) procedure, not a build tool."
+      },
+      {
+        "id": "hermes:el-lessons",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\lead-brain\\el-lessons",
+        "purpose": "An incident or mistake happened: write the lesson entry and the follow-up issue.\"\r.",
+        "task_types": ["repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "Backup-lead (Hermes) procedure, not a build tool."
+      },
+      {
+        "id": "hermes:el-pr-gate",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\lead-brain\\el-pr-gate",
+        "purpose": "Review any PR or diff before merge: required checks, scope (UI or not), design rules, banned words, run contract, verdict bound to head SHA.\"\r.",
+        "task_types": ["repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "Backup-lead (Hermes) procedure, not a build tool."
+      },
+      {
+        "id": "hermes:el-quota-failover",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\lead-brain\\el-quota-failover",
+        "purpose": "Codex and/or Claude out of quota with lanes waiting: route, split or park work, keep CI and gate, resume at reset.\"\r.",
+        "task_types": ["repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "Backup-lead (Hermes) procedure, not a build tool."
+      },
+      {
+        "id": "hermes:el-status",
+        "kind": "hermes-skill",
+        "where": "pc:%LOCALAPPDATA%\\hermes\\skills\\lead-brain\\el-status",
+        "purpose": "Answer any status question for Zain: what's in flight, who holds the lead lease, is Grok/Codex/Claude out, what's blocked. Use before any status repl.",
+        "task_types": ["repo-workflow"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "healthy",
+        "verified_by": "ls",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "Backup-lead (Hermes) procedure, not a build tool."
+      },
+      {
+        "id": "mac-plugin:codex/github",
+        "kind": "plugin",
+        "where": "mac:~/.codex/config.toml [plugins.\"github@openai-curated\"]",
+        "purpose": "GitHub plugin (Codex).",
+        "task_types": ["repo-workflow"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "config",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:github",
+          "mcp:origin",
+          "hermes:github",
+          "skill:source-control"
+        ]
+      },
+      {
+        "id": "mac-plugin:codex/vercel",
+        "kind": "plugin",
+        "where": "mac:~/.codex/config.toml [plugins.\"vercel@openai-curated\"]",
+        "purpose": "Vercel plugin (Codex).",
+        "task_types": ["deploy-vercel", "frontend-react-next"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "config",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["mcp:vercel", "skill:vercel-cli", "skill:deployments-cicd"]
+      },
+      {
+        "id": "mac-plugin:codex/superpowers",
+        "kind": "plugin",
+        "where": "mac:~/.codex/config.toml [plugins.\"superpowers@openai-curated\"]",
+        "purpose": "Superpowers skill pack (Codex).",
+        "task_types": ["planning", "debugging", "testing-qa"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "config",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-plugin:codex/build-web-apps",
+        "kind": "plugin",
+        "where": "mac:~/.codex/config.toml [plugins.\"build-web-apps@openai-curated\"]",
+        "purpose": "Web app build skills (Codex).",
+        "task_types": ["frontend-react-next", "ui-design"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "config",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-plugin:codex/figma",
+        "kind": "plugin",
+        "where": "mac:~/.codex/config.toml [plugins.\"figma@openai-curated\"]",
+        "purpose": "Figma plugin (Codex).",
+        "task_types": ["ui-design"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "config",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "Zain's design flow is not Figma-based; cut candidate."
+      },
+      {
+        "id": "mac-plugin:codex/circleci",
+        "kind": "plugin",
+        "where": "mac:~/.codex/config.toml [plugins.\"circleci@openai-curated\"]",
+        "purpose": "CircleCI plugin (Codex).",
+        "task_types": ["ci-github-actions"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "config",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "Projects use GitHub Actions; cut candidate."
+      },
+      {
+        "id": "mac-plugin:codex/sentry",
+        "kind": "plugin",
+        "where": "mac:~/.codex/config.toml [plugins.\"sentry@openai-curated\"]",
+        "purpose": "Sentry plugin (Codex).",
+        "task_types": ["debugging"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "config",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "No Sentry in either project; cut candidate."
+      },
+      {
+        "id": "mac-plugin:codex/hugging-face",
+        "kind": "plugin",
+        "where": "mac:~/.codex/config.toml [plugins.\"hugging-face@openai-curated\"]",
+        "purpose": "Hugging Face plugin (Codex).",
+        "task_types": ["docs-research"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "config",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [],
+        "notes": "Cut candidate."
+      },
+      {
+        "id": "mac-plugin:codex/browser",
+        "kind": "plugin",
+        "where": "mac:~/.codex/config.toml [plugins.\"browser@openai-bundled\"]",
+        "purpose": "Bundled browser plugin (Codex).",
+        "task_types": ["testing-qa"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "config",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:playwright",
+          "mcp:chrome-devtools",
+          "mcp:browserless",
+          "mcp:browser-use",
+          "skill:browser-use",
+          "skill:browse",
+          "mac-skill:browser-harness",
+          "mac-skill:browser-use",
+          "mac-plugin:codex/chrome"
+        ]
+      },
+      {
+        "id": "mac-plugin:codex/chrome",
+        "kind": "plugin",
+        "where": "mac:~/.codex/config.toml [plugins.\"chrome@openai-bundled\"]",
+        "purpose": "Bundled chrome plugin (Codex).",
+        "task_types": ["testing-qa"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "config",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:playwright",
+          "mcp:chrome-devtools",
+          "mcp:browserless",
+          "mcp:browser-use",
+          "skill:browser-use",
+          "skill:browse",
+          "mac-skill:browser-harness",
+          "mac-skill:browser-use",
+          "mac-plugin:codex/browser"
+        ]
+      },
+      {
+        "id": "mac-plugin:codex/computer-use",
+        "kind": "plugin",
+        "where": "mac:~/.codex/config.toml [plugins.\"computer-use@openai-bundled\"]",
+        "purpose": "Bundled computer-use plugin (Codex).",
+        "task_types": ["testing-qa"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "config",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["hermes:computer-use", "mac-mcp:codex/computer-use"]
+      },
+      {
+        "id": "mac-plugin:claude/stripe",
+        "kind": "plugin",
+        "where": "mac:~/.claude/settings.json enabledPlugins (stripe@anthropic-plugin-directory)",
+        "purpose": "Stripe plugin (Claude Code).",
+        "task_types": ["payments-stripe-test"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "config",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["mcp:stripe", "mcp:stripe-more"]
+      },
+      {
+        "id": "mac-plugin:claude/ralph-loop",
+        "kind": "plugin",
+        "where": "mac:~/.claude/plugins/installed_plugins.json (ralph-loop@claude-plugins-official)",
+        "purpose": "Ralph loop plugin (Claude Code).",
+        "task_types": ["planning"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "config",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-mcp:codex/tavily",
+        "kind": "mcp",
+        "where": "mac:~/.codex/config.toml [mcp_servers.tavily]",
+        "purpose": "Tavily search MCP in Codex.",
+        "task_types": ["docs-research"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "needsAuth",
+        "verified_by": "session",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "mcp:tavily",
+          "skill:tavily-search",
+          "mcp:firecrawl",
+          "skill:firecrawl",
+          "mcp:context",
+          "skill:parallel-web-search",
+          "skill:parallel-web-extract"
+        ],
+        "notes": "Codex reported 'tavily MCP server is not logged in' (codex mcp login tavily)."
+      },
+      {
+        "id": "mac-mcp:codex/node_repl",
+        "kind": "mcp",
+        "where": "mac:~/.codex/config.toml [mcp_servers.node_repl]",
+        "purpose": "Node REPL MCP in Codex.",
+        "task_types": ["debugging"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "config",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": []
+      },
+      {
+        "id": "mac-mcp:codex/computer-use",
+        "kind": "mcp",
+        "where": "mac:~/.codex/config.toml [mcp_servers.computer-use]",
+        "purpose": "Desktop control MCP in Codex.",
+        "task_types": ["testing-qa"],
+        "cost": "free",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "config",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["hermes:computer-use", "mac-plugin:codex/computer-use"]
+      },
+      {
+        "id": "reviewer:test-cop",
+        "kind": "teammate-agent",
+        "where": "grok-bot team (teammate agent, not a skill)",
+        "purpose": "Teammate reviewer agent for test and QA quality on PRs.",
+        "task_types": ["review", "testing-qa"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "engineering-lead statement",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": [
+          "role:test-automation-engineer",
+          "role:evidence-collector"
+        ],
+        "notes": "Reviewer. Named by Engineering Lead; no skill or directory exists for it, so it was not probed. Scope inferred from its name."
+      },
+      {
+        "id": "reviewer:design-critic",
+        "kind": "teammate-agent",
+        "where": "grok-bot team (teammate agent, not a skill)",
+        "purpose": "Teammate reviewer agent for UI and design quality on PRs.",
+        "task_types": ["review", "ui-design"],
+        "cost": "unknown",
+        "data_policy": "unknown",
+        "health": "unprobed",
+        "verified_by": "engineering-lead statement",
+        "last_verified": "2026-12-15",
+        "owner": "tool-router",
+        "overlaps": ["role:ui-finish-gate-reviewer", "skill:ui-design-review"],
+        "notes": "Reviewer. Named by Engineering Lead; no skill or directory exists for it, so it was not probed. Scope inferred from its name."
+      }
+    ]
+  },
+  "routing": {
+    "version": 1,
+    "last_verified": "2026-12-15",
+    "owner": "tool-router",
+    "excluded_from_ranking": [
+      {
+        "id": "mcp:mobbin",
+        "why": "error: paid plan required"
+      },
+      {
+        "id": "mcp:chrome-devtools",
+        "why": "degraded: Chrome profile already running"
+      },
+      {
+        "id": "mcp:stripe-more",
+        "why": "duplicate of mcp:stripe, unprobed"
+      },
+      {
+        "id": "sonar-* skills",
+        "why": "degraded: no Sonarqube MCP in this session"
+      },
+      {
+        "id": "mcp:browserless, mcp:browser-use, mcp:context, mcp:origin",
+        "why": "unprobed"
+      }
+    ],
+    "task_types": {
+      "ui-design": {
+        "summary": "Plated first. Design from the repo's DESIGN.md and tokens; check against it after.",
+        "tools": [
+          {
+            "rank": 1,
+            "id": "skill:ui-design-review",
+            "when_to_use": "UI-heavy PR: review against the repo's DESIGN.md and design docs, file:line findings.",
+            "when_not": "PR has no UI change.",
+            "evidence": "kit: kit/templates/.agents/MERGE_GATE.md and UI_CRAFT.md (premium design review is a merge-gate step)"
+          },
+          {
+            "rank": 2,
+            "id": "mcp:shadcn",
+            "when_to_use": "Find, view and add shadcn components and examples.",
+            "when_not": "Component not in a registry the project uses.",
+            "evidence": "doc: https://ui.shadcn.com/docs/mcp"
+          },
+          {
+            "rank": 3,
+            "id": "mcp:playwright",
+            "when_to_use": "Screenshots at 1440 and 390, light and dark, for the gate evidence.",
+            "when_not": "No running local build to point at.",
+            "evidence": "doc: https://github.com/microsoft/playwright-mcp"
+          },
+          {
+            "rank": 4,
+            "id": "skill:shadcn",
+            "when_to_use": "Fix, style or compose shadcn components in the repo.",
+            "when_not": "Project does not use shadcn.",
+            "evidence": "none"
+          },
+          {
+            "rank": 5,
+            "id": "skill:react-doctor",
+            "when_to_use": "After UI edits in React, before commit: scan for React issues.",
+            "when_not": "Non-React code.",
+            "evidence": "none"
+          },
+          {
+            "rank": 6,
+            "id": "skill:superdesign",
+            "when_to_use": "Only to explore layout variants for a new page, never on private code.",
+            "when_not": "Plated or jathleteb code, until its data policy is checked (hosted canvas).",
+            "evidence": "none"
+          },
+          {
+            "rank": 7,
+            "id": "skill:design",
+            "when_to_use": "Copy the visual system of a reference URL into a DESIGN.md draft.",
+            "when_not": "Plated already has its DESIGN.md: use that instead.",
+            "evidence": "none"
+          }
+        ],
+        "roles": [
+          "ui-designer",
+          "ux-architect",
+          "frontend-developer",
+          "ui-finish-gate-reviewer",
+          "accessibility-auditor"
+        ],
+        "reviewers": ["design-critic"],
+        "notes": "mcp:mobbin is paid and errors: removed from routing. mcp:chrome-devtools is degraded (profile lock): use playwright."
+      },
+      "frontend-react-next": {
+        "summary": "React/Next.js builds and fixes. Docs first, then scan, then perf.",
+        "tools": [
+          {
+            "rank": 1,
+            "id": "mcp:context7",
+            "when_to_use": "Current Next.js or React API docs before writing code. Send the library name and question only.",
+            "when_not": "Question is about this repo's own code.",
+            "evidence": "doc: https://github.com/upstash/context7"
+          },
+          {
+            "rank": 2,
+            "id": "mac-skill:vercel-react-best-practices",
+            "when_to_use": "Writing or reviewing React/Next.js for performance (Codex/Mac only).",
+            "when_not": "Running in Grok Bot: skill is not installed there.",
+            "evidence": "doc: https://nextjs.org/docs"
+          },
+          {
+            "rank": 3,
+            "id": "mcp:vercel",
+            "when_to_use": "Read the preview deploy status, build and runtime logs for the PR.",
+            "when_not": "Local-only problem.",
+            "evidence": "doc: https://vercel.com/docs/mcp"
+          },
+          {
+            "rank": 4,
+            "id": "skill:react-doctor",
+            "when_to_use": "Before commit and after a fix pass in a React app.",
+            "when_not": "Non-React.",
+            "evidence": "none"
+          },
+          {
+            "rank": 5,
+            "id": "skill:improve-react",
+            "when_to_use": "Whole-codebase React audit that produces a plan. Read-only.",
+            "when_not": "You want fixes applied now: use react-doctor.",
+            "evidence": "none"
+          },
+          {
+            "rank": 6,
+            "id": "skill:performance",
+            "when_to_use": "A measured runtime slowness in a React app.",
+            "when_not": "No trace or measurable symptom.",
+            "evidence": "none"
+          },
+          {
+            "rank": 7,
+            "id": "skill:vercel-cli",
+            "when_to_use": "Deploy, env vars, logs from the CLI.",
+            "when_not": "MCP already answers it.",
+            "evidence": "none"
+          },
+          {
+            "rank": 8,
+            "id": "skill:check-compiler-errors",
+            "when_to_use": "Type-check or build before declaring done.",
+            "when_not": "Project has no type-check script.",
+            "evidence": "none"
+          }
+        ],
+        "roles": [
+          "frontend-developer",
+          "minimal-change-engineer",
+          "performance-benchmarker"
+        ]
+      },
+      "backend-node-render": {
+        "summary": "jathleteb: Node server on Render. Check the deploy, then logs, then config.",
+        "tools": [
+          {
+            "rank": 1,
+            "id": "mcp:render",
+            "when_to_use": "Services, deploys, logs, metrics. Select the Jath workspace first.",
+            "when_not": "Plated work (Vercel).",
+            "evidence": "doc: https://render.com/docs/mcp-server"
+          },
+          {
+            "rank": 2,
+            "id": "mcp:context7",
+            "when_to_use": "Node, Express or library docs. Library name and question only.",
+            "when_not": "Own-code question.",
+            "evidence": "doc: https://github.com/upstash/context7"
+          },
+          {
+            "rank": 3,
+            "id": "t3-skill:typescript-best-practices",
+            "when_to_use": "TypeScript API design on the Mac.",
+            "when_not": "Grok Bot runs (not installed there).",
+            "evidence": "kit: kit/skills/README.md"
+          },
+          {
+            "rank": 4,
+            "id": "skill:render-debug",
+            "when_to_use": "A failed Render deploy or crash loop.",
+            "when_not": "Deploy is green.",
+            "evidence": "none"
+          },
+          {
+            "rank": 5,
+            "id": "skill:render-web-services",
+            "when_to_use": "Port binding, health checks, domains, previews for the Node service.",
+            "when_not": "Static site.",
+            "evidence": "none"
+          },
+          {
+            "rank": 6,
+            "id": "skill:render-blueprints",
+            "when_to_use": "Editing render.yaml.",
+            "when_not": "No render.yaml.",
+            "evidence": "none"
+          },
+          {
+            "rank": 7,
+            "id": "skill:render-deploy",
+            "when_to_use": "First deploy or a deploy from a fresh repo.",
+            "when_not": "Service already deployed.",
+            "evidence": "none"
+          }
+        ],
+        "roles": [
+          "cto-architect",
+          "minimal-change-engineer",
+          "devops-automator"
+        ]
+      },
+      "database-supabase": {
+        "summary": "jathleteb database. Schema, RLS and migrations go through the rules first.",
+        "tools": [
+          {
+            "rank": 1,
+            "id": "skill:supabase-postgres-best-practices",
+            "when_to_use": "Before any schema, RLS, index or migration change.",
+            "when_not": "Pure app-code change.",
+            "evidence": "doc: https://supabase.com/docs/guides/database/postgres/row-level-security"
+          },
+          {
+            "rank": 2,
+            "id": "skill:supabase",
+            "when_to_use": "Supabase CLI, auth, storage and edge function work.",
+            "when_not": "Plain Postgres question.",
+            "evidence": "doc: https://supabase.com/docs/guides/getting-started/mcp"
+          },
+          {
+            "rank": 3,
+            "id": "mac-skill:create-readonly-db-role",
+            "when_to_use": "Giving an agent read-only access to a database.",
+            "when_not": "Writes are needed.",
+            "evidence": "none"
+          }
+        ],
+        "roles": ["cto-architect", "appsec-engineer"],
+        "notes": "No Supabase MCP connector here (needsAuth/absent). Use the CLI with SUPABASE_ACCESS_TOKEN from the environment. Never read or print it."
+      },
+      "payments-stripe-test": {
+        "summary": "Stripe test mode only. No live keys.",
+        "tools": [
+          {
+            "rank": 1,
+            "id": "skill:stripe-best-practices",
+            "when_to_use": "Choosing Checkout vs PaymentIntents, webhooks, key handling.",
+            "when_not": "Live mode work.",
+            "evidence": "doc: https://docs.stripe.com/testing"
+          },
+          {
+            "rank": 2,
+            "id": "mcp:stripe",
+            "when_to_use": "Search Stripe docs and API reference.",
+            "when_not": "Any live-mode object action.",
+            "evidence": "doc: https://docs.stripe.com/mcp"
+          },
+          {
+            "rank": 3,
+            "id": "skill:stripe-docs",
+            "when_to_use": "Read or look up a Stripe docs page.",
+            "when_not": "MCP search already answered.",
+            "evidence": "none"
+          }
+        ],
+        "roles": ["appsec-engineer", "privacy-officer"],
+        "notes": "mcp:stripe-more duplicates mcp:stripe and is unprobed: excluded. Webhook handling: https://docs.stripe.com/webhooks"
+      },
+      "ci-github-actions": {
+        "summary": "Red checks on an el/* PR branch. Fix the smallest cause; never skip or weaken a test.",
+        "tools": [
+          {
+            "rank": 1,
+            "id": "skill:fix-ci",
+            "when_to_use": "A PR has failing checks: read logs, fix, repeat.",
+            "when_not": "Checks are green.",
+            "evidence": "kit: kit/templates/.agents/RUN_CONTRACT.md (2 CI-fix rounds)"
+          },
+          {
+            "rank": 2,
+            "id": "mcp:github",
+            "when_to_use": "Read workflow runs, checks and PR state.",
+            "when_not": "Local-only failure.",
+            "evidence": "doc: https://github.com/github/github-mcp-server"
+          },
+          {
+            "rank": 3,
+            "id": "skill:loop-on-ci",
+            "when_to_use": "Wait on checks and re-fix until green.",
+            "when_not": "One-off failure that needs human judgment.",
+            "evidence": "none"
+          },
+          {
+            "rank": 4,
+            "id": "skill:ce-babysit-pr",
+            "when_to_use": "Keep an open PR merge-ready (CI plus review comments).",
+            "when_not": "You only need the CI status.",
+            "evidence": "none"
+          },
+          {
+            "rank": 5,
+            "id": "skill:fix-merge-conflicts",
+            "when_to_use": "Branch conflicts with main.",
+            "when_not": "No conflict.",
+            "evidence": "none"
+          },
+          {
+            "rank": 6,
+            "id": "skill:deployments-cicd",
+            "when_to_use": "Vercel build or deploy step in the workflow.",
+            "when_not": "Render deploys.",
+            "evidence": "none"
+          }
+        ],
+        "roles": ["devops-automator"],
+        "notes": "Workflow syntax: https://docs.github.com/en/actions"
+      },
+      "testing-qa": {
+        "summary": "Prove behaviour in a browser and against written acceptance lines.",
+        "tools": [
+          {
+            "rank": 1,
+            "id": "mcp:playwright",
+            "when_to_use": "Drive the app, take snapshots and screenshots, write deterministic tests.",
+            "when_not": "Need a hosted or parallel browser.",
+            "evidence": "doc: https://playwright.dev/docs/best-practices"
+          },
+          {
+            "rank": 2,
+            "id": "skill:qa-gate-ac-pack",
+            "when_to_use": "Merged PR or deploy must be checked against written acceptance criteria.",
+            "when_not": "No written criteria: write them first.",
+            "evidence": "none"
+          },
+          {
+            "rank": 3,
+            "id": "skill:exploratory-qa-session",
+            "when_to_use": "Fresh deploy needs a time-boxed exploratory pass.",
+            "when_not": "Regression of a known flow: script it.",
+            "evidence": "none"
+          },
+          {
+            "rank": 4,
+            "id": "skill:test-driven-development",
+            "when_to_use": "New feature or bug fix: test first.",
+            "when_not": "Throwaway spike.",
+            "evidence": "none"
+          },
+          {
+            "rank": 5,
+            "id": "skill:run-smoke-tests",
+            "when_to_use": "Run Playwright smoke tests and debug failures.",
+            "when_not": "No Playwright config in the repo.",
+            "evidence": "none"
+          },
+          {
+            "rank": 6,
+            "id": "skill:access-protected-vercel-deployment",
+            "when_to_use": "Preview URL returns 401/403 behind Vercel protection.",
+            "when_not": "Public URL.",
+            "evidence": "none"
+          },
+          {
+            "rank": 7,
+            "id": "skill:pre-launch-site-audit",
+            "when_to_use": "Before launch: SEO, accessibility, performance.",
+            "when_not": "Mid-feature.",
+            "evidence": "none"
+          }
+        ],
+        "roles": [
+          "test-automation-engineer",
+          "evidence-collector",
+          "accessibility-auditor"
+        ],
+        "reviewers": ["test-cop"],
+        "notes": "Zain's work stack is Selenium/Java; these projects use Playwright. Do not mix. mcp:chrome-devtools degraded; browserless and browser-use unprobed: excluded."
+      },
+      "security": {
+        "summary": "Secrets, authorisation, input trust. Read-only review first.",
+        "tools": [
+          {
+            "rank": 1,
+            "id": "skill:interrogate",
+            "when_to_use": "Adversarial review of a risky change; only run-proven findings count.",
+            "when_not": "Trivial diff.",
+            "evidence": "none"
+          },
+          {
+            "rank": 2,
+            "id": "skill:blast-radius",
+            "when_to_use": "Find what else a change can break.",
+            "when_not": "Isolated doc change.",
+            "evidence": "none"
+          },
+          {
+            "rank": 3,
+            "id": "skill:ce-code-review",
+            "when_to_use": "Security-aware review of a PR diff.",
+            "when_not": "Nothing to diff.",
+            "evidence": "none"
+          }
+        ],
+        "roles": ["appsec-engineer", "ai-code-auditor", "privacy-officer"],
+        "notes": "sonar-* skills are degraded (no Sonarqube MCP): excluded. Role definitions: kit/roles/appsec-engineer.md. OWASP: https://owasp.org/www-project-top-ten/"
+      },
+      "deps": {
+        "summary": "Dependency and bot PRs.",
+        "tools": [
+          {
+            "rank": 1,
+            "id": "mcp:github",
+            "when_to_use": "Read the PR, changelog link and checks.",
+            "when_not": "Local only.",
+            "evidence": "doc: https://docs.github.com/en/code-security/dependabot"
+          },
+          {
+            "rank": 2,
+            "id": "skill:dependency-pr-triage",
+            "when_to_use": "Dependabot or Renovate PR opened: risk verdict.",
+            "when_not": "Hand-written dependency change.",
+            "evidence": "none"
+          },
+          {
+            "rank": 3,
+            "id": "skill:fix-ci",
+            "when_to_use": "The bump broke CI.",
+            "when_not": "CI green.",
+            "evidence": "none"
+          }
+        ],
+        "roles": ["devops-automator", "appsec-engineer"]
+      },
+      "docs-research": {
+        "summary": "Library docs first, web second. Send questions only, never code or secrets.",
+        "tools": [
+          {
+            "rank": 1,
+            "id": "mcp:context7",
+            "when_to_use": "Library or framework API docs.",
+            "when_not": "Topic is not a library.",
+            "evidence": "doc: https://github.com/upstash/context7"
+          },
+          {
+            "rank": 2,
+            "id": "mcp:firecrawl",
+            "when_to_use": "Read one named page, PDF or docs site.",
+            "when_not": "Open-ended search.",
+            "evidence": "doc: https://docs.firecrawl.dev"
+          },
+          {
+            "rank": 3,
+            "id": "mcp:tavily",
+            "when_to_use": "Open web search and short research.",
+            "when_not": "You already have the URL.",
+            "evidence": "doc: https://docs.tavily.com"
+          },
+          {
+            "rank": 4,
+            "id": "skill:firecrawl-deep-research",
+            "when_to_use": "Multi-source dive that needs citations.",
+            "when_not": "Single fact lookup.",
+            "evidence": "none"
+          },
+          {
+            "rank": 5,
+            "id": "skill:tavily-research",
+            "when_to_use": "In-depth topic report.",
+            "when_not": "Single fact lookup.",
+            "evidence": "none"
+          },
+          {
+            "rank": 6,
+            "id": "hermes:grounded-citations",
+            "when_to_use": "On the PC, when answers need citations.",
+            "when_not": "Grok Bot runs.",
+            "evidence": "none"
+          }
+        ],
+        "roles": ["business-analyst"],
+        "notes": "Pick one search tool per task. Overlap: tavily, firecrawl, context, parallel-web-*; keep tavily and firecrawl, cut the rest."
+      },
+      "debugging": {
+        "summary": "Root cause before fix.",
+        "tools": [
+          {
+            "rank": 1,
+            "id": "mcp:vercel",
+            "when_to_use": "Runtime logs and errors of a deployed Plated preview.",
+            "when_not": "Local bug.",
+            "evidence": "doc: https://vercel.com/docs/mcp"
+          },
+          {
+            "rank": 2,
+            "id": "mcp:render",
+            "when_to_use": "Logs and metrics of a jathleteb service.",
+            "when_not": "Local bug.",
+            "evidence": "doc: https://render.com/docs/mcp-server"
+          },
+          {
+            "rank": 3,
+            "id": "skill:systematic-debugging",
+            "when_to_use": "Any bug, failing test or unexpected behaviour.",
+            "when_not": "Obvious typo.",
+            "evidence": "none"
+          },
+          {
+            "rank": 4,
+            "id": "skill:fix-ci",
+            "when_to_use": "The bug shows up as a red check.",
+            "when_not": "No CI involved.",
+            "evidence": "none"
+          },
+          {
+            "rank": 5,
+            "id": "mac-skill:diagnosing-bugs",
+            "when_to_use": "Hard bug or perf regression on the Mac.",
+            "when_not": "Grok Bot runs.",
+            "evidence": "none"
+          }
+        ],
+        "roles": ["minimal-change-engineer"]
+      },
+      "review": {
+        "summary": "Review a diff against rules, then the design, then the evidence.",
+        "tools": [
+          {
+            "rank": 1,
+            "id": "skill:ui-design-review",
+            "when_to_use": "UI PR against design docs.",
+            "when_not": "No UI.",
+            "evidence": "kit: kit/templates/.agents/MERGE_GATE.md"
+          },
+          {
+            "rank": 2,
+            "id": "skill:ce-code-review",
+            "when_to_use": "Named diff or PR: bugs, regressions, tests, standards.",
+            "when_not": "Self-review of a WIP.",
+            "evidence": "none"
+          },
+          {
+            "rank": 3,
+            "id": "skill:deslop",
+            "when_to_use": "Remove AI-generated slop from your own diff.",
+            "when_not": "Reviewing someone else's PR.",
+            "evidence": "none"
+          },
+          {
+            "rank": 4,
+            "id": "skill:get-pr-comments",
+            "when_to_use": "Collect review comments before replying.",
+            "when_not": "No open PR.",
+            "evidence": "none"
+          },
+          {
+            "rank": 5,
+            "id": "skill:receiving-code-review",
+            "when_to_use": "Before acting on review feedback.",
+            "when_not": "No feedback yet.",
+            "evidence": "none"
+          },
+          {
+            "rank": 6,
+            "id": "skill:interrogate",
+            "when_to_use": "Risky or large change: adversarial pass.",
+            "when_not": "Small diff.",
+            "evidence": "none"
+          }
+        ],
+        "roles": [
+          "code-reviewer",
+          "ui-finish-gate-reviewer",
+          "evidence-collector",
+          "minimal-change-engineer"
+        ],
+        "reviewers": ["test-cop", "design-critic"],
+        "notes": "Test Cop and Design Critic are teammate reviewer agents (reviewers: list), not skills. Ask them for review in the thread; they are not callable tools."
+      },
+      "planning": {
+        "summary": "Scope and plan before code. Roles shape the brief.",
+        "tools": [
+          {
+            "rank": 1,
+            "id": "skill:brainstorming",
+            "when_to_use": "Before any new feature or creative work.",
+            "when_not": "Bug fix with clear cause.",
+            "evidence": "none"
+          },
+          {
+            "rank": 2,
+            "id": "skill:ce-brainstorm",
+            "when_to_use": "Scope what to build for an issue.",
+            "when_not": "Scope already written.",
+            "evidence": "none"
+          },
+          {
+            "rank": 3,
+            "id": "skill:architect",
+            "when_to_use": "Sketch types and module structure before coding.",
+            "when_not": "Tiny change.",
+            "evidence": "none"
+          },
+          {
+            "rank": 4,
+            "id": "skill:executing-plans",
+            "when_to_use": "Written plan exists.",
+            "when_not": "No plan.",
+            "evidence": "none"
+          },
+          {
+            "rank": 5,
+            "id": "skill:idea-stress-test",
+            "when_to_use": "Tool, feature or workflow idea needs Adopt/Skip.",
+            "when_not": "Already decided.",
+            "evidence": "none"
+          },
+          {
+            "rank": 6,
+            "id": "skill:new-project-bootstrap",
+            "when_to_use": "New repo.",
+            "when_not": "Existing repo.",
+            "evidence": "none"
+          },
+          {
+            "rank": 7,
+            "id": "mcp:t3-code",
+            "when_to_use": "Create and track T3 threads for a plan.",
+            "when_not": "Plan is one small change.",
+            "evidence": "none"
+          }
+        ],
+        "roles": [
+          "business-analyst",
+          "cto-architect",
+          "delivery-pm",
+          "product-owner",
+          "ux-architect",
+          "orchestrator-handoffs"
+        ]
+      }
+    }
+  }
+}

@@ -10,7 +10,7 @@
     "test:postgres": "node --test server/concurrency.test.mjs",
     "test:session-ui": "node scripts/check-session-race.mjs",
     "test:sweep-ui": "node scripts/check-sweep-ui.mjs",
-    "test:workflow": "node --test scripts/workflow.test.mjs scripts/ship-pr.test.mjs scripts/browser-policy.test.mjs scripts/ci-profile.test.mjs scripts/quick-check.test.mjs scripts/platform-ci.test.mjs scripts/checkin-questions.test.mjs scripts/vercel-ignore-build.test.mjs",
+    "test:workflow": "node --test scripts/workflow.test.mjs scripts/ship-pr.test.mjs scripts/browser-policy.test.mjs scripts/ci-profile.test.mjs scripts/quick-check.test.mjs scripts/platform-ci.test.mjs scripts/checkin-questions.test.mjs scripts/gate.test.mjs scripts/guards.test.mjs scripts/status-ledger.test.mjs scripts/tool-router.test.mjs scripts/vercel-ignore-build.test.mjs",
     "check:quick": "node scripts/quick-check.mjs",
     "hooks:install": "node scripts/install-hooks.mjs",
     "ci:profile": "node scripts/ci-profile.mjs",

@@ -1,0 +1,87 @@
+name: PR ledger signal
+
+# Public-safe read-only half of the split pattern (lead-kit #114). No write token, no PR code checkout:
+# uploads PR metadata, labels and changed file paths for the trusted Status ledger workflow.
+on:
+  pull_request:
+    types:
+      [
+        opened,
+        reopened,
+        synchronize,
+        labeled,
+        unlabeled,
+        edited,
+        ready_for_review,
+        closed,
+      ]
+
+permissions: {}
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Upload PR event artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          OUT: ${{ runner.temp }}/ledger-event/event.json
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_ACTION: ${{ github.event.action }}
+          PR_MERGED: ${{ github.event.pull_request.merged }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          PR_CREATED_AT: ${{ github.event.pull_request.created_at }}
+          PR_MERGED_AT: ${{ github.event.pull_request.merged_at }}
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import path from "node:path";
+            import crypto from "node:crypto";
+            const repo = process.env.GITHUB_REPOSITORY;
+            const number = Number(process.env.PR_NUMBER);
+            const headers = { accept: "application/vnd.github+json", authorization: "Bearer " + process.env.GH_TOKEN, "user-agent": "jathleteb-ledger-recorder" };
+            const files = [];
+            for (let page = 1; page <= 30; page += 1) {
+              const res = await fetch("https://api.github.com/repos/" + repo + "/pulls/" + number + "/files?per_page=100&page=" + page, { headers });
+              if (!res.ok) throw new Error("PR files API " + res.status);
+              const batch = await res.json();
+              for (const file of batch) files.push(file.filename);
+              if (batch.length < 100) break;
+            }
+            const labels = JSON.parse(process.env.PR_LABELS || "[]");
+            const labelHash = crypto.createHash("sha256").update([...labels].sort().join(",")).digest("hex").slice(0, 16);
+            const title = (process.env.PR_TITLE || "").slice(0, 400);
+            const mergedAt = process.env.PR_MERGED_AT && process.env.PR_MERGED_AT !== "null" ? process.env.PR_MERGED_AT : null;
+            const event = {
+              id: "pr:" + number + ":" + process.env.PR_ACTION + ":" + process.env.HEAD_SHA + ":" + labelHash,
+              type: "pull_request",
+              at: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
+              action: process.env.PR_ACTION,
+              pr: {
+                number,
+                headSha: process.env.HEAD_SHA,
+                baseSha: process.env.BASE_SHA,
+                title,
+                labels,
+                files,
+                merged: process.env.PR_MERGED === "true",
+                mergedAt,
+                createdAt: process.env.PR_CREATED_AT || null
+              }
+            };
+            fs.mkdirSync(path.dirname(process.env.OUT), { recursive: true });
+            fs.writeFileSync(process.env.OUT, JSON.stringify(event) + "\n");
+          '
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ledger-event
+          path: ${{ runner.temp }}/ledger-event/event.json
+          retention-days: 7
