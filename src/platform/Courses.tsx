@@ -108,8 +108,33 @@ export function Courses({
           </>
         )}
       </p>
-      <div className="course-catalogue">
-        {!courses && <BrandLoader label="Loading programmes…" />}
+      <div
+        className={`course-catalogue${courses ? "" : " is-loading"}`}
+        aria-busy={!courses}
+      >
+        {!courses && (
+          <>
+            <div className="course-catalogue-loading">
+              <BrandLoader label="Loading programmes…" />
+            </div>
+            {[0, 1, 2].map((index) => (
+              <div
+                className="course-card-skeleton"
+                key={index}
+                aria-hidden="true"
+              >
+                <div className="course-card-skeleton-image" />
+                <div>
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              </div>
+            ))}
+          </>
+        )}
         {courses && !visible.length && (
           <div className="academy-empty">
             <h2>

@@ -129,7 +129,7 @@ const entries: Entry[] = [
       "which should i",
       "what should i",
       "recommend",
-      "best option",
+      "best choice",
       "worth it",
       "is coaching worth",
       "should i get",

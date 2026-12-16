@@ -28,6 +28,7 @@
     "test:security-ui": "node scripts/check-security-ui.mjs",
     "test:programme-ui": "node scripts/check-programme-ui.mjs",
     "test:trial-ui": "node scripts/check-trial-ui.mjs",
+    "test:catalogue-cls": "node scripts/check-catalogue-cls.mjs",
     "check:guide-bundle": "node scripts/check-guide-bundle.mjs"
   },
   "dependencies": {

@@ -11,7 +11,7 @@ Josh's mock-up of a 12-week programme, public and without sign-in. Visitors pick
 
 ## Recommendations
 
-Josh's rule appears on the programmes page, the free trial and the training-details thank-you: the 12-week programme is a complete plan, and if the goal is getting started or following a clear plan it's all you need; for quicker, more personalised progress, online coaching is the best option, as an option that goes further, not a replacement (`src/platform/Recommendation.tsx`).
+Josh's rule appears on the programmes page, the free trial and the training-details thank-you: the 12-week programme is a complete plan, and if the goal is getting started or following a clear plan it's all you need; for quicker, more personalised progress, online coaching goes further, without replacing the programme (`src/platform/Recommendation.tsx`).
 
 ## Messages to Josh
 

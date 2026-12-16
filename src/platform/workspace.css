@@ -341,6 +341,11 @@ body:has(.workspace-dialog[open]) {
 .workspace-skeleton {
   padding-top: 30px;
 }
+/* The loading skeleton is replaced wholesale; keeping the footer out of that
+   frame stops it moving while the session and workspace load. */
+.academy:has(.workspace-skeleton) .academy-footer {
+  display: none;
+}
 .workspace-skeleton-heading,
 .workspace-skeleton-line,
 .workspace-skeleton-grid > div {
@@ -552,7 +557,8 @@ body:has(.workspace-dialog[open]) {
   .workspace-toast,
   .workspace-skeleton-heading,
   .workspace-skeleton-line,
-  .workspace-skeleton-grid > div {
+  .workspace-skeleton-grid > div,
+  .course-card-skeleton span {
     animation: none;
   }
   .workspace-shell .workspace-desktop-nav a {
