@@ -3,6 +3,14 @@ import assert from "node:assert/strict";
 import Stripe from "stripe";
 import { openDatabase } from "./db.mjs";
 import { openTestDatabase } from "./test-support/database.mjs";
+import {
+  makeUser,
+  makeOrder,
+  makeCoachingOrder,
+  makeEnrolment,
+  makeLessonProgress,
+  seedBuilders,
+} from "./test-support/builders.mjs";
 import { seedCourses } from "./seed.mjs";
 import { buildApp } from "./app.mjs";
 import { digest } from "./security.mjs";
@@ -11,6 +19,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 const password = "A private deletion password!";
+seedBuilders(134);
 async function fixture(
   t,
   {
@@ -423,10 +432,14 @@ test("an uncertain provider response remains recoverable and cannot escape delet
 test("uncertain checkouts beyond the safe idempotency window require reconciliation without new provider calls", async (t) => {
   const f = await fixture(t),
     user = await f.register("old-attempt@example.test");
-  await f.db.query(
-    "INSERT INTO orders(id,user_id,course_id,status,checkout_params,created_at) VALUES('old-attempt',$1,'beginner','pending',$2,now()-interval '2 days')",
-    [user.id, { mode: "payment" }],
-  );
+  await makeOrder(f.db, {
+    id: "old-attempt",
+    user_id: user.id,
+    course_id: "beginner",
+    status: "pending",
+    checkout_params: { mode: "payment" },
+    created_at: new Date(Date.now() - 2 * 86400000).toISOString(),
+  });
   assert.equal(
     (await user.request("/api/account", "DELETE", body)).status,
     409,
@@ -443,15 +456,27 @@ test("existing purchase records survive the deletion migration and repeat startu
   try {
     db = await openDatabase({ directory });
     await seedCourses(db);
-    await db.query(
-      "INSERT INTO users(id,email,name,password_hash) VALUES('legacy','legacy@example.test','Legacy','unused')",
-    );
-    await db.query(
-      "INSERT INTO orders(id,user_id,course_id,status) VALUES('legacy-order','legacy','beginner','paid')",
-    );
-    await db.query(
-      "INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status) VALUES('legacy-coaching','legacy','monthly','price_legacy',20000,'gbp','paid')",
-    );
+    await makeUser(db, {
+      id: "legacy",
+      email: "legacy@example.test",
+      name: "Legacy",
+      password_hash: "unused",
+    });
+    await makeOrder(db, {
+      id: "legacy-order",
+      user_id: "legacy",
+      course_id: "beginner",
+      status: "paid",
+    });
+    await makeCoachingOrder(db, {
+      id: "legacy-coaching",
+      user_id: "legacy",
+      plan: "monthly",
+      price_id: "price_legacy",
+      amount: 20000,
+      currency: "gbp",
+      status: "paid",
+    });
     // Reproduce the pre-feature non-null/restrict foreign keys before upgrading.
     for (const table of ["orders", "coaching_orders"]) {
       await db.query(
@@ -605,14 +630,14 @@ test("deletion erases personal records, revokes every session and detaches payme
     password,
   });
   const oldCookie = second.cookie;
-  await f.db.query(
-    "INSERT INTO enrolments(user_id,course_id,source) VALUES($1,'beginner','sample'),($2,'beginner','sample')",
-    [user.id, other.id],
-  );
-  await f.db.query(
-    "INSERT INTO lesson_progress(user_id,lesson_id) VALUES($1,'beginner-1'),($2,'beginner-1')",
-    [user.id, other.id],
-  );
+  for (const id of [user.id, other.id]) {
+    await makeEnrolment(f.db, {
+      user_id: id,
+      course_id: "beginner",
+      source: "sample",
+    });
+    await makeLessonProgress(f.db, { user_id: id, lesson_id: "beginner-1" });
+  }
   await f.db.query(
     "INSERT INTO workouts(id,user_id,title,day,exercises,notes) VALUES('own-workout',$1,'Private','2026-11-02','[]','Private notes')",
     [user.id],
@@ -636,14 +661,26 @@ test("deletion erases personal records, revokes every session and detaches payme
     "INSERT INTO video_playback(user_id,session_hash,media_id,token_hash,expires_at) VALUES($1,$2,'shared-video','old-playback',now()+interval '90 seconds')",
     [user.id, digest(second.cookie.split("=")[1])],
   );
-  await f.db.query(
-    "INSERT INTO orders(id,user_id,course_id,session_id,status,amount,currency) VALUES('retained-order',$1,'beginner','cs_paid','paid',25000,'gbp')",
-    [user.id],
-  );
-  await f.db.query(
-    "INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status,subscription_id,customer_id) VALUES('retained-coaching',$1,'monthly','price_monthly',20000,'gbp','paid','sub_active','cus_private')",
-    [user.id],
-  );
+  await makeOrder(f.db, {
+    id: "retained-order",
+    user_id: user.id,
+    course_id: "beginner",
+    session_id: "cs_paid",
+    status: "paid",
+    amount: 25000,
+    currency: "gbp",
+  });
+  await makeCoachingOrder(f.db, {
+    id: "retained-coaching",
+    user_id: user.id,
+    plan: "monthly",
+    price_id: "price_monthly",
+    amount: 20000,
+    currency: "gbp",
+    status: "paid",
+    subscription_id: "sub_active",
+    customer_id: "cus_private",
+  });
   for (const table of ["orders", "coaching_orders"])
     await f.db.query(
       `UPDATE ${table} SET confirmation_claim='pending-send',confirmation_payload=$2 WHERE user_id=$1`,
@@ -735,14 +772,23 @@ test("deletion erases personal records, revokes every session and detaches payme
 test("pending checkouts expire and newly completed monthly checkout subscriptions are cancelled before erasure", async (t) => {
   const f = await fixture(t),
     user = await f.register("pending@example.test");
-  await f.db.query(
-    "INSERT INTO orders(id,user_id,course_id,session_id,status) VALUES('pending-course',$1,'beginner','cs_open','pending')",
-    [user.id],
-  );
-  await f.db.query(
-    "INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status,session_id) VALUES('pending-monthly',$1,'monthly','price_monthly',20000,'gbp','pending','cs_completed')",
-    [user.id],
-  );
+  await makeOrder(f.db, {
+    id: "pending-course",
+    user_id: user.id,
+    course_id: "beginner",
+    session_id: "cs_open",
+    status: "pending",
+  });
+  await makeCoachingOrder(f.db, {
+    id: "pending-monthly",
+    user_id: user.id,
+    plan: "monthly",
+    price_id: "price_monthly",
+    amount: 20000,
+    currency: "gbp",
+    status: "pending",
+    session_id: "cs_completed",
+  });
   f.sessions.set("cs_open", { status: "open" });
   f.sessions.set("cs_completed", {
     status: "complete",
@@ -828,10 +874,16 @@ test("pending checkouts expire and newly completed monthly checkout subscription
 test("provider failure leaves the account intact and deletion can safely be retried", async (t) => {
   const f = await fixture(t),
     user = await f.register("outage@example.test");
-  await f.db.query(
-    "INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status,subscription_id) VALUES('retry-coaching',$1,'monthly','price_monthly',20000,'gbp','paid','sub_retry')",
-    [user.id],
-  );
+  await makeCoachingOrder(f.db, {
+    id: "retry-coaching",
+    user_id: user.id,
+    plan: "monthly",
+    price_id: "price_monthly",
+    amount: 20000,
+    currency: "gbp",
+    status: "paid",
+    subscription_id: "sub_retry",
+  });
   f.subscriptions.set("sub_retry", { status: "active" });
   f.offline(true);
   const result = await user.request("/api/account", "DELETE", body);
@@ -850,10 +902,13 @@ test("provider failure leaves the account intact and deletion can safely be retr
 test("unconfigured payment cleanup and unfinished checkout creation cannot report successful deletion", async (t) => {
   const f = await fixture(t, { connected: false }),
     user = await f.register("no-provider@example.test");
-  await f.db.query(
-    "INSERT INTO orders(id,user_id,course_id,session_id,status) VALUES('unconfigured',$1,'beginner','cs_missing','pending')",
-    [user.id],
-  );
+  await makeOrder(f.db, {
+    id: "unconfigured",
+    user_id: user.id,
+    course_id: "beginner",
+    session_id: "cs_missing",
+    status: "pending",
+  });
   assert.equal(
     (await user.request("/api/account", "DELETE", body)).status,
     503,
