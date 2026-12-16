@@ -112,39 +112,39 @@ function CodeInput({
     <label className="coach-code-field">
       {label}
       <span className="coach-code-frame">
-      <input
-        className="coach-code-input"
-        autoComplete="one-time-code"
-        inputMode="numeric"
-        pattern="[0-9]{6}"
-        maxLength={6}
-        placeholder="000000"
-        value={value}
-        disabled={disabled}
-        autoFocus
-        aria-invalid={errorId ? true : undefined}
-        aria-describedby={errorId}
-        onPaste={(e) => {
-          // Read the clipboard directly so a pasted "123 456" is not cut to
-          // five digits by maxlength before spaces and dashes are removed.
-          e.preventDefault();
-          if (disabled) return;
-          const digits = e.clipboardData
-            .getData("text")
-            .replace(/[\s-]/g, "")
-            .replace(/\D/g, "")
-            .slice(0, 6);
-          if (!digits) return;
-          onChange(digits);
-          if (digits.length === 6 && digits !== value) onComplete(digits);
-        }}
-        onChange={(e) => {
-          const digits = e.target.value.replace(/\D/g, "").slice(0, 6);
-          onChange(digits);
-          if (digits.length === 6 && digits !== value) onComplete(digits);
-        }}
-        required
-      />
+        <input
+          className="coach-code-input"
+          autoComplete="one-time-code"
+          inputMode="numeric"
+          pattern="[0-9]{6}"
+          maxLength={6}
+          placeholder="000000"
+          value={value}
+          disabled={disabled}
+          autoFocus
+          aria-invalid={errorId ? true : undefined}
+          aria-describedby={errorId}
+          onPaste={(e) => {
+            // Read the clipboard directly so a pasted "123 456" is not cut to
+            // five digits by maxlength before spaces and dashes are removed.
+            e.preventDefault();
+            if (disabled) return;
+            const digits = e.clipboardData
+              .getData("text")
+              .replace(/[\s-]/g, "")
+              .replace(/\D/g, "")
+              .slice(0, 6);
+            if (!digits) return;
+            onChange(digits);
+            if (digits.length === 6 && digits !== value) onComplete(digits);
+          }}
+          onChange={(e) => {
+            const digits = e.target.value.replace(/\D/g, "").slice(0, 6);
+            onChange(digits);
+            if (digits.length === 6 && digits !== value) onComplete(digits);
+          }}
+          required
+        />
       </span>
     </label>
   );
