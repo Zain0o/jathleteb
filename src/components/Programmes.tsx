@@ -10,13 +10,14 @@ import {
   checkout,
   coursePrice,
   customisedPlan,
+  joinList,
   onlineCoaching,
   levelForReps,
   levels,
   pdfPrice,
   programmes,
 } from "../data";
-import type { Level } from "../data";
+import type { Level, PublishedProducts } from "../data";
 import { Reveal } from "./Motion";
 import { OnlineCoaching } from "./OnlineCoaching";
 import { CustomisedPlan } from "./CustomisedPlan";
@@ -122,8 +123,8 @@ function LevelFinder({ onChoose }: { onChoose: (level: Level) => void }) {
         )}
         <p className="small-print">
           Most of your four answers decide your level, and a tie goes to the
-          lower level. Personalised online coaching and the customised plan are
-          available at every level. For help choosing,{" "}
+          lower level. Personalised online coaching and the customised plan suit
+          every level. For help choosing,{" "}
           <a href="mailto:jathleteb@gmail.com">ask Josh</a>.
         </p>
       </dialog>
@@ -159,26 +160,41 @@ const programmeOptions = [
   },
 ] as const;
 
-function ProgrammeIndex({ level }: { level: Level }) {
+function ProgrammeIndex({
+  level,
+  published,
+}: {
+  level: Level;
+  published: PublishedProducts;
+}) {
+  const availableByKind: Record<string, boolean> = {
+    pdf: published.routine[level],
+    personalised: published.customised,
+  };
   return (
     <nav className="programme-index" aria-label="Compare programmes">
-      {programmeOptions.map((option) => (
-        <a key={option.kind} href={`#${option.target}`}>
-          <span className="index-photo" aria-hidden="true">
-            <ProgrammePicture kind={option.kind} level={level} sizes="84px" />
-          </span>
-          <span className="index-name">
-            {option.name}
-            {"detail" in option && <small>{option.detail}</small>}
-          </span>
-          <span className="index-price">{option.price}</span>
-        </a>
-      ))}
+      {programmeOptions.map((option) => {
+        const available = availableByKind[option.kind] ?? true;
+        return (
+          <a key={option.kind} href={`#${option.target}`}>
+            <span className="index-photo" aria-hidden="true">
+              <ProgrammePicture kind={option.kind} level={level} sizes="84px" />
+            </span>
+            <span className="index-name">
+              {option.name}
+              {"detail" in option && <small>{option.detail}</small>}
+            </span>
+            <span className="index-price">
+              {available ? option.price : "Not on sale yet"}
+            </span>
+          </a>
+        );
+      })}
     </nav>
   );
 }
 
-export function Programmes() {
+export function Programmes({ published }: { published: PublishedProducts }) {
   const [level, setLevel] = useState<Level>("beginner");
   const [previewOpen, setPreviewOpen] = useState(false);
   const previewTrigger = useRef<HTMLButtonElement | null>(null);
@@ -207,6 +223,12 @@ export function Programmes() {
   }
   const [tabInput, setTabInput] = useState<"pointer" | "keyboard">("keyboard");
   const p = programmes[level];
+  const routineAvailable = published.routine[level];
+  const onSale = [
+    ...(levels.some((l) => published.routine[l]) ? ["PDF plans"] : []),
+    ...(published.customised ? ["the customised plan"] : []),
+    "online coaching",
+  ];
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   function handleKey(e: KeyboardEvent<HTMLButtonElement>, index: number) {
     let next = index;
@@ -247,7 +269,7 @@ export function Programmes() {
             </a>
           </div>
         </div>
-        <ProgrammeIndex level={level} />
+        <ProgrammeIndex level={level} published={published} />
       </Reveal>
       <div className="programme-level" id="course">
         <div>
@@ -357,9 +379,13 @@ export function Programmes() {
                 </div>
               </div>
               <div className="pdf-price">
-                <div className="price">
-                  <span className="price-from">From </span>£{pdfPrice}
-                </div>
+                {routineAvailable ? (
+                  <div className="price">
+                    <span className="price-from">From </span>£{pdfPrice}
+                  </div>
+                ) : (
+                  <p className="checkout-detail not-on-sale">Not on sale yet</p>
+                )}
                 <a href="#course" className="change-level">
                   Change level
                 </a>
@@ -375,29 +401,39 @@ export function Programmes() {
                   Standalone PDF
                 </li>
               </ul>
-              <a
-                className="button button-outline"
-                aria-describedby="pdf-detail"
-                href={checkout.catalogue(level)}
-              >
-                Buy the PDF
-              </a>
-              <p id="pdf-detail" className="checkout-detail">
-                {p.name} plans · secure checkout
-              </p>
+              {routineAvailable ? (
+                <>
+                  <a
+                    className="button button-outline"
+                    aria-describedby="pdf-detail"
+                    href={checkout.catalogue(level)}
+                  >
+                    Buy the PDF
+                  </a>
+                  <p id="pdf-detail" className="checkout-detail">
+                    {p.name} plans · secure checkout
+                  </p>
+                </>
+              ) : (
+                <p id="pdf-detail" className="checkout-detail not-on-sale">
+                  The {p.name} PDF is not on sale yet. Ask JathleteB about the
+                  other options.
+                </p>
+              )}
             </article>
           </div>
         </div>
         <OnlineCoaching />
-        <CustomisedPlan />
+        <CustomisedPlan available={published.customised} />
       </div>
       <p className="small-print price-note">
         Courses are £{coursePrice} each. The learning platform currently uses
-        free, labelled sample lessons while final course content is prepared.
-        PDF plans, the customised plan and online coaching are bought on the{" "}
-        <a href={checkout.catalogue()}>learning platform</a>. For a plan built
-        around you, explore <a href="#coaching">personalised online coaching</a>
-        .
+        free, labelled sample lessons while final course content is prepared.{" "}
+        {joinList(onSale).charAt(0).toUpperCase()}
+        {joinList(onSale).slice(1)} {onSale.length > 1 ? "are" : "is"} bought on
+        the <a href={checkout.catalogue()}>learning platform</a>. For a plan
+        built around you, explore{" "}
+        <a href="#coaching">personalised online coaching</a>.
       </p>
       {previewOpen && (
         <Suspense

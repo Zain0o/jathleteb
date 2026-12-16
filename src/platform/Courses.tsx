@@ -91,12 +91,17 @@ export function Courses({
         )}
       </div>
       {unavailable && (
-        <p className="academy-notice" tabIndex={-1} id={requestedProduct}>
+        <p
+          className="academy-notice"
+          role="status"
+          tabIndex={-1}
+          id={requestedProduct}
+        >
           {requestedProduct === "customised-plan"
             ? "The customised plan"
             : "This PDF"}{" "}
-          is unavailable here right now.{" "}
-          <a href="/learn/assistant">Ask JathleteB</a> about the other options.
+          is not on sale yet. <a href="/learn/assistant">Ask JathleteB</a> about
+          the other options.
         </p>
       )}
       <ProgrammeFilters value={level} onChange={setLevel} counts={counts} />

@@ -130,9 +130,12 @@ async function checkProgrammeLinks(browser, label) {
   const { page, errors } = await fixturePage(
     browser,
     "student",
-    async (path) => {
+    async (path, request) => {
       if (path === "/api/courses") {
-        await gate.promise;
+        // The home page reads the catalogue to decide what is on sale; only the
+        // catalogue page itself is held back to check delayed anchor focus.
+        const framePath = new URL(request.frame().url()).pathname;
+        if (framePath.startsWith("/learn")) await gate.promise;
         return { courses };
       }
     },
@@ -153,12 +156,24 @@ async function checkProgrammeLinks(browser, label) {
       .getByRole("button", { name: /See beginner programmes/i })
       .click();
     await expect(page.getByRole("tab", { name: /beginner/i })).toBeFocused();
-    const pdf = await page
-      .getByRole("link", { name: "Buy the PDF", exact: true })
-      .getAttribute("href");
-    const custom = await page
-      .getByRole("link", { name: "Buy a customised plan", exact: true })
-      .getAttribute("href");
+    const pdfLink = page.getByRole("link", {
+      name: "Buy the PDF",
+      exact: true,
+    });
+    const customLink = page.getByRole("link", {
+      name: "Buy a customised plan",
+      exact: true,
+    });
+    await expect(pdfLink).toHaveAttribute(
+      "href",
+      "/learn/courses?level=beginner#routine-beginner",
+    );
+    await expect(customLink).toHaveAttribute(
+      "href",
+      "/learn/courses#customised-plan",
+    );
+    const pdf = await pdfLink.getAttribute("href");
+    const custom = await customLink.getAttribute("href");
     assert.equal(pdf, "/learn/courses?level=beginner#routine-beginner");
     assert.equal(custom, "/learn/courses#customised-plan");
     await page
