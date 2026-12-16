@@ -36,7 +36,7 @@ jobs:
     timeout-minutes: 12
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: write # Post Semgrep findings as inline PR review comments (reviewdog).
     steps:
       - name: Check out the pull request head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -123,7 +123,7 @@ jobs:
     timeout-minutes: 14
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: write # Post the sticky PR review comment and review verdicts.
     steps:
       - name: Check out the pull request head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -219,7 +219,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: write # Post inline ESLint and tsc comments on added lines (reviewdog).
     defaults:
       run:
         working-directory: ${{ vars.REVIEW_APP_DIR || '.' }}
