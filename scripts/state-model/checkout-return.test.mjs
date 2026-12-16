@@ -263,7 +263,7 @@ test("checkout return properties: every server success_url and cancel_url maps t
         "course",
       ]);
       assert.equal(
-        classifyReturnUrl(`/learn/courses?level=${noise}`),
+        classifyReturnUrl(`/learn/courses?level=${encodeURIComponent(noise)}`),
         "unhandled",
       );
     }),
