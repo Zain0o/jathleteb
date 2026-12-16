@@ -5,6 +5,7 @@ on:
   pull_request:
 permissions:
   contents: read
+  actions: write
 concurrency:
   group: website-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -12,6 +13,9 @@ jobs:
   build:
     runs-on: ${{ vars.CI_RUNNER && fromJSON(vars.CI_RUNNER) || 'ubuntu-latest' }}
     timeout-minutes: 10
+    env:
+      CI_JOB: build
+      CI_RUNNER_LABEL: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -20,46 +24,80 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Check for a passing result
+        id: marker
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_API_URL: ${{ github.api_url }}
+        run: node scripts/ci-pass-marker.mjs check
       - name: Install dependencies and start PostgreSQL
+        env:
+          CI_PASS_HIT: ${{ steps.marker.outputs.hit }}
         shell: bash
         run: |
-          cidfile="$RUNNER_TEMP/jathleteb-postgres.cid"
-          docker run --detach --cidfile "$cidfile" \
-            --publish 127.0.0.1:5432:5432 \
-            --env POSTGRES_USER=postgres \
-            --env POSTGRES_PASSWORD=disposable_ci_only \
-            --env POSTGRES_DB=jathleteb_ci \
-            postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b &
-          postgres_pid=$!
+          postgres_pid=""
+          if [[ "$CI_PASS_HIT" != "true" ]]; then
+            cidfile="$RUNNER_TEMP/jathleteb-postgres.cid"
+            docker run --detach --cidfile "$cidfile" \
+              --publish 127.0.0.1:5432:5432 \
+              --env POSTGRES_USER=postgres \
+              --env POSTGRES_PASSWORD=disposable_ci_only \
+              --env POSTGRES_DB=jathleteb_ci \
+              postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b &
+            postgres_pid=$!
+          fi
           install_status=0
           npm ci --no-audit --no-fund || install_status=$?
-          wait "$postgres_pid"
+          if [[ -n "$postgres_pid" ]]; then
+            wait "$postgres_pid"
+          fi
           if (( install_status != 0 )); then
             exit "$install_status"
           fi
-          container=$(<"$cidfile")
-          # TCP readiness excludes the temporary server used during initialization.
-          deadline=$((SECONDS + 30))
-          until docker exec "$container" pg_isready -q -t 1 -h 127.0.0.1 -U postgres -d jathleteb_ci; do
-            if (( SECONDS >= deadline )); then
-              docker logs "$container"
-              exit 1
-            fi
-            sleep 1
-          done
+          if [[ -n "$postgres_pid" ]]; then
+            container=$(<"$cidfile")
+            # TCP readiness excludes the temporary server used during initialization.
+            deadline=$((SECONDS + 30))
+            until docker exec "$container" pg_isready -q -t 1 -h 127.0.0.1 -U postgres -d jathleteb_ci; do
+              if (( SECONDS >= deadline )); then
+                docker logs "$container"
+                exit 1
+              fi
+              sleep 1
+            done
+          fi
       - run: npm run verify:content
-      - run: node scripts/platform-ci.mjs
+      - name: Run platform tests
+        if: ${{ steps.marker.outputs.hit != 'true' }}
+        run: node scripts/platform-ci.mjs
         env:
           PLATFORM_TEST_DATABASE_URL: postgres://postgres:disposable_ci_only@127.0.0.1:5432/jathleteb_ci
           RELEASE_TEST_DATABASE_URL: postgres://postgres:disposable_ci_only@127.0.0.1:5432/jathleteb_ci
       - name: Run real PostgreSQL concurrency tests
+        if: ${{ steps.marker.outputs.hit != 'true' }}
         run: npm run test:postgres
         env:
           TEST_POSTGRES_URL: postgres://postgres:disposable_ci_only@127.0.0.1:5432/jathleteb_ci
       - run: npm run test:workflow
-      - run: npm run build
-      - run: npm run check:guide-bundle
+      - name: Build
+        if: ${{ steps.marker.outputs.hit != 'true' }}
+        run: npm run build
+      - name: Check guide bundle
+        if: ${{ steps.marker.outputs.hit != 'true' }}
+        run: npm run check:guide-bundle
       - run: npm audit --audit-level=high
+      - name: Prepare pass marker
+        if: ${{ success() && steps.marker.outputs.hit != 'true' && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')) }}
+        shell: bash
+        run: node scripts/ci-pass-marker.mjs write "$RUNNER_TEMP/ci-pass-marker.json" "${{ steps.marker.outputs.key }}"
+      - name: Upload pass marker
+        if: ${{ success() && steps.marker.outputs.hit != 'true' && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')) }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.marker.outputs.name }}
+          path: ${{ runner.temp }}/ci-pass-marker.json
+          retention-days: 14
       - name: Stop containers
         if: ${{ always() }}
         shell: bash
