@@ -5,6 +5,13 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { openTestDatabase } from "./test-support/database.mjs";
+import {
+  makeUser,
+  makeOrder,
+  makeCoachingOrder,
+  makeEnrolment,
+  seedBuilders,
+} from "./test-support/builders.mjs";
 import { buildApp } from "./app.mjs";
 import { digest } from "./security.mjs";
 import { blockProgress } from "./progress.mjs";
@@ -12,6 +19,7 @@ import { levelForReps, placementFor } from "./training-policy.mjs";
 import { levelForReps as landingLevel, programmes } from "../src/data.ts";
 
 const DAY = 86400000;
+seedBuilders(135);
 const order = (plan, days, repeats = 0, now = Date.parse("2026-12-10")) => ({
   plan,
   repeats,
@@ -123,10 +131,7 @@ test("Josh repeats a week for a coaching client and the client sees their traini
   async function actor(role = "student", verified = true) {
     const id = randomUUID(),
       token = randomUUID();
-    await db.query(
-      "INSERT INTO users(id,email,name,password_hash,role,verified) VALUES($1,$2,'Fixture client','unused',$3,$4)",
-      [id, `${id}@example.test`, role, verified],
-    );
+    await makeUser(db, { id, role, verified });
     await db.query(
       "INSERT INTO sessions(token_hash,user_id,csrf,expires_at) VALUES($1,$2,'fixture',now()+interval '1 day')",
       [digest(token), id],
@@ -149,19 +154,19 @@ test("Josh repeats a week for a coaching client and the client sees their traini
   }
   const paidBlock = async (user, daysAgo, plan = "twelve-week") => {
     const id = randomUUID();
-    await db.query(
-      `INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status,confirmed_at,created_at,payment_intent)
-      VALUES($1,$2,$3,$4,$5,'gbp','paid',now()-($6 || ' days')::interval,now()-($6 || ' days')::interval,$7)`,
-      [
-        id,
-        user.id,
-        plan,
-        plan === "four-week" ? "price_Four" : "price_Twelve",
-        plan === "four-week" ? 20000 : 50000,
-        String(daysAgo),
-        `pi_${id}`,
-      ],
-    );
+    const confirmedAt = new Date(Date.now() - daysAgo * DAY).toISOString();
+    await makeCoachingOrder(db, {
+      id,
+      user_id: user.id,
+      plan,
+      price_id: plan === "four-week" ? "price_Four" : "price_Twelve",
+      amount: plan === "four-week" ? 20000 : 50000,
+      currency: "gbp",
+      status: "paid",
+      confirmed_at: confirmedAt,
+      created_at: confirmedAt,
+      payment_intent: `pi_${id}`,
+    });
     return id;
   };
   const coach = await actor("coach");
@@ -244,11 +249,16 @@ test("Josh repeats a week for a coaching client and the client sees their traini
   // Monthly subscribers have no weeks.
   const monthly = await actor();
   const monthlyId = randomUUID();
-  await db.query(
-    `INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status,confirmed_at)
-    VALUES($1,$2,'monthly','price_Monthly',20000,'gbp','paid',now()-interval '30 days')`,
-    [monthlyId, monthly.id],
-  );
+  await makeCoachingOrder(db, {
+    id: monthlyId,
+    user_id: monthly.id,
+    plan: "monthly",
+    price_id: "price_Monthly",
+    amount: 20000,
+    currency: "gbp",
+    status: "paid",
+    confirmed_at: new Date(Date.now() - 30 * DAY).toISOString(),
+  });
   assert.equal(await progress(monthly), null);
   assert.equal((await repeat(coach, monthlyId)).statusCode, 404);
 });
@@ -272,10 +282,7 @@ test("after week 12 a customer retests and Josh sees whether they move up", asyn
   async function actor(role = "student", verified = true) {
     const id = randomUUID(),
       token = randomUUID();
-    await db.query(
-      "INSERT INTO users(id,email,name,password_hash,role,verified) VALUES($1,$2,'Fixture client','unused',$3,$4)",
-      [id, `${id}@example.test`, role, verified],
-    );
+    await makeUser(db, { id, role, verified });
     await db.query(
       "INSERT INTO sessions(token_hash,user_id,csrf,expires_at) VALUES($1,$2,'fixture',now()+interval '1 day')",
       [digest(token), id],
@@ -308,14 +315,21 @@ test("after week 12 a customer retests and Josh sees whether they move up", asyn
   const buyer = await actor();
   const course = "beginner-3-day-bodyweight";
   const session = `cs_retest_${randomUUID()}`;
-  await db.query(
-    "INSERT INTO orders(id,user_id,course_id,session_id,payment_intent,amount,currency,status) VALUES($1,$2,$3,$4,$5,25000,'gbp','paid')",
-    [randomUUID(), buyer.id, course, session, `pi_${session}`],
-  );
-  await db.query(
-    "INSERT INTO enrolments(user_id,course_id,source,session_id) VALUES($1,$2,'stripe',$3)",
-    [buyer.id, course, session],
-  );
+  await makeOrder(db, {
+    user_id: buyer.id,
+    course_id: course,
+    session_id: session,
+    payment_intent: `pi_${session}`,
+    amount: 25000,
+    currency: "gbp",
+    status: "paid",
+  });
+  await makeEnrolment(db, {
+    user_id: buyer.id,
+    course_id: course,
+    source: "stripe",
+    session_id: session,
+  });
   // Never opened: no retest is offered.
   assert.deepEqual(await retests(buyer), []);
   await db.query(
@@ -416,17 +430,28 @@ test("after week 12 a customer retests and Josh sees whether they move up", asyn
   // Josh had them repeat pushes the retest back by a week. No retest for 4 weeks.
   const client = await actor();
   const orderId = randomUUID();
-  await db.query(
-    `INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status,confirmed_at,payment_intent)
-    VALUES($1,$2,'twelve-week','price_Twelve',50000,'gbp','paid',now()-interval '85 days',$3)`,
-    [orderId, client.id, `pi_${orderId}`],
-  );
+  await makeCoachingOrder(db, {
+    id: orderId,
+    user_id: client.id,
+    plan: "twelve-week",
+    price_id: "price_Twelve",
+    amount: 50000,
+    currency: "gbp",
+    status: "paid",
+    confirmed_at: new Date(Date.now() - 85 * DAY).toISOString(),
+    payment_intent: `pi_${orderId}`,
+  });
   const four = await actor();
-  await db.query(
-    `INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status,confirmed_at,payment_intent)
-    VALUES($1,$2,'four-week','price_Four',20000,'gbp','paid',now()-interval '60 days',$3)`,
-    [randomUUID(), four.id, `pi_four_${orderId}`],
-  );
+  await makeCoachingOrder(db, {
+    user_id: four.id,
+    plan: "four-week",
+    price_id: "price_Four",
+    amount: 20000,
+    currency: "gbp",
+    status: "paid",
+    confirmed_at: new Date(Date.now() - 60 * DAY).toISOString(),
+    payment_intent: `pi_four_${orderId}`,
+  });
   assert.deepEqual(await retests(four), []);
   // No plan sent yet: Josh decides where they start, so the outcome is "review".
   const key = `coaching:${orderId}`;
@@ -461,11 +486,16 @@ test("after week 12 a customer retests and Josh sees whether they move up", asyn
   assert.equal(up.json().level, "advanced");
   // Renewing early must not hide an earlier block's retest.
   const renewal = randomUUID();
-  await db.query(
-    `INSERT INTO coaching_orders(id,user_id,plan,price_id,amount,currency,status,confirmed_at)
-    VALUES($1,$2,'twelve-week','price_Twelve',50000,'gbp','paid',now())`,
-    [renewal, client.id],
-  );
+  await makeCoachingOrder(db, {
+    id: renewal,
+    user_id: client.id,
+    plan: "twelve-week",
+    price_id: "price_Twelve",
+    amount: 50000,
+    currency: "gbp",
+    status: "paid",
+    confirmed_at: new Date().toISOString(),
+  });
   const options = await retests(client);
   assert.deepEqual(
     options.map((o) => [o.key, o.eligible]),

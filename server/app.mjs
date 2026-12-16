@@ -59,17 +59,40 @@ export async function buildApp({
       parts: 1,
     },
   });
-  await app.register(staticPlugin, {
-    root: path.resolve("dist"),
-    serve: config.serveWebsite ?? false,
-    dotfiles: "ignore",
-  });
   const websiteConfig = JSON.parse(
     await readFile(new URL("../vercel.json", import.meta.url), "utf8"),
   );
   const websiteHeaders = websiteConfig.headers.find(
     (rule) => rule.source === "/(.*)",
   ).headers;
+  const websiteCachePolicy = (source) =>
+    websiteConfig.headers
+      .find((rule) => rule.source === source)
+      .headers.find((header) => header.key === "Cache-Control").value;
+  const assetCachePolicy = websiteCachePolicy("/assets/(.*)");
+  const imageCachePolicy = websiteCachePolicy("/images/(.*)");
+  const websiteRoot = path.resolve("dist");
+  await app.register(staticPlugin, {
+    root: websiteRoot,
+    serve: config.serveWebsite ?? false,
+    dotfiles: "ignore",
+    // Keep the onRequest "private, no-store" for HTML and other files; only
+    // content-hashed build files and images get the vercel.json cache policy.
+    cacheControl: false,
+    setHeaders: (reply, filePath) => {
+      const file = path.relative(websiteRoot, filePath).split(path.sep);
+      // Vite names build files name-<8-char base64url hash>.ext; anything
+      // else under /assets (site.css, logo.svg) must not become immutable.
+      if (
+        file.length === 2 &&
+        file[0] === "assets" &&
+        /-[\w-]{8}\.[a-z0-9]+$/.test(file[1])
+      )
+        reply.header("Cache-Control", assetCachePolicy);
+      else if (file[0] === "images")
+        reply.header("Cache-Control", imageCachePolicy);
+    },
+  });
   app.removeContentTypeParser("application/json");
   app.addContentTypeParser(
     "application/json",
