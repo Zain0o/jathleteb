@@ -18,6 +18,11 @@ const credentials = z.object({
     .transform((v) => v.toLowerCase().trim()),
   password: z.string().min(12).max(128),
 });
+// Short, missing or malformed links are a normal user mistake, not a schema
+// detail to expose. Keep the same wording the client shows.
+const invalidLinkMessage =
+  "This link is invalid or has expired. Request a new one.";
+const linkToken = z.string().min(32).max(100);
 export async function authRoutes(app, { db, config, sendMail, report }) {
   const cookieName = config.production ? "__Host-jathleteb" : "jathleteb";
   const cookieOptions = {
@@ -210,6 +215,7 @@ export async function authRoutes(app, { db, config, sendMail, report }) {
           : config.devMail
             ? "Local preview: use the verification link below."
             : "Check your email to verify your account.",
+        verificationEmail: deliveryFailed ? "failed" : "sent",
         devLink: config.devMail ? verificationUrl : undefined,
       };
     },
@@ -277,9 +283,9 @@ export async function authRoutes(app, { db, config, sendMail, report }) {
     };
   });
   app.post("/api/auth/verify", { config: authLimit }, async (request) => {
-    const { token: value } = z
-      .object({ token: z.string().min(32).max(100) })
-      .parse(request.body);
+    const parsedToken = linkToken.safeParse(request.body?.token);
+    if (!parsedToken.success) fail(400, invalidLinkMessage);
+    const value = parsedToken.data;
     await db.transaction(async (tx) => {
       const pending = (
         await tx.query(
@@ -321,12 +327,15 @@ export async function authRoutes(app, { db, config, sendMail, report }) {
     },
   );
   app.post("/api/auth/reset", { config: authLimit }, async (request, reply) => {
-    const { token: value, password } = z
-      .object({
-        token: z.string().min(32).max(100),
-        password: credentials.shape.password,
-      })
-      .parse(request.body);
+    const parsedToken = linkToken.safeParse(request.body?.token);
+    if (!parsedToken.success) fail(400, invalidLinkMessage);
+    const parsedPassword = credentials.shape.password.safeParse(
+      request.body?.password,
+    );
+    if (!parsedPassword.success)
+      fail(400, "Password must be between 12 and 128 characters.");
+    const value = parsedToken.data;
+    const password = parsedPassword.data;
     const hash = await passwordHash(password);
     await db.transaction(async (tx) => {
       const candidate = (

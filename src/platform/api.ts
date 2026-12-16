@@ -1,4 +1,13 @@
 let csrf: string | null = null;
+let unauthorizedHandler: (() => void) | null = null;
+// These routes use 401 for a wrong credential or link, not an ended session.
+const credentialRoutes = new Set([
+  "/auth/login",
+  "/auth/register",
+  "/auth/forgot",
+  "/auth/verify",
+  "/auth/reset",
+]);
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -10,6 +19,9 @@ export class ApiError extends Error {
 }
 export function setCsrf(value: string | null) {
   csrf = value;
+}
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler;
 }
 export async function api<T>(
   path: string,
@@ -48,7 +60,16 @@ export async function api<T>(
       "The course service is not connected to this preview yet. You can explore the sample workspace.",
     );
   const data = await response.json();
-  if (!response.ok)
-    throw new ApiError(data.error ?? "Please try again.", response.status);
+  if (!response.ok) {
+    const message = data.error ?? "Please try again.";
+    if (
+      response.status === 401 &&
+      unauthorizedHandler &&
+      !credentialRoutes.has(path) &&
+      !/password is incorrect/i.test(message)
+    )
+      unauthorizedHandler();
+    throw new ApiError(message, response.status);
+  }
   return data;
 }
