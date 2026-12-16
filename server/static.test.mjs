@@ -8,6 +8,11 @@ import staticPlugin from "@fastify/static";
 import { randomUUID } from "node:crypto";
 import { buildApp } from "./app.mjs";
 import { openTestDatabase } from "./test-support/database.mjs";
+import {
+  isLearningPage,
+  learningPages,
+  learningShellView,
+} from "../src/platform/learningRoutes.ts";
 
 test("fixture databases isolate identical records and clean up only their own schema", async (t) => {
   const left = await openTestDatabase();
@@ -129,6 +134,167 @@ test("the application static server ignores hidden files in its public root", as
     0,
     "Not-found responses must not accumulate response listeners",
   );
+});
+
+test("unknown learning routes show the not-found view before the signed-out fallback", async () => {
+  for (const loggedIn of [false, true])
+    for (const ready of [false, true])
+      assert.equal(
+        learningShellView("nonexistent", { demo: false, ready, loggedIn }),
+        "not-found",
+        `signedIn=${loggedIn} ready=${ready}`,
+      );
+  assert.equal(isLearningPage("nonexistent"), false);
+  for (const mode of ["", "courses", "course", "account", "admin", "security"])
+    assert.equal(isLearningPage(mode), true, mode);
+  // Known, non-public workspace pages keep the existing signed-out prompt.
+  for (const mode of ["", "courses", "account"])
+    assert.equal(
+      learningShellView(mode, { demo: false, ready: true, loggedIn: false }),
+      "signed-out",
+      mode,
+    );
+  assert.equal(
+    learningShellView("", { demo: false, ready: true, loggedIn: true }),
+    "content",
+  );
+  assert.equal(
+    learningShellView("nonexistent", {
+      demo: true,
+      ready: false,
+      loggedIn: true,
+    }),
+    "not-found",
+  );
+  const platform = await readFile("src/platform/Platform.tsx", "utf8");
+  const notFound = platform.indexOf('shellView === "not-found"');
+  const signedOut = platform.indexOf(": !logged ? (");
+  assert.ok(
+    notFound !== -1 && signedOut !== -1 && notFound < signedOut,
+    "Platform must render the not-found view before the signed-out fallback",
+  );
+});
+
+// Workspace routes the learning client renders. The client list is imported so
+// a new client page cannot silently become a server 404 (jathleteb #144).
+test("learning routes: known pages return 200, unknown pages and missing files return 404", async (t) => {
+  const learningFile = path.join("dist", "learn", "index.html");
+  let createdFixture = false;
+  try {
+    await readFile(learningFile);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    await mkdir(path.dirname(learningFile), { recursive: true });
+    await writeFile(
+      learningFile,
+      '<!doctype html><title>Learning fixture</title><div id="root"></div>',
+    );
+    createdFixture = true;
+  }
+  const learningPage = await readFile(learningFile, "utf8");
+  const directory = await mkdtemp(path.join(os.tmpdir(), "jathleteb-learn-"));
+  const db = await openTestDatabase();
+  const app = await buildApp({
+    db,
+    config: {
+      origin: "http://127.0.0.1:5173",
+      serveWebsite: true,
+      devMail: true,
+      mediaDirectory: directory,
+    },
+    sendMail: async () => {},
+  });
+  t.after(async () => {
+    await app.close();
+    await db.close();
+    if (createdFixture) await rm(learningFile, { force: true });
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  const modes = [...learningPages];
+  const expectedModes = [
+    "",
+    "courses",
+    "course",
+    "account",
+    "trial",
+    "login",
+    "register",
+    "verify",
+    "reset",
+    "forgot",
+    "assistant",
+    "workouts",
+    "progress",
+    "checkins",
+    "training",
+    "admin",
+    "security",
+  ];
+  assert.deepEqual(
+    [...modes].sort(),
+    [...expectedModes].sort(),
+    "client learning routes match the expected page list",
+  );
+  const known = [
+    "/learn",
+    "/learn/",
+    "/learn/course/beginner",
+    `/learn/course/${randomUUID()}`,
+    "/learn/verify?token=fixture",
+    "/learn/account?checkout=success",
+    "/learn/courses/",
+    "/learn/demo",
+    "/learn/demo/course/beginner",
+    ...modes.flatMap((mode) =>
+      mode ? [`/learn/${mode}`, `/learn/demo/${mode}`] : [],
+    ),
+  ];
+  for (const url of known) {
+    const response = await app.inject(url);
+    assert.equal(response.statusCode, 200, url);
+    assert.match(response.headers["content-type"], /text\/html/, url);
+    assert.equal(response.body, learningPage, url);
+    const head = await app.inject({ url, method: "HEAD" });
+    assert.equal(head.statusCode, 200, `HEAD ${url}`);
+    assert.equal(head.body, "", `HEAD ${url}`);
+  }
+
+  // Unknown pages still load the learning app, whose fallback view shows the
+  // not-found message, but the status tells crawlers the page does not exist.
+  for (const url of [
+    "/learn/nonexistent",
+    "/learn/nonexistent/",
+    "/learn/nonexistent?x=1",
+    "/learn/demo/nonexistent",
+    "/learn/demonstration",
+    "/learn/demo/demo",
+    "/learn/Courses",
+    "/learnmore",
+  ]) {
+    const response = await app.inject(url);
+    assert.equal(response.statusCode, 404, url);
+    assert.match(response.headers["content-type"], /text\/html/, url);
+    if (url !== "/learnmore") assert.equal(response.body, learningPage, url);
+    const head = await app.inject({ url, method: "HEAD" });
+    assert.equal(head.statusCode, 404, `HEAD ${url}`);
+    assert.equal(head.body, "", `HEAD ${url}`);
+  }
+
+  for (const url of [
+    "/learn/assets/missing.js",
+    "/learn/missing.css",
+    "/learn/courses/missing.png",
+    "/learn/demo/assets/missing.woff2",
+  ]) {
+    const response = await app.inject(url);
+    assert.equal(response.statusCode, 404, url);
+    assert.doesNotMatch(response.headers["content-type"] ?? "", /html/, url);
+    assert.notEqual(response.body, learningPage, url);
+    const head = await app.inject({ url, method: "HEAD" });
+    assert.equal(head.statusCode, 404, `HEAD ${url}`);
+    assert.equal(head.body, "", `HEAD ${url}`);
+  }
 });
 
 // Exercise both the normal static handler and its dependency-backed glob walk.

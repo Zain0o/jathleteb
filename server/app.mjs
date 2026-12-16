@@ -24,6 +24,41 @@ import { supportRoutes } from "./support.mjs";
 import { progressRoutes } from "./progress.mjs";
 import { accountRoutes } from "./account.mjs";
 
+// Top-level pages the learning client renders (src/platform/learningRoutes.ts),
+// with or without the /learn/demo prefix. The client picks the page from the
+// first segment only, so deeper paths such as /learn/course/<id> follow it.
+// static.test.mjs imports the client list and fails if a client page is
+// missing here.
+const learningPages = new Set([
+  "",
+  "account",
+  "admin",
+  "assistant",
+  "checkins",
+  "course",
+  "courses",
+  "forgot",
+  "login",
+  "progress",
+  "register",
+  "reset",
+  "security",
+  "training",
+  "trial",
+  "verify",
+  "workouts",
+]);
+// "page" for a client page, "unknown" for any other /learn page, "file" for a
+// missing file, or null outside /learn.
+function learningRoute(url) {
+  const pathname = url.split(/[?#]/, 1)[0];
+  if (!/^\/learn(?:\/|$)/.test(pathname)) return null;
+  const segments = pathname.split("/").filter(Boolean).slice(1);
+  if (/\.[A-Za-z0-9]+$/.test(segments.at(-1) ?? "")) return "file";
+  if (segments[0] === "demo") segments.shift();
+  return learningPages.has(segments[0] ?? "") ? "page" : "unknown";
+}
+
 export async function buildApp({
   db,
   config,
@@ -277,12 +312,19 @@ export async function buildApp({
         reply.sendFile(`${policy}/index.html`),
       );
     app.setNotFoundHandler(async (request, reply) => {
-      if (
-        ["GET", "HEAD"].includes(request.method) &&
-        /^\/learn(?:\/|$)/.test(request.url)
-      )
+      const learning = ["GET", "HEAD"].includes(request.method)
+        ? learningRoute(request.url)
+        : null;
+      if (learning === "file")
+        return reply
+          .code(404)
+          .type("text/plain; charset=utf-8")
+          .send(request.method === "HEAD" ? undefined : "Not found.");
+      if (learning)
         return learningPage
           ? reply
+              // Unknown pages still load the app so its not-found view shows.
+              .code(learning === "page" ? 200 : 404)
               .type("text/html; charset=utf-8")
               .header("Content-Length", Buffer.byteLength(learningPage))
               .send(request.method === "HEAD" ? undefined : learningPage)
