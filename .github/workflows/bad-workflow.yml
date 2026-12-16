@@ -1,0 +1,12 @@
+name: Deliberately bad workflow
+
+on: pull_request
+
+permissions: write-all
+
+jobs:
+  bad:
+    name: bad
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
