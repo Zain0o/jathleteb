@@ -42,7 +42,7 @@ versions["2026-12-10"] = {
 // Josh (plan-builder answer 11, 12 Dec 2026): customers are 13 or over, and
 // under-18s need a parent's or guardian's permission. Each statement now
 // records that confirmation; the earlier wording is otherwise unchanged.
-export const ageStatement =
+const ageStatement =
   "You confirmed you are 18 or over, or aged 13–17 with a parent's or guardian's permission.";
 versions["2026-12-12"] = Object.fromEntries(
   Object.entries(versions["2026-12-10"]).map(([kind, text]) => [
@@ -51,7 +51,6 @@ versions["2026-12-12"] = Object.fromEntries(
   ]),
 );
 export const CONSENT_VERSION = "2026-12-12";
-export const productKinds = ["course", "programme", "routine", "customised"];
 export const purchaseNotices = versions[CONSENT_VERSION];
 export const noticeFor = (version, kind) =>
   versions[version]?.[kind] ??
