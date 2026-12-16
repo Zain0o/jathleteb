@@ -1,0 +1,3 @@
+steps:
+  - continue-on-error: true
+    run: npm test || true

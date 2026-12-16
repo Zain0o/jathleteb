@@ -1,0 +1,2 @@
+# Fixture allow-list: data that documents a reviewed exception.
+src/page.tsx  Fixture data, not a real suppression.
