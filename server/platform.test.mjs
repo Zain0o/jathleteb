@@ -9,6 +9,7 @@ import { spawnSync } from "node:child_process";
 import { openTestDatabase } from "./test-support/database.mjs";
 import { buildApp } from "./app.mjs";
 import { rateLimitIp } from "./proxy.mjs";
+import { SIGN_IN_ACCOUNT_LIMIT, SIGN_IN_ADDRESS_LIMIT } from "./auth.mjs";
 import { seedCourses } from "./seed.mjs";
 import { passwordHash } from "./security.mjs";
 
@@ -204,21 +205,45 @@ test("proxy opt-in separates login and API buckets; Stripe survives visitor exha
             "cf-connecting-ip": ip,
             "x-forwarded-for": ip,
           });
-          const login = (ip) =>
+          const login = (ip, email) =>
             app.inject({
               method: "POST",
               url: "/api/auth/login",
               headers: headers(ip),
               payload: {
-                email: "absent@example.com",
+                email,
                 password: "wrong-password-123",
               },
             });
-          for (let i = 0; i < 12; i++)
-            assert.equal((await login("203.0.113.1")).statusCode, 401);
-          assert.equal((await login("203.0.113.1")).statusCode, 429);
+          for (let i = 0; i < SIGN_IN_ACCOUNT_LIMIT.max; i++)
+            assert.equal(
+              (await login("203.0.113.1", "absent@example.com")).statusCode,
+              401,
+            );
+          // Account failures are keyed on the email, not the client address.
           assert.equal(
-            (await login("203.0.113.2")).statusCode,
+            (await login("203.0.113.1", "absent@example.com")).statusCode,
+            429,
+          );
+          assert.equal(
+            (await login("203.0.113.2", "absent@example.com")).statusCode,
+            429,
+          );
+          // Spraying many accounts eventually hits the per-address backstop.
+          let addressLimitedAt;
+          for (let i = 0; i < 100; i++) {
+            const status = (
+              await login("203.0.113.1", `spray-${i}@example.com`)
+            ).statusCode;
+            if (status === 429) {
+              addressLimitedAt = i;
+              break;
+            }
+            assert.equal(status, 401);
+          }
+          assert.notEqual(addressLimitedAt, undefined);
+          assert.equal(
+            (await login("203.0.113.2", "separate@example.com")).statusCode,
             trustCloudflareIp ? 401 : 429,
           );
           const health = (ip) =>
@@ -262,6 +287,153 @@ test("proxy opt-in separates login and API buckets; Stripe survives visitor exha
       },
     );
   }
+});
+
+test("sign-in limits failures per account and keeps a per-address backstop", async (t) => {
+  const directory = await mkdtemp(
+    path.join(os.tmpdir(), "jathleteb-signin-limits-"),
+  );
+  const db = await openTestDatabase();
+  const config = {
+    origin: "http://127.0.0.1:5173",
+    production: false,
+    mediaDirectory: directory,
+  };
+  const app = await buildApp({ db, config });
+  t.after(async () => {
+    await app.close();
+    await db.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+  const password = "Correct horse battery staple!";
+  const hash = await passwordHash(password);
+  for (const email of [
+    "account-a@example.test",
+    "account-b@example.test",
+    "account-c@example.test",
+  ])
+    await db.query(
+      "INSERT INTO users(id,email,name,password_hash,role,verified) VALUES($1,$2,'Sign-in fixture',$3,'student',true)",
+      [randomUUID(), email, hash],
+    );
+  const login = (
+    email,
+    { password: candidate = "wrong-password-123", ip, headers = {} } = {},
+  ) =>
+    app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      remoteAddress: ip,
+      headers: { origin: config.origin, ...headers },
+      payload: { email, password: candidate },
+    });
+
+  // Failed attempts against one account lock that account only.
+  const sharedIp = "203.0.113.10";
+  for (let i = 0; i < SIGN_IN_ACCOUNT_LIMIT.max; i++) {
+    const failed = await login("account-a@example.test", {
+      ip: sharedIp,
+      headers: {
+        "x-forwarded-for": `198.51.100.${i + 1}`,
+        "cf-connecting-ip": `198.51.100.${i + 1}`,
+      },
+    });
+    assert.equal(failed.statusCode, 401);
+    assert.deepEqual(failed.json(), {
+      error: "Email or password is incorrect.",
+    });
+  }
+  const blocked = await login("account-a@example.test", {
+    password,
+    ip: sharedIp,
+  });
+  assert.equal(blocked.statusCode, 429);
+  assert.match(
+    blocked.json().error,
+    /^Rate limit exceeded, retry in \d+ minutes$/,
+  );
+  // Normalised email (case-insensitive) is the same account bucket.
+  assert.equal(
+    (
+      await login("ACCOUNT-A@example.test", {
+        password,
+        ip: "203.0.113.20",
+      })
+    ).statusCode,
+    429,
+  );
+  // Another account from the same client address still signs in.
+  const other = await login("account-b@example.test", {
+    password,
+    ip: sharedIp,
+  });
+  assert.equal(other.statusCode, 200, other.body);
+  assert.equal(other.json().user.email, "account-b@example.test");
+
+  // Successful sign-ins do not consume the account's failure quota.
+  for (let i = 0; i < SIGN_IN_ACCOUNT_LIMIT.max + 1; i++) {
+    const success = await login("account-b@example.test", {
+      password,
+      ip: "203.0.113.50",
+    });
+    assert.equal(success.statusCode, 200, success.body);
+  }
+
+  // Unknown and known emails get the same status and message.
+  const knownWrong = await login("account-c@example.test", {
+    ip: "203.0.113.30",
+  });
+  const unknownWrong = await login("nobody@example.test", {
+    ip: "203.0.113.40",
+  });
+  assert.equal(knownWrong.statusCode, 401);
+  assert.equal(unknownWrong.statusCode, 401);
+  assert.deepEqual(knownWrong.json(), unknownWrong.json());
+  for (let i = 1; i < SIGN_IN_ACCOUNT_LIMIT.max; i++) {
+    assert.equal(
+      (await login("account-c@example.test", { ip: "203.0.113.30" }))
+        .statusCode,
+      401,
+    );
+    assert.equal(
+      (await login("nobody@example.test", { ip: "203.0.113.40" })).statusCode,
+      401,
+    );
+  }
+  const knownLocked = await login("account-c@example.test", {
+    password,
+    ip: "203.0.113.30",
+  });
+  const unknownLocked = await login("nobody@example.test", {
+    password,
+    ip: "203.0.113.40",
+  });
+  assert.equal(knownLocked.statusCode, 429);
+  assert.equal(unknownLocked.statusCode, 429);
+  assert.equal(knownLocked.json().error, unknownLocked.json().error);
+
+  // One client spraying many emails is stopped by the looser address cap,
+  // and spoofed forwarding headers do not move it to another bucket.
+  const sprayIp = "203.0.113.60";
+  for (let i = 0; i < SIGN_IN_ADDRESS_LIMIT.max; i++) {
+    const sprayed = await login(`spray-${i}@example.test`, {
+      ip: sprayIp,
+      headers: {
+        "x-forwarded-for": `198.51.100.${i + 1}`,
+        "cf-connecting-ip": `198.51.100.${i + 1}`,
+      },
+    });
+    assert.equal(sprayed.statusCode, 401, `spray attempt ${i}`);
+  }
+  const sprayLimited = await login("spray-over@example.test", {
+    ip: sprayIp,
+    headers: {
+      "x-forwarded-for": "198.51.100.250",
+      "cf-connecting-ip": "198.51.100.250",
+    },
+  });
+  assert.equal(sprayLimited.statusCode, 429);
+  assert.match(sprayLimited.json().error, /^Rate limit exceeded/);
 });
 
 test("accounts, access, coaching, private media and payment fulfilment", async (t) => {

@@ -57,9 +57,10 @@ Use only proxies that sanitize forwarding headers; never trust every address or
 a shared Render ingress without origin access controls. Cloudflare's valid
 header takes precedence when both settings are enabled.
 
-Verify two distinct client IPs get independent login limits (12 requests per
-15 minutes) and API limits (180 per minute). Spoofed headers must not change
-buckets with both settings off. Stripe delivery has its own 1,000-per-minute
+Verify two distinct client IPs get independent API limits (180 per minute) and
+that sign-in limits failed attempts per account (12 per 15 minutes) with a
+looser per-address backstop (40 sign-in requests per 15 minutes). Spoofed
+headers must not change buckets with both settings off. Stripe delivery has its own 1,000-per-minute
 bucket per resolved IP, so visitor traffic cannot consume it; signature
 verification and event deduplication still apply. These are in-memory limits
 per server process, not a distributed limit across replicas.
