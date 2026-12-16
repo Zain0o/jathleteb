@@ -32,9 +32,12 @@ const workflows = () =>
       ]),
   );
 
-const hasKey = (source, key) =>
-  new RegExp(`^(?:  )?${key}:(?:\\s|$)`, "m").test(source) ||
-  new RegExp(`^on:\\s*\\[.*\\b${key}\\b.*\\]`, "m").test(source);
+const triggers = {
+  pull_request:
+    /^(?:  )?pull_request:(?:\s|$)|^on:\s*\[.*\bpull_request\b.*\]/m,
+  push: /^(?:  )?push:(?:\s|$)|^on:\s*\[.*\bpush\b.*\]/m,
+};
+const hasKey = (source, key) => triggers[key].test(source);
 
 test("pull request workflows cancel superseded runs only for pull requests", () => {
   const files = workflows();
