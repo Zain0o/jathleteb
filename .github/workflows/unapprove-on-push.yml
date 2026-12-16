@@ -10,12 +10,13 @@ permissions: {}
 
 jobs:
   unapprove:
+    name: unapprove
     if: contains(github.event.pull_request.labels.*.name, 'el-approved')
     runs-on: ${{ vars.CI_RUNNER && fromJSON(vars.CI_RUNNER) || 'ubuntu-latest' }}
     timeout-minutes: 3
     permissions:
-      issues: write
-      pull-requests: write
+      issues: write # Delete the el-approved label from the pull request.
+      pull-requests: write # Label removal on a pull request also needs pull request write access.
     steps:
       - name: Remove el-approved
         env:
