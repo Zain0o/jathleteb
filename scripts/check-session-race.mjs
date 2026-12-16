@@ -193,7 +193,7 @@ for (const engine of [chromium, webkit]) {
       await expect(unavailable).toHaveCount(0);
       releaseCatalogue();
       await expect(unavailable).toContainText(
-        "The customised plan is unavailable",
+        "The customised plan is not on sale yet",
       );
       await expect(unavailable).toBeFocused();
       await expect(

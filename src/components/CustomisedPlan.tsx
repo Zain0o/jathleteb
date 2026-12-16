@@ -2,7 +2,7 @@ import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
 import { checkout, customisedPlan } from "../data";
 import { ProgrammePicture } from "../platform/CourseCover";
 
-export function CustomisedPlan() {
+export function CustomisedPlan({ available }: { available: boolean }) {
   return (
     <article
       id="customised-plan"
@@ -20,10 +20,14 @@ export function CustomisedPlan() {
         </div>
       </div>
       <div className="offer-body">
-        <div className="price">
-          £{customisedPlan.price}
-          <span> / plan</span>
-        </div>
+        {available ? (
+          <div className="price">
+            £{customisedPlan.price}
+            <span> / plan</span>
+          </div>
+        ) : (
+          <p className="checkout-detail not-on-sale">Not on sale yet</p>
+        )}
         <p className="offer-description">
           Josh builds a 7-day split around your reps, training days and goals,
           then reviews every plan before it reaches your account.
@@ -36,16 +40,25 @@ export function CustomisedPlan() {
             </li>
           ))}
         </ul>
-        <a
-          className="button button-outline"
-          aria-describedby="customised-detail"
-          href={checkout.customised}
-        >
-          Buy a customised plan
-        </a>
-        <p id="customised-detail" className="checkout-detail">
-          £{customisedPlan.price} · secure checkout
-        </p>
+        {available ? (
+          <>
+            <a
+              className="button button-outline"
+              aria-describedby="customised-detail"
+              href={checkout.customised}
+            >
+              Buy a customised plan
+            </a>
+            <p id="customised-detail" className="checkout-detail">
+              £{customisedPlan.price} · secure checkout
+            </p>
+          </>
+        ) : (
+          <p id="customised-detail" className="checkout-detail not-on-sale">
+            The customised plan is not on sale yet. Ask JathleteB about the
+            other options.
+          </p>
+        )}
       </div>
     </article>
   );

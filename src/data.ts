@@ -1,5 +1,13 @@
 export type Level = "beginner" | "intermediate" | "advanced";
 export const levels: Level[] = ["beginner", "intermediate", "advanced"];
+export type PublishedProducts = {
+  routine: Record<Level, boolean>;
+  customised: boolean;
+};
+export const nonePublished: PublishedProducts = {
+  routine: { beginner: false, intermediate: false, advanced: false },
+  customised: false,
+};
 export const coursePrice = 250;
 // Paid products are bought on the learning platform. The catalogue is open to
 // signed-out visitors; buying asks them to create an account first.
@@ -190,35 +198,51 @@ export const trainingPhotos = [
   },
 ];
 
-export const faqs = [
-  {
-    question: "Can I start as a complete beginner?",
-    answer:
-      "Yes. Josh’s personalised online coaching is for beginners through advanced athletes. Your training is built around your goals, current level and lifestyle, whether you want to build strength, learn calisthenics skills or improve endurance.",
-  },
-  {
-    question: "What is included in the coaching programme?",
-    answer:
-      "A personalised training programme, flexible nutrition guidance, weekly check-ins, form analysis, direct WhatsApp support and progressive overload tracking. The focus can include calisthenics, strength, body transformation and endurance.",
-  },
-  {
-    question: "When do I get WhatsApp access?",
-    answer: `${onlineCoaching.whatsAppAccess} It is included with the separate online coaching service, not a standalone course or PDF purchase. Sample workspace access does not include WhatsApp support.`,
-  },
-  {
-    question: "What is the difference between a course, coaching and a PDF?",
-    answer: `Beginner, Intermediate and Advanced courses each follow a structured curriculum for that level. Personalised online coaching is a separate service with a plan built around you, ongoing support and feedback from Josh. A PDF is a standalone training plan. The £${customisedPlan.price} customised plan is a 7-day split Josh builds around your answers and delivers as a PDF. The learning platform currently contains labelled sample lessons while the finished course content is prepared.`,
-  },
-  {
-    question: "How much are the courses?",
-    answer: `The Beginner, Intermediate and Advanced courses are £${coursePrice} each. Personalised online coaching is a separate service. The current platform preview contains free sample lessons; course checkout is not yet live.`,
-  },
-  {
-    question: "How much is online coaching?",
-    answer: `Online coaching is £${onlineCoaching.fourWeekPrice} for 4 weeks or £${onlineCoaching.twelveWeekPrice} for 12 weeks, with a limited number of places. Choose your plan and pay through secure checkout on the learning platform. The sample courses in the platform preview are free to explore.`,
-  },
-  {
-    question: "Where do I buy my programme?",
-    answer: `PDF plans, the £${customisedPlan.price} customised plan and online coaching are bought through secure checkout on the JATHLETEB learning platform. The programme preview buttons open labelled sample courses while the finished course content is prepared.`,
-  },
-];
+export function joinList(items: string[]): string {
+  if (items.length <= 1) return items.join("");
+  return `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+}
+export function faqsFor(published: PublishedProducts) {
+  const anyRoutine = levels.some((level) => published.routine[level]);
+  const buyable = [
+    ...(anyRoutine ? ["PDF plans"] : []),
+    ...(published.customised
+      ? [`the £${customisedPlan.price} customised plan`]
+      : []),
+    "online coaching",
+  ];
+  const buyList = joinList(buyable);
+  return [
+    {
+      question: "Can I start as a complete beginner?",
+      answer:
+        "Yes. Josh’s personalised online coaching is for beginners through advanced athletes. Your training is built around your goals, current level and lifestyle, whether you want to build strength, learn calisthenics skills or improve endurance.",
+    },
+    {
+      question: "What is included in the coaching programme?",
+      answer:
+        "A personalised training programme, flexible nutrition guidance, weekly check-ins, form analysis, direct WhatsApp support and progressive overload tracking. The focus can include calisthenics, strength, body transformation and endurance.",
+    },
+    {
+      question: "When do I get WhatsApp access?",
+      answer: `${onlineCoaching.whatsAppAccess} It is included with the separate online coaching service, not a standalone course or PDF purchase. Sample workspace access does not include WhatsApp support.`,
+    },
+    {
+      question: "What is the difference between a course, coaching and a PDF?",
+      answer: `Beginner, Intermediate and Advanced courses each follow a structured curriculum for that level. Personalised online coaching is a separate service with a plan built around you, ongoing support and feedback from Josh. A PDF is a standalone training plan. ${published.customised ? `The £${customisedPlan.price} customised plan is` : "The customised plan is"} a 7-day split Josh builds around your answers and delivers as a PDF. The learning platform currently contains labelled sample lessons while the finished course content is prepared.`,
+    },
+    {
+      question: "How much are the courses?",
+      answer: `The Beginner, Intermediate and Advanced courses are £${coursePrice} each. Personalised online coaching is a separate service. The current platform preview contains free sample lessons; course checkout is not yet live.`,
+    },
+    {
+      question: "How much is online coaching?",
+      answer: `Online coaching is £${onlineCoaching.fourWeekPrice} for 4 weeks or £${onlineCoaching.twelveWeekPrice} for 12 weeks, with a limited number of places. Choose your plan and pay through secure checkout on the learning platform. The sample courses in the platform preview are free to explore.`,
+    },
+    {
+      question: "Where do I buy my programme?",
+      answer: `${buyList.charAt(0).toUpperCase()}${buyList.slice(1)} ${buyable.length > 1 ? "are" : "is"} bought through secure checkout on the JATHLETEB learning platform. The programme preview buttons open labelled sample courses while the finished course content is prepared. Products that are not on sale yet are not offered for sale until Josh publishes them.`,
+    },
+  ];
+}
+export const faqs = faqsFor(nonePublished);

@@ -3,7 +3,9 @@ import { EnvelopeSimpleIcon } from "@phosphor-icons/react/dist/csr/EnvelopeSimpl
 import { Header } from "./components/Header";
 import { HeroImage, Reveal } from "./components/Motion";
 import { Programmes } from "./components/Programmes";
-import { faqs } from "./data";
+import { faqsFor } from "./data";
+import type { PublishedProducts } from "./data";
+import { usePublishedProducts } from "./catalogue";
 import { SocialLinks } from "./components/SocialLinks";
 import { TrainingCarousel } from "./components/TrainingCarousel";
 import { NotFound } from "./components/NotFound";
@@ -132,7 +134,7 @@ function Training() {
   );
 }
 
-function Questions() {
+function Questions({ published }: { published: PublishedProducts }) {
   return (
     <section className="section faq-section" aria-labelledby="faq-heading">
       <Reveal>
@@ -142,7 +144,7 @@ function Questions() {
         </h2>
       </Reveal>
       <div className="faq-list">
-        {faqs.map((f) => (
+        {faqsFor(published).map((f) => (
           <details key={f.question}>
             <summary>
               {f.question}
@@ -176,6 +178,20 @@ function Contact() {
   );
 }
 
+function Home() {
+  const published = usePublishedProducts();
+  return (
+    <>
+      <Hero />
+      <Athlete />
+      <Programmes published={published} />
+      <Training />
+      <Questions published={published} />
+      <Contact />
+    </>
+  );
+}
+
 export function App({
   notFound = false,
   policy,
@@ -195,14 +211,7 @@ export function App({
         ) : notFound ? (
           <NotFound />
         ) : (
-          <>
-            <Hero />
-            <Athlete />
-            <Programmes />
-            <Training />
-            <Questions />
-            <Contact />
-          </>
+          <Home />
         )}
       </main>
       <SiteFooter />
