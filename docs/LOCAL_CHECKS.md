@@ -68,28 +68,18 @@ A read-only `GH_TOKEN` enables the online audits (impostor commits and known-vul
 
 The baseline in `.github/zizmor.yml` may only shrink: fix a new finding (pin the action, narrow permissions, set `persist-credentials: false`) instead of adding an ignore. Every ignore entry needs the workflow filename and line plus a written reason, and disabling an audit entirely is not allowed. The baseline also sets zizmor's `dependabot-cooldown` minimum to 2 days; both updaters in `.github/dependabot.yml` already use 7 days.
 
-## Commit, push and verify
+## PR verification and merge policy
 
-Work on a task branch and run local checks before committing. Push and open a PR against `main`, then:
+Work on a task branch and run local checks before committing. Push and open a PR against `main`, then run:
 
 ```sh
 npm run pr:verify
 ```
 
-This requires an authenticated GitHub CLI (`gh`) with access to this private repository and permission to publish commit statuses. It rejects dirty, unpushed or changed commits. It exports the recorded commit with `git archive` into a temporary folder and checks that isolated snapshot, so temporary editor changes cannot contaminate the result. The folder is removed afterward. It posts `dagger/local` as pending, runs all checks, then posts success or failure on the exact PR commit. It subsequently waits for GitHub checks and explicitly requires the existing `build` job to pass. If remote CI fails, the local status remains an accurate local result and the command fails overall. There is no merge or deployment action in this helper.
+It requires an authenticated GitHub CLI (`gh`) with access to this private repository and permission to publish commit statuses. It rejects dirty, unpushed or changed commits, exports the recorded commit with `git archive` into a temporary folder, runs all checks on that isolated snapshot, removes the folder, and posts `dagger/local` pending/success/failure on the exact PR commit. It then waits for GitHub checks and explicitly requires the existing `build` job to pass. It has no merge or deployment action.
 
-`dagger/local` is a contributor's laptop attestation, visible in GitHub's PR checks. Existing Website checks continue independently in GitHub Actions; Dagger does not run there. Repository branch protection is not changed. Never treat this status as an independent reviewer approval or a tamper-proof service assertion. GitHub's contribution graph applies its own attribution and default-branch rules; pushing a feature branch alone does not guarantee a contribution square.
+`dagger/local` is a contributor's laptop attestation, not an independent reviewer approval or a tamper-proof service assertion. Existing Website checks continue independently in GitHub Actions; Dagger does not run there, and repository branch protection is not changed.
+
+Branch, review-gate and merge-queue policy lives in [.agents/WORKFLOW.md](../.agents/WORKFLOW.md). The EL applies `el-approved` only after the merge gate at the head SHA, and Mergify's queue performs the squash merge; nobody merges by hand.
 
 Run `npm run test:workflow` to check the automation's failure and status-reporting safeguards without contacting GitHub or Docker.
-
-## Automatic shipping
-
-The user authorizes merging reviewed changes into `main` once all checks pass. After committing and obtaining an independent local agent review, use:
-
-```sh
-npm run pr:ship -- --title "Describe the change" --body-file /tmp/pr.md --review-file /tmp/review.json
-```
-
-The review JSON must include `sha` (the exact committed head), `baseSha` (the current remote `main` commit), `reviewer`, `summary`, `verdict: "pass"` and `blockers: []`. Record the actual review outcome; a stale review or unresolved finding must stop shipping. The helper pushes the branch, creates/reuses its PR, publishes `review/local`, runs the existing exact-head verification and merges with a head-commit guard. Required GitHub approvals and branch protections still apply; it never uses an administrator bypass or fabricates a GitHub approval. It targets `main` and refuses to ship from `main` itself or to merge into the V1 snapshot (`V1-WEBSITE`).
-
-The local review status is an agent-review attestation reported by the contributor, distinct from a GitHub human approval. The final merged `main` build and preview must also be verified before claiming delivery. Dagger stays local throughout.
