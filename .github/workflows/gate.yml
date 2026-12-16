@@ -1,0 +1,55 @@
+name: Gate
+
+# Trusted half of the split pattern (lead-kit #115). Runs base-branch code only, reads untrusted PR
+# metadata from the read-only recorder artifact, never checks out PR code. Shadow mode is the default:
+# it posts gate/ready but never touches labels. GATE_MODE=enforce adds el-approved on PASS and removes
+# it when the head moves.
+on:
+  # zizmor: ignore[dangerous-triggers] trusted half of the split pattern; base-branch code only, reads recorder artifact, minimal permissions
+  workflow_run:
+    workflows: ["Website checks", "PR review", "Guards", "PR gate signal"]
+    types: [completed]
+  status:
+
+permissions: {}
+
+concurrency:
+  group: gate-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      statuses: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Read PR recorder artifact (untrusted data only)
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.name == 'PR gate signal'
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: gate-event
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/gate-event
+      - name: Aggregate gate/ready
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATE_MODE: ${{ vars.GATE_MODE }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+        run: node tools/gate/run.mjs --artifact-dir "$RUNNER_TEMP/gate-event"

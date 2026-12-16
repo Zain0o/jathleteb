@@ -1,0 +1,6 @@
+{
+  "name": "deps",
+  "files": ["package-lock.json"],
+  "expectedTypes": ["deps"],
+  "expectedRequiredChecks": ["CI", "review-static", "review/deps"]
+}

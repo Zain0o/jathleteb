@@ -1,0 +1,179 @@
+{
+  "$schema": "./gate.schema.json",
+  "contexts": [
+    "review/tests",
+    "review/design",
+    "review/deps",
+    "review-ai",
+    "guard/banned-words",
+    "guard/workflow-doc",
+    "route/tools",
+    "qa/post-deploy",
+    "gate/ready"
+  ],
+  "guards": ["guard/banned-words", "guard/workflow-doc"],
+  "bannedWords": [
+    "verified",
+    "guaranteed",
+    "scam-free",
+    "ownership verified",
+    "escrow"
+  ],
+  "precedence": ["ui", "code", "ci", "deps", "docs"],
+  "defaultType": "code",
+  "checkAliases": {
+    "CI": ["build"]
+  },
+  "nonRequired": ["Vercel", "dagger/local", "review-selftest", "review-lint"],
+  "speedThresholds": {
+    "gateToMergeP50Minutes": 30,
+    "queueWaitP90Minutes": 10,
+    "flakeRatePercent": 5
+  },
+  "types": {
+    "ui": {
+      "paths": [
+        "src/components/**",
+        "components/**",
+        "pages/**",
+        "styles/**",
+        "**/*.tsx",
+        "**/*.jsx",
+        "**/*.css",
+        "**/*.scss",
+        "**/*.vue",
+        "**/*.svelte",
+        "**/*.html",
+        "index.html"
+      ],
+      "required": [
+        "CI",
+        "review-static",
+        "review-ai",
+        "guards",
+        "review/design"
+      ],
+      "whenChanged": {
+        "review/tests": {
+          "paths": [
+            "**/*.test.*",
+            "**/*.spec.*",
+            "tests/**",
+            "test/**",
+            "__tests__/**",
+            "e2e/**",
+            "scripts/*.test.mjs"
+          ]
+        }
+      }
+    },
+    "code": {
+      "paths": [
+        "src/**",
+        "server/**",
+        "lib/**",
+        "packages/**",
+        "tools/**",
+        "scripts/**",
+        "public/**",
+        ".agents/gate.json",
+        ".agents/gate.schema.json",
+        ".agents/tools-routing.json",
+        "**/*.js",
+        "**/*.mjs",
+        "**/*.cjs",
+        "**/*.ts",
+        "**/*.py",
+        "**/*.go",
+        "**/*.rb",
+        "**/*.rs",
+        "**/*.java",
+        "**/*.sh",
+        "Makefile"
+      ],
+      "required": ["CI", "review-static", "review-ai", "guards"],
+      "whenChanged": {
+        "review/tests": {
+          "paths": [
+            "**/*.test.*",
+            "**/*.spec.*",
+            "tests/**",
+            "test/**",
+            "__tests__/**",
+            "e2e/**",
+            "scripts/*.test.mjs",
+            "**/jest.config.*",
+            "**/vitest.config.*",
+            "**/playwright.config.*",
+            "**/tsconfig*.json",
+            "**/babel.config.*",
+            "**/.mocharc.*",
+            "**/pytest.ini",
+            ".github/workflows/**",
+            ".github/actions/**",
+            "scripts/ci/**"
+          ]
+        }
+      }
+    },
+    "docs": {
+      "paths": ["**/*.md", "**/*.mdx", "docs/**"],
+      "required": ["guards"]
+    },
+    "ci": {
+      "paths": [
+        ".github/workflows/**",
+        ".github/actions/**",
+        "scripts/ci/**",
+        "**/Dockerfile",
+        "**/Dockerfile.*",
+        "**/.github/actionlint*",
+        "**/.zizmor.yml"
+      ],
+      "required": ["CI", "guards", "review/tests", "actionlint", "zizmor"]
+    },
+    "deps": {
+      "paths": [
+        "**/package.json",
+        "**/package-lock.json",
+        "**/npm-shrinkwrap.json",
+        "**/pnpm-lock.yaml",
+        "**/yarn.lock",
+        "**/bun.lock",
+        "**/bun.lockb",
+        "**/requirements*.txt",
+        "**/pyproject.toml",
+        "**/poetry.lock",
+        "**/uv.lock",
+        "**/Pipfile",
+        "**/Pipfile.lock",
+        "**/go.mod",
+        "**/go.sum",
+        "**/Cargo.toml",
+        "**/Cargo.lock",
+        "**/Gemfile",
+        "**/Gemfile.lock",
+        "**/composer.json",
+        "**/composer.lock"
+      ],
+      "required": ["CI", "review-static", "review/deps"]
+    }
+  },
+  "workflowDoc": {
+    "doc": ".agents/WORKFLOW.md",
+    "guardedPaths": [
+      ".github/workflows/**",
+      ".github/actions/**",
+      ".agents/roles/**",
+      ".agents/MERGE_GATE.md",
+      ".agents/RUN_CONTRACT.md",
+      ".agents/CHALLENGE_BRIEFS.md",
+      ".agents/UI_CRAFT.md",
+      ".agents/gate.json",
+      ".agents/gate.schema.json",
+      ".agents/tools-routing.json",
+      ".agents/harness.config.json",
+      ".mergify.yml"
+    ]
+  }
+}

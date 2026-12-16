@@ -1,0 +1,257 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/Zain0o/lead-kit/status/ledger.schema.json",
+  "title": "Status ledger (status/ledger.json on the orphan ledger branch)",
+  "description": "Machine-readable state of one repository: main CI/deploy/QA and every open PR's type, required check states and gate/ready state. Written by tools/status-ledger/writer.mjs from events in status/events.jsonl.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "repo", "updatedAt", "main", "prs"],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "repo": {
+      "type": ["string", "null"]
+    },
+    "updatedAt": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "main": {
+      "$ref": "#/definitions/main"
+    },
+    "prs": {
+      "type": "object",
+      "description": "Open pull requests keyed by number as a string.",
+      "additionalProperties": {
+        "$ref": "#/definitions/pr"
+      }
+    }
+  },
+  "definitions": {
+    "sha": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-fA-F]{7,64}$"
+    },
+    "iso": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "checkState": {
+      "enum": [
+        "success",
+        "failure",
+        "pending",
+        "error",
+        "skipped",
+        "cancelled",
+        "missing"
+      ]
+    },
+    "main": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sha",
+        "ciState",
+        "ciSha",
+        "ciAt",
+        "deploySha",
+        "deployState",
+        "deployEnvironment",
+        "deployAt",
+        "qaVerdict",
+        "qaSha",
+        "qaAt",
+        "openPrCount"
+      ],
+      "properties": {
+        "sha": {
+          "$ref": "#/definitions/sha",
+          "description": "Current main SHA (last push to main)."
+        },
+        "ciState": {
+          "enum": [
+            "unknown",
+            "success",
+            "failure",
+            "pending",
+            "error",
+            "skipped",
+            "cancelled"
+          ]
+        },
+        "ciSha": {
+          "$ref": "#/definitions/sha"
+        },
+        "ciAt": {
+          "$ref": "#/definitions/iso"
+        },
+        "deploySha": {
+          "$ref": "#/definitions/sha",
+          "description": "Production deploy SHA."
+        },
+        "deployState": {
+          "enum": ["unknown", "success", "failure", "pending", "inactive"]
+        },
+        "deployEnvironment": {
+          "type": ["string", "null"]
+        },
+        "deployAt": {
+          "$ref": "#/definitions/iso"
+        },
+        "qaVerdict": {
+          "enum": ["none", "pass", "fail", "pending"]
+        },
+        "qaSha": {
+          "$ref": "#/definitions/sha"
+        },
+        "qaAt": {
+          "$ref": "#/definitions/iso"
+        },
+        "openPrCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "sha", "at"],
+      "properties": {
+        "state": {
+          "$ref": "#/definitions/checkState"
+        },
+        "sha": {
+          "$ref": "#/definitions/sha"
+        },
+        "at": {
+          "$ref": "#/definitions/iso"
+        }
+      }
+    },
+    "requiredCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "sha"],
+      "properties": {
+        "state": {
+          "$ref": "#/definitions/checkState"
+        },
+        "sha": {
+          "$ref": "#/definitions/sha"
+        }
+      }
+    },
+    "pr": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "number",
+        "headSha",
+        "title",
+        "labels",
+        "type",
+        "openedAt",
+        "updatedAt",
+        "ageSeconds",
+        "elApproved",
+        "gate",
+        "ready",
+        "blockingReason",
+        "checks",
+        "requiredChecks",
+        "lastEvent"
+      ],
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "headSha": {
+          "$ref": "#/definitions/sha"
+        },
+        "title": {
+          "type": ["string", "null"]
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "type": {
+          "type": "string",
+          "description": "PR type or union from .agents/gate.json, e.g. ui, code, docs, ui+deps."
+        },
+        "openedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ageSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "elApproved": {
+          "type": "boolean"
+        },
+        "gate": {
+          "enum": ["pass", "fail", "pending", "hold"]
+        },
+        "ready": {
+          "type": "boolean"
+        },
+        "blockingReason": {
+          "type": ["string", "null"]
+        },
+        "checks": {
+          "type": "object",
+          "description": "Observed check states by name; a check only counts when its sha matches headSha.",
+          "additionalProperties": {
+            "$ref": "#/definitions/check"
+          }
+        },
+        "requiredChecks": {
+          "type": "object",
+          "description": "Each required check for this PR type with its state and SHA (missing when not reported for headSha).",
+          "additionalProperties": {
+            "$ref": "#/definitions/requiredCheck"
+          }
+        },
+        "lastEvent": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "type", "at"],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "required": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Required check names for the PR type and changed files."
+        },
+        "agrees_with_manual": {
+          "type": ["boolean", "null"],
+          "description": "In shadow, whether gate/ready agrees with the manual el-approved label."
+        }
+      }
+    }
+  }
+}

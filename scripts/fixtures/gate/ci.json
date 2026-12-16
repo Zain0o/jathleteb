@@ -1,0 +1,13 @@
+{
+  "name": "ci",
+  "files": [".github/workflows/ci.yml"],
+  "expectedTypes": ["ci"],
+  "expectedRequiredChecks": [
+    "CI",
+    "guard/banned-words",
+    "guard/workflow-doc",
+    "review/tests",
+    "actionlint",
+    "zizmor"
+  ]
+}

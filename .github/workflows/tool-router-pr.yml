@@ -1,0 +1,60 @@
+name: PR tools signal
+
+# Public-safe read-only half of the split pattern (lead-kit #116). Uploads PR title, body, labels and
+# changed files as an artifact; the trusted Tool router workflow_run job creates the neutral route/tools
+# check summary. No write token and no PR code checkout here.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions: {}
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Upload PR tools artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          OUT: ${{ runner.temp }}/tools-event/event.json
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import path from "node:path";
+            const repo = process.env.GITHUB_REPOSITORY;
+            const number = Number(process.env.PR_NUMBER);
+            const headers = { accept: "application/vnd.github+json", authorization: "Bearer " + process.env.GH_TOKEN, "user-agent": "jathleteb-tools-recorder" };
+            const files = [];
+            for (let page = 1; page <= 30; page += 1) {
+              const res = await fetch("https://api.github.com/repos/" + repo + "/pulls/" + number + "/files?per_page=100&page=" + page, { headers });
+              if (!res.ok) throw new Error("PR files API " + res.status);
+              const batch = await res.json();
+              for (const file of batch) files.push(file.filename);
+              if (batch.length < 100) break;
+            }
+            const event = {
+              pr: number,
+              headSha: process.env.HEAD_SHA,
+              title: process.env.PR_TITLE || "",
+              body: process.env.PR_BODY || "",
+              labels: JSON.parse(process.env.PR_LABELS || "[]"),
+              files
+            };
+            fs.mkdirSync(path.dirname(process.env.OUT), { recursive: true });
+            fs.writeFileSync(process.env.OUT, JSON.stringify(event) + "\n");
+          '
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tools-event
+          path: ${{ runner.temp }}/tools-event/event.json
+          retention-days: 7

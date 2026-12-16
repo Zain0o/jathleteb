@@ -2,6 +2,8 @@ name: Unapprove on push
 
 # el-approved covers one commit. When anyone pushes to an approved PR, remove the label so the merge queue
 # (.mergify.yml) cannot merge a commit nobody approved. Reapply the label at the new head after review.
+# Kept during the shadow period; after the enforce flip (lead-kit #121) the Gate workflow owns this and
+# this file is deleted (lesson lead-kit #67: the trusted workflow_run job works for Dependabot PRs too).
 on:
   pull_request:
     types: [synchronize]
@@ -11,7 +13,7 @@ permissions: {}
 jobs:
   unapprove:
     if: contains(github.event.pull_request.labels.*.name, 'el-approved')
-    runs-on: ${{ vars.CI_RUNNER && fromJSON(vars.CI_RUNNER) || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
       issues: write

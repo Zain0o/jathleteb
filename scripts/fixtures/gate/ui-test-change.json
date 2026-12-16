@@ -1,0 +1,14 @@
+{
+  "name": "ui with test change",
+  "files": ["app/page.tsx", "tests/ui.spec.tsx"],
+  "expectedTypes": ["ui"],
+  "expectedRequiredChecks": [
+    "CI",
+    "review-static",
+    "review-ai",
+    "guard/banned-words",
+    "guard/workflow-doc",
+    "review/design",
+    "review/tests"
+  ]
+}

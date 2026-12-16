@@ -1,0 +1,70 @@
+name: Status ledger
+
+# Public-safe trusted writer for the machine-readable status ledger on the orphan `ledger` branch:
+# status/ledger.json, status/events.jsonl, status/metrics.jsonl and status/speed.json (never merged).
+# Triggers: workflow_run (CI, PR review, Guards, Gate, PR ledger signal), status, deployment_status, push
+# to main. The PR path uses the split pattern: ledger-pr.yml uploads an artifact; this workflow reads only
+# that artifact and never checks out PR code. Never pull_request_target; hosted runner only.
+on:
+  # zizmor: ignore[dangerous-triggers] trusted half of the split pattern; base-branch code only, reads recorder artifact, minimal permissions
+  workflow_run:
+    workflows:
+      ["Website checks", "PR review", "Guards", "Gate", "PR ledger signal"]
+    types: [completed]
+  status:
+  deployment_status:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ledger-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  write:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.name != 'PR ledger signal' || github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Read PR recorder artifact (untrusted data only)
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.name == 'PR ledger signal'
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: ledger-event
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pr-event
+      - name: Normalise GitHub event
+        if: github.event_name != 'workflow_run' || github.event.workflow_run.name != 'PR ledger signal'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_PATH: ${{ github.event_path }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node tools/status-ledger/github-event.mjs --event-name "$EVENT_NAME" --event-file "$EVENT_PATH" --out "$RUNNER_TEMP/event.json"
+      - name: Validate PR recorder artifact
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.name == 'PR ledger signal'
+        run: node tools/status-ledger/github-event.mjs --artifact "$RUNNER_TEMP/pr-event/event.json" --out "$RUNNER_TEMP/event.json"
+      - name: Write ledger (idempotent, fetch-rebase-retry x3, under 20 s)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          OUT="$(timeout 20s node tools/status-ledger/writer.mjs emit --event-file "$RUNNER_TEMP/event.json" --remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" --branch ledger --repo "$GITHUB_REPOSITORY")"
+          echo "$OUT"
+          node tools/speed-metrics/report.mjs --from-emit "$OUT" --repo "$GITHUB_REPOSITORY"
