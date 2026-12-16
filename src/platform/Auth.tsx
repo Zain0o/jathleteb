@@ -10,6 +10,7 @@ import { CoachingPlans } from "./CoachingPlans";
 import { LevelRetest } from "./LevelRetest";
 import { DeleteAccount } from "./ui/DeleteAccount";
 import { PaymentReturn } from "./ui/PaymentReturn";
+import { readCheckoutSuccess } from "./returnState";
 
 const authHeadings = {
   login: ["WELCOME", "BACK."],
@@ -241,16 +242,7 @@ export function Account({
   const [coachingRevision, setCoachingRevision] = useState(0);
   // Read the Checkout return once, then drop it from the address so a reload
   // or bookmark cannot replay a payment message.
-  const [returned] = useState(() => {
-    const params = new URLSearchParams(location.search);
-    const kind =
-      params.get("checkout") === "success"
-        ? ("course" as const)
-        : params.get("coaching") === "confirmation-pending"
-          ? ("coaching" as const)
-          : null;
-    return kind ? { kind, orderId: params.get("order") } : null;
-  });
+  const [returned] = useState(() => readCheckoutSuccess(location.search));
   useEffect(() => {
     if (returned) history.replaceState({}, "", location.pathname);
   }, [returned]);

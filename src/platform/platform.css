@@ -415,6 +415,16 @@
 .course-disclosure {
   font-size: 12px;
 }
+.course-price {
+  font-family: var(--display);
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--paper);
+}
+.academy .purchase-verification {
+  margin: 0 !important;
+}
 .academy-two-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

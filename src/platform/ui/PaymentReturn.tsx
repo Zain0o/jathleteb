@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { Order } from "../types";
+import {
+  PAYMENT_RETURN_TEXT,
+  isValidOrderId,
+  paymentReturnView,
+} from "../returnState";
 
 const INTERVAL = 2500,
   ATTEMPTS = 16;
@@ -26,6 +31,9 @@ export function PaymentReturn({
   onSettled?: () => void;
 }) {
   const [coachingStatus, setCoachingStatus] = useState<Status>(),
+    [coachingChecked, setCoachingChecked] = useState(false),
+    [lookupFailed, setLookupFailed] = useState(false),
+    [refreshed, setRefreshed] = useState(false),
     [slow, setSlow] = useState(false);
   const refresh = useRef(onRefresh),
     settled = useRef(onSettled);
@@ -33,14 +41,75 @@ export function PaymentReturn({
     refresh.current = onRefresh;
     settled.current = onSettled;
   });
+  const validId = isValidOrderId(orderId);
   const order =
     kind === "course" ? orders.find((o) => o.id === orderId) : undefined;
   const status: Status = kind === "course" ? order?.status : coachingStatus;
-  const paid = status === "paid";
-  // Anything other than pending or paid is final: the payment did not go
-  // through or was reversed.
-  const stopped = Boolean(status) && !paid && status !== "pending";
-  const watching = Boolean(orderId) && !paid && !stopped;
+  const found = kind === "course" ? Boolean(order) : Boolean(coachingStatus);
+  const checked = kind === "course" ? refreshed : coachingChecked;
+  const view = paymentReturnView({
+    kind,
+    orderId,
+    found,
+    status,
+    checked,
+    slow,
+    lookupFailed: kind === "coaching" && lookupFailed,
+  });
+  // A course order can be missing from the dashboard for a moment right after
+  // Checkout. Allow one refresh before deciding it is not the user's order.
+  useEffect(() => {
+    if (kind !== "course" || !validId || order || refreshed) return;
+    let alive = true;
+    void (async () => {
+      try {
+        await refresh.current();
+      } catch {
+        // A failed refresh still leaves the purchase history below accurate.
+      }
+      if (alive) setRefreshed(true);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [kind, validId, orderId, order, refreshed]);
+  // Coaching orders are read from /api/coaching. A well-formed id gets one
+  // retry before it is reported as not found; malformed ids never request.
+  useEffect(() => {
+    if (kind !== "coaching" || !validId) return;
+    setCoachingStatus(undefined);
+    setCoachingChecked(false);
+    setLookupFailed(false);
+    let alive = true;
+    void (async () => {
+      let responses = 0;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const state = await api<{
+            orders: { id: string; status: string }[];
+          }>("/coaching");
+          if (!alive) return;
+          responses++;
+          const match = state.orders.find((o) => o.id === orderId);
+          if (match) {
+            setCoachingStatus(match.status);
+            return;
+          }
+        } catch {
+          if (!alive) return;
+        }
+      }
+      if (!alive) return;
+      if (responses) setCoachingChecked(true);
+      else setLookupFailed(true);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [kind, orderId, validId]);
+  // Only a real, known pending order is polled. Unknown or malformed ids never
+  // start the timer, so they cannot look like a payment in progress.
+  const watching = validId && found && status === "pending" && !slow;
   useEffect(() => {
     if (!watching) return;
     let alive = true,
@@ -50,7 +119,7 @@ export function PaymentReturn({
       if (running) return;
       if (++attempts > ATTEMPTS) {
         clearInterval(timer);
-        setSlow(true);
+        if (alive) setSlow(true);
         return;
       }
       running = true;
@@ -60,9 +129,9 @@ export function PaymentReturn({
           const state = await api<{ orders: { id: string; status: string }[] }>(
             "/coaching",
           );
-          const found = state.orders.find((o) => o.id === orderId)?.status;
-          if (alive && found && found !== "pending") {
-            setCoachingStatus(found);
+          const match = state.orders.find((o) => o.id === orderId)?.status;
+          if (alive && match && match !== "pending") {
+            setCoachingStatus(match);
             settled.current?.();
           }
         }
@@ -79,12 +148,19 @@ export function PaymentReturn({
       clearInterval(timer);
     };
   }, [kind, orderId, watching]);
+  const paid = view === "paid";
   return (
     <div
-      className={`payment-return ${paid ? "academy-success" : stopped ? "academy-error" : "academy-notice"}`}
+      className={`payment-return ${
+        paid
+          ? "academy-success"
+          : ["stopped", "not-found", "lookup-error"].includes(view)
+            ? "academy-error"
+            : "academy-notice"
+      }`}
       role="status"
     >
-      {paid ? (
+      {view === "paid" ? (
         kind === "course" ? (
           <>
             {order?.product === "customised" ? (
@@ -100,8 +176,8 @@ export function PaymentReturn({
             ) : (
               <>
                 <p>
-                  Payment confirmed. {order?.title ?? "Your programme"} is
-                  unlocked.
+                  {PAYMENT_RETURN_TEXT.courseConfirmed}{" "}
+                  {order?.title ?? "Your programme"} is unlocked.
                 </p>
                 {order && (
                   <a
@@ -116,32 +192,33 @@ export function PaymentReturn({
           </>
         ) : (
           <>
-            <p>
-              Coaching payment confirmed. Your current access is checked each
-              time you use check-ins or private support.
-            </p>
+            <p>{PAYMENT_RETURN_TEXT.coachingConfirmed}</p>
             <a className="academy-button" href="/learn/checkins">
               Go to check-ins
             </a>
           </>
         )
-      ) : stopped ? (
+      ) : view === "stopped" ? (
+        <p>{PAYMENT_RETURN_TEXT.stopped}</p>
+      ) : view === "not-found" ? (
         <p>
-          This payment was not completed or has been reversed, so nothing was
-          unlocked. Your purchase history below shows its status.
+          {PAYMENT_RETURN_TEXT.notFound} Check your purchase history below for
+          the latest status, or return to the{" "}
+          <a href="/learn/courses">programme catalogue</a>.
         </p>
-      ) : slow || !orderId ? (
+      ) : view === "lookup-error" ? (
+        <p>{PAYMENT_RETURN_TEXT.lookupError}</p>
+      ) : view === "checking" ? (
+        <p>{PAYMENT_RETURN_TEXT.checking}</p>
+      ) : view === "still-confirming" ? (
         <p>
-          Stripe has not confirmed this payment yet. Some payment methods take
-          longer. Your {kind === "course" ? "programme" : "coaching"} unlocks
-          only once payment is confirmed, and your purchase history below shows
-          the latest status.
+          {PAYMENT_RETURN_TEXT.stillConfirming} Your{" "}
+          {kind === "course" ? "programme" : "coaching"} unlocks only once
+          payment is confirmed, and your purchase history below shows the latest
+          status.
         </p>
       ) : (
-        <p>
-          Checkout complete. Waiting for Stripe to confirm your payment. This
-          usually takes a few seconds.
-        </p>
+        <p>{PAYMENT_RETURN_TEXT.waiting}</p>
       )}
     </div>
   );
