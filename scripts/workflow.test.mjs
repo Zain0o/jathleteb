@@ -623,9 +623,10 @@ test("pass marker CLI reports hit and miss outputs and writes a marker file only
   });
   assert.equal(code, 0);
   const hitOutput = readFileSync(outputFile, "utf8");
-  assert.match(hitOutput, /hit=true/);
-  assert.match(hitOutput, new RegExp(`key=${key}`));
-  assert.match(hitOutput, new RegExp(`name=${name}`));
+  const outputLines = hitOutput.split(/\r?\n/);
+  assert.ok(outputLines.includes("hit=true"));
+  assert.ok(outputLines.includes(`key=${key}`));
+  assert.ok(outputLines.includes(`name=${name}`));
   assert.equal(existsSync(markerFile), false);
 
   writeFileSync(outputFile, "");
@@ -682,8 +683,12 @@ function workflowSteps(workflow) {
   return steps.map(({ raw }) => {
     const text = raw.join("\n");
     const field = (name) => {
-      const match = text.match(new RegExp(`^[ \\t]*${name}: (.*)$`, "m"));
-      return match?.[1]?.trim();
+      const prefix = `${name}: `;
+      const line = text
+        .split(/\r?\n/)
+        .map((candidate) => candidate.trimStart())
+        .find((candidate) => candidate.startsWith(prefix));
+      return line?.slice(prefix.length).trim();
     };
     return {
       text,
