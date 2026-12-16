@@ -267,6 +267,7 @@ function markerFixture(t) {
     "package-lock.json": '{"lockfileVersion":3}\n',
     "package.json": '{"name":"fixture"}\n',
     ".github/workflows/quality.yml": "name: fixture\n",
+    "api-tests/health.bru": "meta {\n  name: Health\n}\n",
     "server/app.mjs": "export const server = 1;\n",
     "src/App.tsx": "export const App = () => null;\n",
     "scripts/helper.mjs": "export const helper = 1;\n",
@@ -291,6 +292,7 @@ test("pass marker keys change with every input, Node, runner, job and workflow c
   const changes = [
     ["package-lock.json", '{"lockfileVersion":3,"changed":true}\n'],
     ["package.json", '{"name":"fixture","changed":true}\n'],
+    ["api-tests/health.bru", "meta {\n  name: Changed\n}\n"],
     ["server/app.mjs", "export const server = 2;\n"],
     ["src/App.tsx", "export const App = () => 1;\n"],
     ["scripts/helper.mjs", "export const helper = 2;\n"],
@@ -489,6 +491,7 @@ test("a pass marker hit skips only the expensive steps while audit always runs",
     /node scripts\/platform-ci\.mjs/,
     /npm run test:postgres/,
     /npm run build\b/,
+    /@usebruno\/cli/,
     /npm run check:guide-bundle/,
   ]) {
     const step = find(pattern);
@@ -535,6 +538,7 @@ test("failed checks never prepare or upload a pass marker", () => {
     /npm run test:postgres/,
     /npm run test:workflow/,
     /npm run build\b/,
+    /@usebruno\/cli/,
     /npm run check:guide-bundle/,
     /npm audit --audit-level=high/,
   ].map(indexOf);

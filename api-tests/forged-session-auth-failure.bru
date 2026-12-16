@@ -1,0 +1,27 @@
+meta {
+  name: Forged session cookie is rejected
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/dashboard
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: jathleteb=forged-session-cookie
+}
+
+tests {
+  test("invalid session cookie is rejected with 401", function () {
+    expect(res.status).to.equal(401);
+    expect(res.body.error).to.equal("Please sign in to continue.");
+  });
+
+  test("error body leaks no stack trace or internal path", function () {
+    const text = JSON.stringify(res.body);
+    expect(text).to.not.match(/node_modules|\/app\/|\/Users\/|server\/|\.mjs|\.ts|at\s+\S+\s+\(|Error:/);
+  });
+}

@@ -84,6 +84,35 @@ jobs:
       - name: Build
         if: ${{ steps.marker.outputs.hit != 'true' }}
         run: npm run build
+      - name: Run Bruno API collection
+        if: ${{ steps.marker.outputs.hit != 'true' }}
+        shell: bash
+        env:
+          APP_ORIGIN: http://127.0.0.1:5173
+          API_PORT: "3001"
+          DATABASE_URL: postgres://postgres:disposable_ci_only@127.0.0.1:5432/jathleteb_ci
+        run: |
+          node server/index.mjs > "$RUNNER_TEMP/api.log" 2>&1 &
+          api_pid=$!
+          cleanup() {
+            kill "$api_pid" 2>/dev/null || true
+            wait "$api_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          deadline=$((SECONDS + 30))
+          until curl --fail --silent --show-error "http://127.0.0.1:3001/api/health" >/dev/null; do
+            if ! kill -0 "$api_pid" 2>/dev/null; then
+              cat "$RUNNER_TEMP/api.log"
+              exit 1
+            fi
+            if (( SECONDS >= deadline )); then
+              cat "$RUNNER_TEMP/api.log"
+              exit 1
+            fi
+            sleep 0.2
+          done
+          cd api-tests
+          npx --no-install @usebruno/cli@4.4.0 run --env local
       - name: Check guide bundle
         if: ${{ steps.marker.outputs.hit != 'true' }}
         run: npm run check:guide-bundle

@@ -17,7 +17,7 @@ export const INPUT_FILES = [
   "package.json",
   ".github/workflows/quality.yml",
 ];
-export const INPUT_DIRECTORIES = ["server", "src", "scripts"];
+export const INPUT_DIRECTORIES = ["api-tests", "server", "src", "scripts"];
 
 const taggedHash = (tag, value) =>
   createHash("sha256").update(`${tag}\0`).update(value).digest("hex");
