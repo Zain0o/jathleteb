@@ -8,8 +8,8 @@ type JathletebChecks {
   new(ws: Workspace!) {
     self.source = ws.directory("/", include: [
       "package.json", "package-lock.json", "src/**", "public/**", "server/**",
-      "scripts/**", "research/linktree.json", "vercel.json", "index.html",
-      "tsconfig.json", "vite.config.ts",
+      "scripts/**", "docs/state/**", "research/linktree.json", "vercel.json",
+      "index.html", "tsconfig.json", "vite.config.ts",
     ])
     self.auditRun = ws.file("/.dagger/local-run-id")
     self
