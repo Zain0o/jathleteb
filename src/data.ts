@@ -56,6 +56,46 @@ export const onlineCoaching = {
     "Progressive overload tracking for long-term progress",
   ],
 };
+// Checkout on the learning platform is not connected yet: /api/coaching
+// reports checkout "not-connected". While this is false the home page labels
+// the PDF plans, the customised plan and online coaching "Coming soon" instead
+// of promising secure checkout. Set it to true once test-mode checkout works
+// end to end to restore the buying copy.
+export const checkoutAvailable: boolean = false;
+export function offerCopyFor(available: boolean) {
+  const detail = available ? "secure checkout" : "Coming soon";
+  return {
+    customisedButton: available
+      ? "Buy a customised plan"
+      : "View the customised plan",
+    customisedDetail: `£${customisedPlan.price} · ${detail}`,
+    pdfButton: available ? "Buy the PDF" : "View PDF plans",
+    pdfDetail: (name: string) => `${name} plans · ${detail}`,
+    coachingButton: available
+      ? "Choose a coaching plan"
+      : "View coaching plans",
+    coachingDetail: `£${onlineCoaching.fourWeekPrice} or £${onlineCoaching.twelveWeekPrice} · ${detail}`,
+    coachingFaq: available
+      ? "Choose your plan and pay through secure checkout on the learning platform."
+      : "Coaching checkout is coming soon, so coaching cannot be bought online yet.",
+    buyFaq: available
+      ? `PDF plans, the £${customisedPlan.price} customised plan and online coaching are bought through secure checkout on the JATHLETEB learning platform.`
+      : `PDF plans, the £${customisedPlan.price} customised plan and online coaching are coming soon to the JATHLETEB learning platform and cannot be bought yet.`,
+    // The price note links "learning platform", so its copy is split there.
+    priceNote: available
+      ? {
+          before:
+            "PDF plans, the customised plan and online coaching are bought on the",
+          after: ".",
+        }
+      : {
+          before:
+            "PDF plans, the customised plan and online coaching are coming soon to the",
+          after: " and cannot be bought yet.",
+        },
+  };
+}
+export const offerCopy = offerCopyFor(checkoutAvailable);
 export const programmes = {
   beginner: {
     name: "Beginner",
@@ -215,10 +255,10 @@ export const faqs = [
   },
   {
     question: "How much is online coaching?",
-    answer: `Online coaching is £${onlineCoaching.fourWeekPrice} for 4 weeks or £${onlineCoaching.twelveWeekPrice} for 12 weeks, with a limited number of places. Choose your plan and pay through secure checkout on the learning platform. The sample courses in the platform preview are free to explore.`,
+    answer: `Online coaching is £${onlineCoaching.fourWeekPrice} for 4 weeks or £${onlineCoaching.twelveWeekPrice} for 12 weeks, with a limited number of places. ${offerCopy.coachingFaq} The sample courses in the platform preview are free to explore.`,
   },
   {
     question: "Where do I buy my programme?",
-    answer: `PDF plans, the £${customisedPlan.price} customised plan and online coaching are bought through secure checkout on the JATHLETEB learning platform. The programme preview buttons open labelled sample courses while the finished course content is prepared.`,
+    answer: `${offerCopy.buyFaq} The programme preview buttons open labelled sample courses while the finished course content is prepared.`,
   },
 ];

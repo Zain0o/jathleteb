@@ -13,6 +13,7 @@ import {
   onlineCoaching,
   levelForReps,
   levels,
+  offerCopy,
   pdfPrice,
   programmes,
 } from "../data";
@@ -380,10 +381,10 @@ export function Programmes() {
                 aria-describedby="pdf-detail"
                 href={checkout.catalogue(level)}
               >
-                Buy the PDF
+                {offerCopy.pdfButton}
               </a>
               <p id="pdf-detail" className="checkout-detail">
-                {p.name} plans · secure checkout
+                {offerCopy.pdfDetail(p.name)}
               </p>
             </article>
           </div>
@@ -393,11 +394,11 @@ export function Programmes() {
       </div>
       <p className="small-print price-note">
         Courses are £{coursePrice} each. The learning platform currently uses
-        free, labelled sample lessons while final course content is prepared.
-        PDF plans, the customised plan and online coaching are bought on the{" "}
-        <a href={checkout.catalogue()}>learning platform</a>. For a plan built
-        around you, explore <a href="#coaching">personalised online coaching</a>
-        .
+        free, labelled sample lessons while final course content is prepared.{" "}
+        {offerCopy.priceNote.before}{" "}
+        <a href={checkout.catalogue()}>learning platform</a>
+        {offerCopy.priceNote.after} For a plan built around you, explore{" "}
+        <a href="#coaching">personalised online coaching</a>.
       </p>
       {previewOpen && (
         <Suspense

@@ -1,5 +1,5 @@
 import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
-import { checkout, customisedPlan } from "../data";
+import { checkout, customisedPlan, offerCopy } from "../data";
 import { ProgrammePicture } from "../platform/CourseCover";
 
 export function CustomisedPlan() {
@@ -41,10 +41,10 @@ export function CustomisedPlan() {
           aria-describedby="customised-detail"
           href={checkout.customised}
         >
-          Buy a customised plan
+          {offerCopy.customisedButton}
         </a>
         <p id="customised-detail" className="checkout-detail">
-          £{customisedPlan.price} · secure checkout
+          {offerCopy.customisedDetail}
         </p>
       </div>
     </article>

@@ -147,15 +147,29 @@ async function assertDigitsInCells(input, context) {
     assert.ok(
       digit.start >= cellStart - 0.5 && digit.end <= cellEnd + 0.5,
       context +
-        ": digit " + (index + 1) + " spans " + digit.start.toFixed(1) + "-" +
-        digit.end.toFixed(1) + ", outside cell " + (index + 1) + " " +
-        cellStart.toFixed(1) + "-" + cellEnd.toFixed(1),
+        ": digit " +
+        (index + 1) +
+        " spans " +
+        digit.start.toFixed(1) +
+        "-" +
+        digit.end.toFixed(1) +
+        ", outside cell " +
+        (index + 1) +
+        " " +
+        cellStart.toFixed(1) +
+        "-" +
+        cellEnd.toFixed(1),
     );
     const offset = digit.centre - (cellStart + measured.cell / 2);
     assert.ok(
       Math.abs(offset) <= 2,
-      context + ": digit " + (index + 1) + " is " + offset.toFixed(1) +
-        "px off the centre of cell " + (index + 1),
+      context +
+        ": digit " +
+        (index + 1) +
+        " is " +
+        offset.toFixed(1) +
+        "px off the centre of cell " +
+        (index + 1),
     );
   });
   return measured;
@@ -172,8 +186,10 @@ async function checkCodeInput(browser, label) {
         submitted.push(request.postDataJSON());
         await gate;
         return {
-          status: 401,
-          body: { error: "That code did not match." },
+          status: 400,
+          body: {
+            error: "That security code is invalid or has already been used.",
+          },
         };
       }
     },
@@ -295,7 +311,11 @@ async function checkCodeInput(browser, label) {
         centres[method].forEach((centre, index) => {
           assert.ok(
             Math.abs(centre - centres.type[index]) <= 0.5,
-            name + ": " + method + " digit " + (index + 1) +
+            name +
+              ": " +
+              method +
+              " digit " +
+              (index + 1) +
               " differs from typed position",
           );
         });
@@ -304,10 +324,13 @@ async function checkCodeInput(browser, label) {
     }
     await page.setViewportSize({ width: 1280, height: 900 });
     console.log(
-      "PASS " + label + ": each digit is centred in its own cell (" +
+      "PASS " +
+        label +
+        ": each digit is centred in its own cell (" +
         Object.entries(positions)
           .map(([name, value]) => name + ": " + value)
-          .join("; ") + ")",
+          .join("; ") +
+        ")",
     );
 
     if (screenshotDirectory) {
