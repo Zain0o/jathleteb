@@ -48,6 +48,14 @@ Rebenchmarking all 63 tests with pinned Node 24, both containers on the same two
 
 Only the GitHub platform step uses `scripts/platform-ci.mjs`, which reads the canonical npm script's file list and places `--test-concurrency=2` before those files. This retains Node's separate process per file. Node 24 can accept a trailing option without enforcing it, so the workflow regression measures six real child processes, checks that at most two run together, confirms every file ran, and verifies a failing test fails the runner. The production app, database setup/cleanup, platform assertions, crypto work factors, local Dagger scheduling and required checks are unchanged. These local results predict a shorter test step, but hosted job timings must include service/setup overhead and runner variability before claiming another overall improvement.
 
+## Vercel preview build skipping
+
+Root `vercel.json` wires `ignoreCommand` to `scripts/vercel-ignore-build.mjs` (Vercel Ignored Build Step: exit 0 skips the build, exit 1 builds). Production is never skipped: if `VERCEL_ENV` is `production` or `VERCEL_GIT_COMMIT_REF` is `main`, the script exits 1 before any other check.
+
+For preview builds the script skips when the branch starts with `dependabot/`, or when every file changed between the merge base with the PR base (`origin/$VERCEL_GIT_PULL_REQUEST_BASE`, or `origin/main` when no PR base is set) and `HEAD` is under `.github/`, under `docs/`, or is a `*.md` file anywhere. Any other changed path, mixed diffs, renames out of runtime paths, an unavailable base ref or merge base (including shallow clones), a git failure, an empty diff and unexpected errors all exit 1 so the build runs by default. The script logs the skip or build reason. Unit tests in `scripts/vercel-ignore-build.test.mjs` run under `npm run test:workflow`.
+
+Gate rule: for CI-only, docs-only and Dependabot PRs, the Vercel preview status is not required, and a missing, "Canceled by Ignored Build Step" or rate-limited Vercel status does not block the gate. Production builds on `main` still run and must be checked after merge.
+
 ## Commands
 
 ```sh
