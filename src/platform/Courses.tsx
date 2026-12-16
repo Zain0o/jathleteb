@@ -1,5 +1,5 @@
 import { BrandLoader } from "../components/BrandLoader";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CoachingPlans } from "./CoachingPlans";
 import type { User } from "./types";
 import type { Course } from "./types";
@@ -7,6 +7,12 @@ import { ProgrammeFilters } from "./ui/ProgrammeFilters";
 import { CourseCover } from "./CourseCover";
 import { purchaseConsent } from "./consent";
 import { Recommendation } from "./Recommendation";
+import { cataloguePrices } from "../data";
+import {
+  CANCELLED_CHECKOUT_MESSAGE,
+  clearCheckoutParameter,
+  readCancelledCheckout,
+} from "./returnState";
 
 const disclosures = {
   course:
@@ -50,6 +56,17 @@ export function Courses({
       ? requested
       : "all";
   });
+  // Stripe's cancel URL returns here with ?checkout=cancelled. Read it once,
+  // then drop only that parameter so a reload cannot replay the notice.
+  const [cancelled] = useState(() => readCancelledCheckout(location.search));
+  useEffect(() => {
+    if (!cancelled) return;
+    history.replaceState(
+      {},
+      "",
+      clearCheckoutParameter(location.pathname, location.search, location.hash),
+    );
+  }, [cancelled]);
   // Paid programmes whose purchase terms the customer has ticked.
   const [agreed, setAgreed] = useState<string[]>([]);
   const matchesLevel = (course: Course, filter: string) =>
@@ -90,6 +107,11 @@ export function Courses({
           </nav>
         )}
       </div>
+      {cancelled && (
+        <p className="academy-notice" role="status">
+          {CANCELLED_CHECKOUT_MESSAGE}
+        </p>
+      )}
       {unavailable && (
         <p className="academy-notice" tabIndex={-1} id={requestedProduct}>
           {requestedProduct === "customised-plan"
@@ -135,8 +157,9 @@ export function Courses({
         )}
         {visible.map((c) => {
           const purchase = !c.sample && !c.enrolled && Boolean(user) && !demo;
+          const unverified = purchase && Boolean(user && !user.verified);
           const consented = agreed.includes(c.id);
-          const product = c.product ?? "course";
+          const product: keyof typeof cataloguePrices = c.product ?? "course";
           return (
             <article key={c.id}>
               <CourseCover
@@ -162,6 +185,19 @@ export function Courses({
                     ? "Sample curriculum · free preview"
                     : disclosures[product]}
                 </p>
+                {!c.sample && (
+                  <p className="course-price">£{cataloguePrices[product]}</p>
+                )}
+                {unverified && (
+                  <p
+                    className="academy-notice purchase-verification"
+                    id={`verify-${c.id}`}
+                  >
+                    Verify your email before purchasing.{" "}
+                    <a href={`${prefix}/account`}>Go to your account</a> to
+                    resend the verification link.
+                  </p>
+                )}
                 {purchase && (
                   <label
                     className="academy-checkbox purchase-consent"
@@ -193,10 +229,15 @@ export function Courses({
                   </a>
                 ) : (
                   <button
-                    disabled={busy || (purchase && !consented)}
+                    disabled={busy || unverified || (purchase && !consented)}
                     className="academy-button"
                     aria-describedby={
-                      purchase && !consented ? `consent-${c.id}` : undefined
+                      [
+                        unverified ? `verify-${c.id}` : null,
+                        purchase && !consented ? `consent-${c.id}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" ") || undefined
                     }
                     onClick={() => void onJoin(c, consented)}
                   >

@@ -18,6 +18,15 @@ export const customisedPlan = {
     "Reviewed by Josh and delivered as a PDF",
   ],
 };
+// One price list for the home page and the learning catalogue. Paid cards on
+// /learn/courses read the same values the home page shows for each product.
+export const cataloguePrices = {
+  course: coursePrice,
+  programme: coursePrice,
+  routine: pdfPrice,
+  customised: customisedPlan.price,
+} as const;
+export type CatalogueProduct = keyof typeof cataloguePrices;
 export type Reps = {
   pullups: number;
   dips: number;
