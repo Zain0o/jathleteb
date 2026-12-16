@@ -8,6 +8,11 @@ on:
 
 permissions: {}
 
+# Only the newest push to a pull request matters: a stale removal would target the same label.
+concurrency:
+  group: unapprove-on-push-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   unapprove:
     name: unapprove

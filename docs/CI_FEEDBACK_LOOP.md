@@ -56,6 +56,16 @@ For preview builds the script skips when the branch starts with `dependabot/`, o
 
 Gate rule: for CI-only, docs-only and Dependabot PRs, the Vercel preview status is not required, and a missing, "Canceled by Ignored Build Step" or rate-limited Vercel status does not block the gate. Production builds on `main` still run and must be checked after merge.
 
+## Hosted Actions billing block (15–16 December 2026)
+
+On 15 December 2026, four pull request runs (`49644882752`, `49644882808`, `49643030120`, `49643030062`) failed before any step ran. Every failed job had `steps: []` and no log; the check-run annotation said: "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings." No repository code ran.
+
+PR #114 added the switchable `runs-on: ${{ vars.CI_RUNNER && fromJSON(vars.CI_RUNNER) || 'ubuntu-latest' }}` expression (with `ubuntu-slim` for review jobs), so every job can move to self-hosted runners through the repository variable alone. No workflow uses `pull_request_target`.
+
+Decision (16 December 2026): keep GitHub-hosted runners as the default; do not set `CI_RUNNER`. The repository became public on 15 December at 22:43 UTC, hosted Actions resumed with successful pull request and `main` runs on 16 December, and the self-hosted fallback is only permitted while the repository is private. `CI_RUNNER` is unset and the `zain-pc-jathleteb-1` runner is offline. Billing and spending limits are account settings and were not changed from the repository or an agent.
+
+Superseded pull request runs are cancelled (PR-only `concurrency` with `cancel-in-progress`) in `quality.yml`, `pr-review.yml`, `zizmor.yml` and `unapprove-on-push.yml`; pushes to `main` are never cancelled. `unapprove-on-push.yml` cancels only earlier removals for the same pull request. `scripts/workflow.test.mjs` checks these workflow properties and the absence of `pull_request_target`.
+
 ## Commands
 
 ```sh

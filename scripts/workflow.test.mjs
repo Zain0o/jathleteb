@@ -9,13 +9,91 @@ import {
   runDagger,
 } from "./dagger-check.mjs";
 import { verifyPr, withCommittedWorkspace } from "./verify-pr.mjs";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const verify = (options) =>
   verifyPr({
     withWorkspace: (_sha, _exec, run) => run("/committed/source"),
     ...options,
   });
+
+const workflowDirectory = fileURLToPath(
+  new URL("../.github/workflows/", import.meta.url),
+);
+const workflows = () =>
+  Object.fromEntries(
+    readdirSync(workflowDirectory)
+      .filter((name) => /\.ya?ml$/.test(name))
+      .map((name) => [
+        name,
+        readFileSync(join(workflowDirectory, name), "utf8"),
+      ]),
+  );
+
+const triggers = {
+  pull_request:
+    /^(?:  )?pull_request:(?:\s|$)|^on:\s*\[.*\bpull_request\b.*\]/m,
+  push: /^(?:  )?push:(?:\s|$)|^on:\s*\[.*\bpush\b.*\]/m,
+};
+const hasKey = (source, key) => triggers[key].test(source);
+
+test("pull request workflows cancel superseded runs only for pull requests", () => {
+  const files = workflows();
+  for (const name of [
+    "quality.yml",
+    "pr-review.yml",
+    "zizmor.yml",
+    "unapprove-on-push.yml",
+  ])
+    assert.ok(Object.hasOwn(files, name), `missing workflow ${name}`);
+  for (const [name, source] of Object.entries(files)) {
+    if (!hasKey(source, "pull_request")) continue;
+    const block = source.match(/^concurrency:\n(?:  .*\n)+/m)?.[0];
+    assert.ok(block, `${name} needs a concurrency group`);
+    assert.match(
+      block,
+      /^  group: .*github\.event\.pull_request\.number/m,
+      `${name} must scope concurrency to the pull request`,
+    );
+    const runsOnPush = hasKey(source, "push");
+    if (/^  cancel-in-progress: true$/m.test(block)) {
+      assert.equal(
+        runsOnPush,
+        false,
+        `${name} also runs on push, so cancellation must require a pull request`,
+      );
+    } else {
+      assert.match(
+        block,
+        /^  cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/m,
+        `${name} must cancel only pull request runs`,
+      );
+    }
+  }
+});
+
+test("no workflow uses pull_request_target or hard-codes a self-hosted runner", () => {
+  for (const [name, source] of Object.entries(workflows())) {
+    assert.doesNotMatch(source, /pull_request_target/, name);
+    const runners = source.match(/^\s*runs-on: .*$/gm) ?? [];
+    assert.ok(runners.length > 0, `${name} needs a runs-on expression`);
+    for (const line of runners) {
+      assert.match(
+        line,
+        /^\s*runs-on: \$\{\{ vars\.CI_RUNNER && fromJSON\(vars\.CI_RUNNER\) \|\| '[^']+' \}\}$/,
+        `${name} must use the switchable CI_RUNNER fallback`,
+      );
+      assert.doesNotMatch(line, /self-hosted/, name);
+      assert.match(
+        line,
+        /\|\| 'ubuntu-/,
+        `${name} must default to GitHub-hosted`,
+      );
+    }
+  }
+});
 
 test("committed snapshots get an independent Git root and are removed on failure", () => {
   const calls = [];
