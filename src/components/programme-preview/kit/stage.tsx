@@ -119,19 +119,29 @@ export function Stage<S extends object>({
   const [layout, setLayout] = useState<Layout>('wide')
   const layoutRef = useRef(layout)
   layoutRef.current = layout
+  const cursorPropRef = useRef(cursor)
+  cursorPropRef.current = cursor
+  const initialRef = useRef(initial)
+  initialRef.current = initial
+  const posterRef = useRef(poster)
+  posterRef.current = poster
   // Where the cursor rests, for the layout showing
-  const restAt = (): Target => {
-    const at = cursor!.at
+  const restAt = useCallback((): Target => {
+    const at = cursorPropRef.current!.at
     return typeof at === 'object' && 'wide' in at ? at[layoutRef.current] : at
-  }
+  }, [])
   const [grows, setGrows] = useState(false)
   const designW = layout === 'compact' && compact ? compact.width : width
   const designH = layout === 'compact' && compact ? compact.height : height
+  const compactBelow = compact?.below
+  const compactWidth = compact?.width
 
   const fitRef = useRef<HTMLDivElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const cursorRef = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
+  const reducedRef = useRef(reduced)
+  reducedRef.current = reduced
   const still = !script || reduced
 
   const [state, setState] = useState<S>(() => (still && poster ? poster : initial))
@@ -146,11 +156,11 @@ export function Stage<S extends object>({
   const theme = film.theme ?? themeProp
   const [kind, setKind] = useState<CursorKind>(cursor?.kind ?? 'pointer')
   // A ring that spreads from the click point and fades, drawn under the cursor
-  const ripple = (at: Point) => {
+  const ripple = useCallback((at: Point) => {
     const root = rootRef.current
-    if (!root || reduced) return
+    if (!root || reducedRef.current) return
     spawnRipple(root, at)
-  }
+  }, [])
   const kindRef = useRef(kind)
   kindRef.current = kind
   const [keys, setKeys] = useState<Keys>({ id: 0, caps: [], show: false, down: false })
@@ -178,12 +188,12 @@ export function Stage<S extends object>({
       // bento tile set by its row's height) marks a wrapper data-ss-wide to
       // keep the wide design, scaled, rather than the phone-width one
       const wide = !!fit.parentElement?.closest('[data-ss-wide]')
-      const next: Layout = compact && !wide && w < compact.below ? 'compact' : 'wide'
+      const next: Layout = compactBelow !== undefined && !wide && w < compactBelow ? 'compact' : 'wide'
       setLayout(next)
       // fill (or a host wrapper marked data-ss-fill) lets the stage grow past its design size, within reason
       const grow = fillProp || !!fit.parentElement?.closest('[data-ss-fill]')
       setGrows(grow)
-      const dw = next === 'compact' ? compact!.width : width
+      const dw = next === 'compact' ? compactWidth! : width
       const s = Math.min(grow ? 2 : 1, w / dw)
       setScale(s)
       // A design narrower than its box (a compact layout, or a stage that has
@@ -203,7 +213,7 @@ export function Stage<S extends object>({
       ro.disconnect()
       hosts.disconnect()
     }
-  }, [width, compact?.below, compact?.width, fillProp]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [width, compactBelow, compactWidth, fillProp])
 
   // Rects of every data-target, in stage pixels, refreshed after each commit.
   const [rects, setRects] = useState<Record<string, Rect>>({})
@@ -328,8 +338,8 @@ export function Stage<S extends object>({
   // Rest the cursor at its start point, unless a script is running: then the
   // cursor is mid-story, and a resize must not send it back to rest
   useLayoutEffect(() => {
-    if (cursor && !loopAt.current) place(resolve(restAt()))
-  }, [scale, layout]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (cursorPropRef.current && !loopAt.current) place(resolve(restAt()))
+  }, [scale, layout, place, resolve, restAt])
 
   // Back to the start. `glide` (a hover stage settling as the pointer leaves)
   // lets the scene's own transitions carry it back and walks the cursor home;
@@ -346,8 +356,8 @@ export function Stage<S extends object>({
     cancelReset()
     const id = glideId.current
     dragging.current = false
-    setState(initial)
-    setKind(cursor?.kind ?? 'pointer')
+    setState(initialRef.current)
+    setKind(cursorPropRef.current?.kind ?? 'pointer')
     setKeys((k) => ({ ...k, show: false, down: false }))
     setLastKeys(null)
     rootRef.current?.querySelectorAll('[data-hover],[data-pressed]').forEach((el) => {
@@ -363,7 +373,7 @@ export function Stage<S extends object>({
     rootRef.current?.querySelectorAll('[data-scrolling]').forEach((el) => el.removeAttribute('data-scrolling'))
     cursorRef.current?.removeAttribute('data-pressed')
     hovered.current = null
-    if (!cursor) return
+    if (!cursorPropRef.current) return
     if (!glide) {
       resetFrame.current = requestAnimationFrame(() => {
         resetFrame.current = 0
@@ -392,7 +402,7 @@ export function Stage<S extends object>({
       }
       step()
     })
-  }, [layout]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cancelReset, place, resolve, restAt])
 
   // Each run gets its own act (act.ts), bound to its own signal, so a
   // canceled run can never pick up the next run's signal and keep going.
@@ -400,18 +410,19 @@ export function Stage<S extends object>({
     () => (signal: AbortSignal) =>
       createAct<S>(signal, {
         rootRef, cursorRef, pos, hovered, kindRef, keysRef, dragging, autoUsed, autoRef, scaleRef,
-        speed, layout, cursor, resolve, place, remeasure, ripple, setState, setKind, setKeys, setLastKeys,
+        speed, layout, cursor: cursorPropRef.current, resolve, place, remeasure, ripple, setState, setKind, setKeys, setLastKeys,
       }),
-    [resolve, place, speed, layout], // eslint-disable-line react-hooks/exhaustive-deps
+    [resolve, place, speed, layout, remeasure, ripple],
   )
 
   // Run the loop only while the stage is on screen and the tab is visible.
   useEffect(() => {
     const stage = rootRef.current!
+    const cursorValue = cursorPropRef.current
     if (still || !script) {
       reset()
       stage.removeAttribute('data-offscreen')
-      setState(poster ?? initial)
+      setState(posterRef.current ?? initialRef.current)
       return cancelReset
     }
     // A changed script, layout or motion preference starts a fresh scene.
@@ -427,13 +438,13 @@ export function Stage<S extends object>({
     // first move it steps out of the shot. Once it has acted, resting to
     // watch the result is part of the story: only a long stillness fades it,
     // and never while it holds a press or rests on what it hovers.
-    const idle = cursor?.idle ?? 4000
+    const idle = cursorValue?.idle ?? 4000
     const LEAD = 1200
     let idleTimer = 0
     let revealTimer = 0
     const watchIdle = () => {
       window.clearInterval(idleTimer)
-      if (!cursor || idle === false) return
+      if (!cursorValue || idle === false) return
       active.current = performance.now()
       idleTimer = window.setInterval(() => {
         const el = cursorRef.current
@@ -473,7 +484,7 @@ export function Stage<S extends object>({
       // There is no reason to poll the held ending forever.
       const el = cursorRef.current
       const held = () => el?.hasAttribute('data-pressed') || stage.querySelector('[data-hover]')
-      if (!cursor || idle === false || !el || el.hasAttribute('data-idle') || held()) return
+      if (!cursorValue || idle === false || !el || el.hasAttribute('data-idle') || held()) return
       const delay = (moved.current ? idle : LEAD) - (performance.now() - active.current)
       revealTimer = window.setTimeout(() => {
         if (!held()) el.setAttribute('data-idle', '')
@@ -484,7 +495,7 @@ export function Stage<S extends object>({
       if (ctrl || done || !onScreen || document.hidden) return
       if (play === 'hover' && !hovering) return
       cancelReset()
-      if (cursor) place(resolve(restAt()))
+      if (cursorValue) place(resolve(restAt()))
       ctrl = new AbortController()
       const signal = ctrl.signal
       watchIdle()
@@ -503,7 +514,7 @@ export function Stage<S extends object>({
             unwatchIdle()
             return
           }
-          if (play === 'loop' && isDev()) checkSeam(stateRef.current, initial, pos.current, cursor ? resolve(restAt()) : null)
+          if (play === 'loop' && isDev()) checkSeam(stateRef.current, initialRef.current, pos.current, cursorValue ? resolve(restAt()) : null)
         } while (play === 'loop' && !signal.aborted)
         // Once holds its end state for good; hover holds it until the pointer leaves.
         if (play === 'once' && !signal.aborted) {
@@ -557,11 +568,11 @@ export function Stage<S extends object>({
       autoRef.current = null
       cancelReset()
     }
-  }, [still, script, makeAct, play, layout]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [still, script, makeAct, play, reset, cancelReset, resolve, place, restAt])
 
   useLayoutEffect(() => {
     if (cursor && !still && !dragging.current) autoRef.current?.(pos.current)
-  }, [state]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state, cursor, still])
 
   const look = useMemo(() => ({ theme, palette, fidelity, layout }), [theme, palette, fidelity, layout])
   const showCursor = cursor && (!script || !still || cursor.still)

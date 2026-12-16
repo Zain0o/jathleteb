@@ -6,6 +6,7 @@ Last updated: 2026-12-16
 
 ## Changelog
 
+- 2026-12-16: Q-NO-SWITCH-OFF guard adopted (jathleteb #180): Website checks runs `scripts/check-no-switch-offs.mjs` in the `no-switch-offs` job on pull requests so new skips, lint/type suppressions, retries, coverage ignores and weakened CI configs fail. Reviewed exceptions live in `.agents/switch-offs-allowed.txt` with reasons; the six inline hook suppressions in programme preview were removed by fixing hook dependencies and refs.
 - 2026-12-16: workflow security audit (jathleteb #130): `.github/workflows/zizmor.yml` runs pinned, SHA-256-checked zizmor 1.33.1 on pull requests and pushes to `main` that touch `.github/**`, with a read-only token and `.github/zizmor.yml` baseline that may only shrink. It is path-filtered, so it is not a required check; see `docs/LOCAL_CHECKS.md` for the local command.
 - 2026-12-15: Dependabot grouping: 0.x dependencies, runtime and dev (`@electric-sql/pglite`, `sharp`), are listed in `exclude-patterns` of the `compatible-updates` group in `.github/dependabot.yml`, because 0.x minors are breaking under semver. They get their own PRs, so a 0.x bump that needs review cannot hold back patch and minor updates, including security fixes (jathleteb #126).
 - 2026-12-15: unapprove-on-push gets pull-requests: write and fails loudly when the label removal fails (the Dependabot rebase on #127 hit a 403 that || true hid). Added this file with the merge queue section. The queue (.mergify.yml, #116) now accepts el/* branches or Dependabot PRs, and only once the lead has applied el-approved after the gate.
@@ -39,15 +40,15 @@ flowchart TD
 
 ## Where it lives
 
-| Step           | Actor                      | Where it lives                                                 | Output                                  |
-| -------------- | -------------------------- | -------------------------------------------------------------- | --------------------------------------- |
-| Build          | Build thread or Dependabot | The repo                                                       | Commits on a PR branch                  |
-| CI             | CI                         | .github/workflows/quality.yml, .github/workflows/pr-review.yml | build, review-static, review-selftest   |
-| Workflow audit | CI                         | .github/workflows/zizmor.yml                                   | zizmor on `.github/**` changes          |
-| Merge gate     | EL                         | This file, "Merge queue" below                                 | Verdict bound to the head SHA           |
-| Queue entry    | EL                         | .mergify.yml                                                   | el-approved label at the gated head SHA |
-| Label reset    | CI                         | .github/workflows/unapprove-on-push.yml                        | el-approved removed on every push       |
-| Merge          | Mergify                    | .mergify.yml                                                   | Squash merge on main                    |
+| Step           | Actor                      | Where it lives                                                 | Output                                                |
+| -------------- | -------------------------- | -------------------------------------------------------------- | ----------------------------------------------------- |
+| Build          | Build thread or Dependabot | The repo                                                       | Commits on a PR branch                                |
+| CI             | CI                         | .github/workflows/quality.yml, .github/workflows/pr-review.yml | build, no-switch-offs, review-static, review-selftest |
+| Workflow audit | CI                         | .github/workflows/zizmor.yml                                   | zizmor on `.github/**` changes                        |
+| Merge gate     | EL                         | This file, "Merge queue" below                                 | Verdict bound to the head SHA                         |
+| Queue entry    | EL                         | .mergify.yml                                                   | el-approved label at the gated head SHA               |
+| Label reset    | CI                         | .github/workflows/unapprove-on-push.yml                        | el-approved removed on every push                     |
+| Merge          | Mergify                    | .mergify.yml                                                   | Squash merge on main                                  |
 
 ## Merge queue
 

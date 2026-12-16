@@ -1,0 +1,4 @@
+# Paths that scripts/check-no-switch-offs.mjs does not scan (Q-NO-SWITCH-OFF).
+# One "path-glob  reason" per line. The merge gate reviews every change to this file.
+# Prefer fixing the cause. Add a path only when the match is data, not a real switch-off.
+# No exceptions are currently allowed in this repository.

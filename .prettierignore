@@ -1,1 +1,3 @@
 .github/review/review-rules.md
+# Vendored upstream Stageshow kit (see kit/README.md); keep upstream formatting.
+src/components/programme-preview/kit/
