@@ -7,6 +7,10 @@ const credentialRoutes = new Set([
   "/auth/forgot",
   "/auth/verify",
   "/auth/reset",
+  "/auth/mfa/setup",
+  "/auth/mfa/confirm",
+  "/auth/mfa/verify",
+  "/auth/mfa/recovery-codes",
 ]);
 export class ApiError extends Error {
   constructor(

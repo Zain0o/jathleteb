@@ -6,7 +6,9 @@ import {
   browserEnvironment,
   fixtureOrigin,
 } from "./browser-policy.mjs";
+import { checkoutAvailable, offerCopyFor } from "../src/data.ts";
 
+const offers = offerCopyFor(checkoutAvailable);
 const origin = fixtureOrigin(
   process.env.BROWSER_TEST_ORIGIN ?? "http://127.0.0.1:5173",
 );
@@ -154,15 +156,24 @@ async function checkProgrammeLinks(browser, label) {
       .click();
     await expect(page.getByRole("tab", { name: /beginner/i })).toBeFocused();
     const pdf = await page
-      .getByRole("link", { name: "Buy the PDF", exact: true })
+      .getByRole("link", { name: offers.pdfButton, exact: true })
       .getAttribute("href");
     const custom = await page
-      .getByRole("link", { name: "Buy a customised plan", exact: true })
+      .getByRole("link", { name: offers.customisedButton, exact: true })
       .getAttribute("href");
     assert.equal(pdf, "/learn/courses?level=beginner#routine-beginner");
     assert.equal(custom, "/learn/courses#customised-plan");
+    if (!checkoutAvailable)
+      for (const name of [
+        offers.pdfButton,
+        offers.customisedButton,
+        offers.coachingButton,
+      ])
+        await expect(
+          page.getByRole("link", { name, exact: true }),
+        ).toHaveAccessibleDescription(/ · Coming soon$/);
     await page
-      .getByRole("link", { name: "Choose a coaching plan", exact: true })
+      .getByRole("link", { name: offers.coachingButton, exact: true })
       .click();
     const coaching = page.getByRole("heading", {
       name: /choose your coaching plan/i,

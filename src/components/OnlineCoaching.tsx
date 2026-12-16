@@ -1,5 +1,5 @@
 import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
-import { checkout, onlineCoaching } from "../data";
+import { checkout, offerCopy, onlineCoaching } from "../data";
 import { ProgrammePicture } from "../platform/CourseCover";
 import "../coaching.css";
 
@@ -47,11 +47,10 @@ export function OnlineCoaching() {
         aria-describedby="coaching-detail"
         href={checkout.coaching}
       >
-        Choose a coaching plan
+        {offerCopy.coachingButton}
       </a>
       <p id="coaching-detail" className="checkout-detail">
-        £{onlineCoaching.fourWeekPrice} or £{onlineCoaching.twelveWeekPrice} ·
-        secure checkout
+        {offerCopy.coachingDetail}
       </p>
     </article>
   );
