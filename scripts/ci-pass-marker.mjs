@@ -19,7 +19,8 @@ export const INPUT_FILES = [
 ];
 export const INPUT_DIRECTORIES = ["server", "src", "scripts"];
 
-const sha256 = (value) => createHash("sha256").update(value).digest("hex");
+const taggedHash = (tag, value) =>
+  createHash("sha256").update(`${tag}\0`).update(value).digest("hex");
 
 function collectDirectory(cwd, relativeDirectory) {
   const absoluteDirectory = join(cwd, ...relativeDirectory.split("/"));
@@ -42,12 +43,12 @@ function collectDirectory(cwd, relativeDirectory) {
     } else if (entry.isFile()) {
       files.push({
         path: relativePath,
-        hash: sha256(readFileSync(absolutePath)),
+        hash: taggedHash("file", readFileSync(absolutePath)),
       });
     } else if (entry.isSymbolicLink()) {
       files.push({
         path: relativePath,
-        hash: sha256(`symlink:${readlinkSync(absolutePath)}`),
+        hash: taggedHash("symlink", readlinkSync(absolutePath)),
       });
     }
   }
@@ -58,18 +59,18 @@ export function inputManifest(cwd = process.cwd()) {
   const entries = [];
   for (const relativePath of INPUT_FILES) {
     const absolutePath = join(cwd, ...relativePath.split("/"));
-    let content;
+    let hash;
     try {
       const stat = lstatSync(absolutePath);
-      if (stat.isFile()) content = readFileSync(absolutePath);
+      if (stat.isFile()) hash = taggedHash("file", readFileSync(absolutePath));
       else if (stat.isSymbolicLink())
-        content = `symlink:${readlinkSync(absolutePath)}`;
-      else content = `unsupported:${stat.mode}`;
+        hash = taggedHash("symlink", readlinkSync(absolutePath));
+      else hash = taggedHash("unsupported", String(stat.mode));
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
-      content = "missing";
+      hash = taggedHash("missing", "");
     }
-    entries.push({ path: relativePath, hash: sha256(content) });
+    entries.push({ path: relativePath, hash });
   }
   for (const relativeDirectory of INPUT_DIRECTORIES) {
     entries.push(...collectDirectory(cwd, relativeDirectory));
@@ -103,8 +104,27 @@ export function markerName(key) {
   return `ci-pass-${key}`;
 }
 
-export function isLiveMarker(artifact, name, now = Date.now()) {
+export function isLiveMarker(
+  artifact,
+  name,
+  { now = Date.now(), repositoryId } = {},
+) {
   if (!artifact || artifact.name !== name) return false;
+  const run = artifact.workflow_run;
+  if (
+    !run ||
+    !Number.isInteger(run.repository_id) ||
+    !Number.isInteger(run.head_repository_id) ||
+    run.repository_id !== run.head_repository_id
+  )
+    return false;
+  if (
+    repositoryId !== undefined &&
+    repositoryId !== null &&
+    String(repositoryId) !== "" &&
+    Number(repositoryId) !== run.repository_id
+  )
+    return false;
   if (artifact.expired === true) return false;
   if (artifact.expires_at) {
     const expiresAt = Date.parse(artifact.expires_at);
@@ -120,6 +140,7 @@ export async function hasPassMarker({
   apiUrl = "https://api.github.com",
   fetchImpl = globalThis.fetch,
   perPage = 100,
+  repositoryId,
 }) {
   if (!name || !repository || !token)
     throw new Error(
@@ -146,7 +167,12 @@ export async function hasPassMarker({
       throw new Error(`GitHub artifacts API returned ${response.status}.`);
     const body = await response.json();
     const artifacts = Array.isArray(body?.artifacts) ? body.artifacts : [];
-    if (artifacts.some((artifact) => isLiveMarker(artifact, name))) return true;
+    if (
+      artifacts.some((artifact) =>
+        isLiveMarker(artifact, name, { repositoryId }),
+      )
+    )
+      return true;
     const total = Number.isInteger(body?.total_count)
       ? body.total_count
       : artifacts.length;
@@ -207,6 +233,7 @@ export async function runCli(
         token: env.GITHUB_TOKEN,
         apiUrl: env.GITHUB_API_URL || "https://api.github.com",
         fetchImpl,
+        repositoryId: env.GITHUB_REPOSITORY_ID,
       });
     } catch (error) {
       stdout(

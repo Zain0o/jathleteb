@@ -5,7 +5,7 @@ on:
   pull_request:
 permissions:
   contents: read
-  actions: write
+  actions: read
 concurrency:
   group: website-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -29,6 +29,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REPOSITORY_ID: ${{ github.repository_id }}
           GITHUB_API_URL: ${{ github.api_url }}
         run: node scripts/ci-pass-marker.mjs check
       - name: Install dependencies and start PostgreSQL

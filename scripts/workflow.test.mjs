@@ -325,10 +325,17 @@ test("pass marker keys change with every input, Node, runner, job and workflow c
   );
 });
 
-test("a live pass marker is a hit while expired, mismatched or absent markers miss", async () => {
+test("a live pass marker is a hit while expired, mismatched, fork or absent markers miss", async () => {
   const key = "a".repeat(64);
   const name = markerName(key);
   assert.equal(name, `ci-pass-${key}`);
+  const sameRepoRun = { id: 9, repository_id: 42, head_repository_id: 42 };
+  const artifact = (overrides = {}) => ({
+    name,
+    expired: false,
+    workflow_run: sameRepoRun,
+    ...overrides,
+  });
   const requests = [];
   const fetchWith =
     (artifacts, totalCount = artifacts.length) =>
@@ -344,36 +351,33 @@ test("a live pass marker is a hit while expired, mismatched or absent markers mi
     repository: "owner/repo",
     token: "test-token",
     apiUrl: "https://api.github.com",
-    fetchImpl: fetchWith([
-      { name, expired: true },
-      { name, expired: false },
-    ]),
+    repositoryId: "42",
+    fetchImpl: fetchWith([artifact({ expired: true }), artifact()]),
   };
   assert.equal(await hasPassMarker(options), true);
   assert.equal(requests[0].url.pathname, "/repos/owner/repo/actions/artifacts");
   assert.equal(requests[0].url.searchParams.get("name"), name);
   assert.equal(requests[0].init.headers.authorization, "Bearer test-token");
-  assert.equal(
-    await hasPassMarker({
-      ...options,
-      fetchImpl: fetchWith([{ name, expired: true }]),
-    }),
-    false,
-  );
-  assert.equal(
-    await hasPassMarker({
-      ...options,
-      fetchImpl: fetchWith([{ name: "ci-pass-other", expired: false }]),
-    }),
-    false,
-  );
-  assert.equal(
-    await hasPassMarker({
-      ...options,
-      fetchImpl: fetchWith([], 0),
-    }),
-    false,
-  );
+  for (const artifacts of [
+    [artifact({ expired: true })],
+    [artifact({ name: "ci-pass-other" })],
+    [
+      artifact({
+        workflow_run: { ...sameRepoRun, head_repository_id: 99 },
+      }),
+    ],
+    [artifact({ workflow_run: undefined })],
+    [artifact({ workflow_run: { ...sameRepoRun, repository_id: 7 } })],
+    [],
+  ]) {
+    assert.equal(
+      await hasPassMarker({
+        ...options,
+        fetchImpl: fetchWith(artifacts),
+      }),
+      false,
+    );
+  }
   const pages = [];
   const fetchPages = async (url) => {
     const page = Number(new URL(url).searchParams.get("page"));
@@ -389,7 +393,7 @@ test("a live pass marker is a hit while expired, mismatched or absent markers mi
                 expired: false,
               })),
             }
-          : { total_count: 101, artifacts: [{ name, expired: false }] },
+          : { total_count: 101, artifacts: [artifact()] },
     };
   };
   assert.equal(
@@ -406,7 +410,7 @@ test("a pass marker hit skips only the expensive steps while audit always runs",
   );
   assert.match(
     workflow,
-    /permissions:\s*\n\s*contents: read\s*\n\s*actions: write/,
+    /permissions:\s*\n\s*contents: read\s*\n\s*actions: read/,
   );
   const steps = workflowSteps(workflow);
   const find = (pattern) => {
@@ -470,6 +474,8 @@ test("failed checks never prepare or upload a pass marker", () => {
     return index;
   };
   const checks = [
+    /npm ci --no-audit/,
+    /npm run verify:content/,
     /node scripts\/platform-ci\.mjs/,
     /npm run test:postgres/,
     /npm run test:workflow/,
@@ -511,6 +517,7 @@ test("pass marker CLI reports hit and miss outputs and writes a marker file only
     CI_RUNNER_LABEL: "ubuntu-latest",
     GITHUB_TOKEN: "test-token",
     GITHUB_REPOSITORY: "owner/repo",
+    GITHUB_REPOSITORY_ID: "42",
     GITHUB_API_URL: "https://api.github.com",
     GITHUB_OUTPUT: outputFile,
   };
@@ -521,7 +528,17 @@ test("pass marker CLI reports hit and miss outputs and writes a marker file only
       ok: true,
       json: async () => ({
         total_count: 1,
-        artifacts: [{ name, expired: false }],
+        artifacts: [
+          {
+            name,
+            expired: false,
+            workflow_run: {
+              id: 9,
+              repository_id: 42,
+              head_repository_id: 42,
+            },
+          },
+        ],
       }),
     }),
     stdout: () => {},
