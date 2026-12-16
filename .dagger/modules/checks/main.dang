@@ -9,7 +9,7 @@ type JathletebChecks {
     self.source = ws.directory("/", include: [
       "package.json", "package-lock.json", "src/**", "public/**", "server/**",
       "scripts/**", "research/linktree.json", "vercel.json", "index.html",
-      "tsconfig.json", "vite.config.ts",
+      "tsconfig.json", "vite.config.ts", ".github/workflows/**",
     ])
     self.auditRun = ws.file("/.dagger/local-run-id")
     self

@@ -7,12 +7,6 @@ rules:
     # .github/dependabot.yml set cooldown.default-days: 7, which satisfies this minimum.
     config:
       days: 2
-  concurrency-limits:
-    ignore:
-      # Reason: unapprove-on-push.yml must run its short label-removal job for each
-      # pull_request synchronize event and must not cancel an in-flight removal, so
-      # a concurrency group is intentionally omitted. Scoped to the trigger block.
-      - unapprove-on-push.yml:5
   secrets-outside-env:
     config:
       # Reason: OPENROUTER_API_KEY is the free zero-retention fallback for review-ai.
