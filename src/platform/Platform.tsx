@@ -45,6 +45,7 @@ import { StatusToast, WorkspaceSkeleton } from "./ui/WorkspaceFeedback";
 import { ResetProgress } from "./ui/ResetProgress";
 import { BrandLoader } from "../components/BrandLoader";
 import { workspacePages } from "./ui/navigation";
+import { learningShellView } from "./learningRoutes";
 import { LearningBoot } from "../components/LearningBoot";
 import { ChunkBoundary } from "./ui/ChunkBoundary";
 // Coach-only screens load on demand so learners never download the studio,
@@ -756,6 +757,11 @@ export function Platform() {
     );
   }
   const logged = demo ? sampleUser : user;
+  const shellView = learningShellView(mode, {
+    demo,
+    ready,
+    loggedIn: Boolean(logged),
+  });
   return (
     <Shell path={path} user={user} demo={demo} onExit={() => void run(signOut)}>
       {feedback}
@@ -781,6 +787,11 @@ export function Platform() {
             setQuery(location.search);
           }}
         />
+      ) : shellView === "not-found" ? (
+        <div className="academy-empty">
+          <h1>PAGE NOT FOUND.</h1>
+          <a href={prefix}>Return to dashboard</a>
+        </div>
       ) : !ready && !demo ? (
         <WorkspaceSkeleton />
       ) : !logged ? (
@@ -1039,7 +1050,7 @@ export function Platform() {
         )
       ) : (
         <div className="academy-empty">
-          <h1>BACK TO THE BASICS.</h1>
+          <h1>PAGE NOT FOUND.</h1>
           <a href={prefix}>Return to dashboard</a>
         </div>
       )}
