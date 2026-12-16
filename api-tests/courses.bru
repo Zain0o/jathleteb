@@ -1,0 +1,28 @@
+meta {
+  name: Public course catalogue
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/courses
+  body: none
+  auth: none
+}
+
+tests {
+  test("published sample courses are listed without signing in", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.courses).to.be.an("array");
+    expect(res.body.courses.map((course) => course.id)).to.include.members([
+      "beginner",
+      "intermediate",
+      "advanced",
+    ]);
+    for (const course of res.body.courses) {
+      expect(course).to.have.property("title");
+      expect(course).to.have.property("lesson_count");
+      expect(course).to.not.have.property("programme_key");
+    }
+  });
+}

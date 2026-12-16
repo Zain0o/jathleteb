@@ -24,6 +24,7 @@
     "check": "tsc -b",
     "verify:content": "node scripts/verify-content.mjs",
     "verify:security": "node scripts/verify-security.mjs",
+    "test:api": "node scripts/run-api-tests.mjs",
     "test:plan-review-ui": "node scripts/check-plan-review-ui.mjs",
     "test:security-ui": "node scripts/check-security-ui.mjs",
     "test:programme-ui": "node scripts/check-programme-ui.mjs",
@@ -58,6 +59,7 @@
     "@playwright/test": "^1.65.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@usebruno/cli": "4.4.0",
     "@vitejs/plugin-react": "^6.3.1",
     "lighthouse": "^13.7.0",
     "prettier": "^3.10.2",
@@ -68,6 +70,8 @@
   "overrides": {
     "@fastify/static": {
       "glob": "^14.0.3"
-    }
+    },
+    "@faker-js/faker": "10.6.0",
+    "ws": "8.23.3"
   }
 }

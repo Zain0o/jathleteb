@@ -1,0 +1,26 @@
+meta {
+  name: Dashboard requires a session
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/dashboard
+  body: none
+  auth: none
+}
+
+tests {
+  test("missing session is rejected with 401", function () {
+    expect(res.status).to.equal(401);
+    expect(res.body.error).to.equal("Please sign in to continue.");
+  });
+
+  test("error body leaks no stack trace or internal path", function () {
+    const text = JSON.stringify(res.body);
+    expect(text).to.not.match(/node_modules|\/app\/|\/Users\/|server\/|\.mjs|\.ts|at\s+\S+\s+\(|Error:/);
+    expect(res.getHeader("content-security-policy")).to.be.a("string");
+    expect(res.getHeader("x-content-type-options")).to.equal("nosniff");
+    expect(res.getHeader("referrer-policy")).to.equal("no-referrer");
+  });
+}

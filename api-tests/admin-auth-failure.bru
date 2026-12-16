@@ -1,0 +1,23 @@
+meta {
+  name: Coach admin requires a session
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/admin
+  body: none
+  auth: none
+}
+
+tests {
+  test("missing session is rejected with 401", function () {
+    expect(res.status).to.equal(401);
+    expect(res.body.error).to.equal("Please sign in to continue.");
+  });
+
+  test("error body leaks no stack trace or internal path", function () {
+    const text = JSON.stringify(res.body);
+    expect(text).to.not.match(/node_modules|\/app\/|\/Users\/|server\/|\.mjs|\.ts|at\s+\S+\s+\(|Error:/);
+  });
+}
