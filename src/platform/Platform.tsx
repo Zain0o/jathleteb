@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { api, ApiError, setCsrf } from "./api";
+import { api, ApiError, setCsrf, setUnauthorizedHandler } from "./api";
 import type {
   Course,
   Dashboard as Data,
@@ -30,7 +30,14 @@ import { SiteAssistant } from "./SiteAssistant";
 import { SupportForm } from "./SupportForm";
 import "./programme.css";
 import { Workouts, Progress, Checkins } from "./Tracking";
-import { Auth, Account, isAuthMode, type AuthMode } from "./Auth";
+import {
+  Auth,
+  Account,
+  INVALID_LINK_MESSAGE,
+  isAuthMode,
+  isValidLinkToken,
+  type AuthMode,
+} from "./Auth";
 import type { MfaSession } from "./CoachSecurity";
 import "./platform.css";
 import "./learning.css";
@@ -72,6 +79,8 @@ export function Platform() {
   const authRevision = useRef(0),
     workspaceRequest = useRef(0),
     courseRequest = useRef(0),
+    userRef = useRef<User | null>(null),
+    sessionChannel = useRef<BroadcastChannel | null>(null),
     // The path focus was last managed for. A cold load leaves focus at the
     // document start so the skip link and rail stay first in tab order.
     focusedPath = useRef<string | null>(null);
@@ -84,8 +93,41 @@ export function Platform() {
     [data, setData] = useState<Data>(emptyDashboard),
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
+    [verificationEmail, setVerificationEmail] = useState<
+      "sent" | "failed" | null
+    >(null),
     [devLink, setDevLink] = useState<string | undefined>(),
     [busy, setBusy] = useState(false);
+  userRef.current = user;
+  const clearSignedIn = useCallback(() => {
+    userRef.current = null;
+    authRevision.current++;
+    setUser(null);
+    setCsrf(null);
+    setData(emptyDashboard);
+    setCourseData(null);
+    setCourses(null);
+    setDevLink(undefined);
+    setCoachRecoveryCodes([]);
+    setVerificationEmail(null);
+    setError("");
+    setMessage("");
+  }, []);
+  const sessionEnded = useCallback(() => {
+    if (userRef.current) clearSignedIn();
+  }, [clearSignedIn]);
+  function notifySessionEnded() {
+    try {
+      sessionChannel.current?.postMessage({ type: "signed-out" });
+    } catch {
+      /* Storage events still carry the notice. */
+    }
+    try {
+      localStorage.setItem("jathleteb:session-ended", String(Date.now()));
+    } catch {
+      /* Focus and 401 checks still catch a stale tab. */
+    }
+  }
   // Carry only an explicitly selected guest question through this tab’s
   // sign-in flow. Keep the text out of URLs, browser storage and server logs.
   const [handoffQuestion, setHandoffQuestion] = useState<string | null>(null);
@@ -227,6 +269,65 @@ export function Platform() {
       document.removeEventListener("click", click);
     };
   }, []);
+  // Tabs share one session cookie. Signing out in another tab must clear this
+  // tab's private data, not leave it behind a "Please sign in" error.
+  useEffect(() => {
+    let channel: BroadcastChannel | null = null;
+    try {
+      channel = new BroadcastChannel("jathleteb-session");
+      sessionChannel.current = channel;
+      channel.addEventListener("message", sessionEnded);
+    } catch {
+      /* Storage events still carry the notice. */
+    }
+    const storage = (event: StorageEvent) => {
+      if (event.key === "jathleteb:session-ended") sessionEnded();
+    };
+    window.addEventListener("storage", storage);
+    return () => {
+      channel?.removeEventListener("message", sessionEnded);
+      channel?.close();
+      sessionChannel.current = null;
+      window.removeEventListener("storage", storage);
+    };
+  }, [sessionEnded]);
+  useEffect(() => {
+    if (!ready || demo) return;
+    let pending = false;
+    const recheck = async () => {
+      if (pending || !userRef.current) return;
+      pending = true;
+      const revision = authRevision.current;
+      try {
+        const session = await api<{ user: User | null; csrf: string | null }>(
+          "/session",
+        );
+        if (
+          revision === authRevision.current &&
+          !session.user &&
+          userRef.current
+        )
+          clearSignedIn();
+      } catch {
+        /* The next authenticated call handles an expired session. */
+      } finally {
+        pending = false;
+      }
+    };
+    const visible = () => {
+      if (document.visibilityState === "visible") void recheck();
+    };
+    window.addEventListener("focus", recheck);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      window.removeEventListener("focus", recheck);
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, [ready, demo, clearSignedIn]);
+  useEffect(() => {
+    setUnauthorizedHandler(sessionEnded);
+    return () => setUnauthorizedHandler(null);
+  }, [sessionEnded]);
   useEffect(() => {
     setError("");
     if (focusedPath.current !== null && focusedPath.current !== path)
@@ -319,7 +420,8 @@ export function Platform() {
           if (current()) setData(d);
         })
         .catch((e) => {
-          if (current()) setError(e.message);
+          if (current() && !(e instanceof ApiError && e.status === 401))
+            setError(e.message);
         });
     return () => {
       cancelled = true;
@@ -344,7 +446,8 @@ export function Platform() {
           if (!cancelled) setCourseData(c);
         })
         .catch((e) => {
-          if (!cancelled) setError(e.message);
+          if (!cancelled && !(e instanceof ApiError && e.status === 401))
+            setError(e.message);
         });
     return () => {
       cancelled = true;
@@ -544,10 +647,16 @@ export function Platform() {
           error={error}
           onSubmit={async (action, body) => {
             await run(async () => {
+              if (action === "verify" || action === "reset") {
+                const token = new URLSearchParams(location.search).get("token");
+                if (!isValidLinkToken(token))
+                  throw new Error(INVALID_LINK_MESSAGE);
+              }
               const result = await api<{
                 user?: User;
                 csrf?: string;
                 message?: string;
+                verificationEmail?: "sent" | "failed";
                 devLink?: string;
               }>(`/auth/${action}`, "POST", body);
               if (result.user) {
@@ -557,13 +666,17 @@ export function Platform() {
                 setCsrf(result.csrf ?? null);
                 setReady(true);
               }
-              if (action === "login")
+              if (action === "login") {
+                setVerificationEmail(null);
                 navigate(handoffQuestion ? "/learn/assistant" : "/learn");
-              else if (action === "register") {
+              } else if (action === "register") {
                 navigate(handoffQuestion ? "/learn/assistant" : "/learn");
                 setDevLink(result.devLink);
+                setVerificationEmail(result.verificationEmail ?? null);
                 setMessage(result.message ?? "Account created.");
               } else {
+                if (action === "verify" || action === "reset")
+                  setVerificationEmail(null);
                 setMessage(result.message ?? "Saved.");
                 setDevLink(result.devLink);
                 if (action === "verify") {
@@ -592,14 +705,8 @@ export function Platform() {
     );
   async function signOut() {
     await api("/auth/logout", "POST", {});
-    authRevision.current++;
-    setUser(null);
-    setCsrf(null);
-    setData(emptyDashboard);
-    setCourseData(null);
-    setCourses(null);
-    setDevLink(undefined);
-    setCoachRecoveryCodes([]);
+    clearSignedIn();
+    notifySessionEnded();
     navigate("/learn/login");
   }
   if (
@@ -882,6 +989,7 @@ export function Platform() {
             orders={workspace.orders}
             demo={demo}
             busy={busy}
+            verificationEmail={verificationEmail}
             onRefresh={refresh}
             onDelete={async (password) => {
               await api("/account", "DELETE", {
@@ -900,6 +1008,7 @@ export function Platform() {
                   devLink?: string;
                 }>("/auth/resend", "POST", {});
                 setMessage(response.message);
+                setVerificationEmail("sent");
                 setDevLink(response.devLink);
               })
             }

@@ -18,6 +18,11 @@ const authHeadings = {
   reset: ["A FRESH", "START."],
   verify: ["VERIFY YOUR", "EMAIL."],
 };
+export const INVALID_LINK_MESSAGE =
+  "This link is invalid or has expired. Request a new one.";
+export function isValidLinkToken(value: unknown): value is string {
+  return typeof value === "string" && value.length >= 32 && value.length <= 100;
+}
 export type AuthMode = keyof typeof authHeadings;
 export function isAuthMode(mode: string): mode is AuthMode {
   return Object.hasOwn(authHeadings, mode);
@@ -192,6 +197,16 @@ export function Auth({
           </button>
         </form>
         <div className="auth-links">
+          {verify && (
+            <a href="/learn/account">
+              Link expired? <strong>Resend verification email</strong>
+            </a>
+          )}
+          {reset && (
+            <a href="/learn/forgot">
+              Link expired? <strong>Request a new reset link</strong>
+            </a>
+          )}
           {register ? (
             <a href="/learn/login">
               Already have an account? <strong>Sign in</strong>
@@ -227,6 +242,7 @@ export function Account({
   demo,
   onDelete,
   onRefresh,
+  verificationEmail = null,
 }: {
   user: User;
   orders: Order[];
@@ -236,6 +252,7 @@ export function Account({
   demo: boolean;
   onDelete: (password: string) => Promise<void>;
   onRefresh: () => Promise<void>;
+  verificationEmail?: "sent" | "failed" | null;
 }) {
   const [name, setName] = useState(user.name);
   const [coachingRevision, setCoachingRevision] = useState(0);
@@ -317,7 +334,11 @@ export function Account({
               ? "Sample profile — no real account."
               : user.verified
                 ? "Email verified."
-                : "Email verification is pending. Use the link sent when you registered."}
+                : verificationEmail === "failed"
+                  ? "We could not send your verification email. Use “Resend verification email” to request a new one."
+                  : verificationEmail === "sent"
+                    ? "Email verification is pending. Use the link sent when you registered."
+                    : "Email verification is pending. Use “Resend verification email” to request a new one."}
           </p>
           {!demo && !user.verified && (
             <button
