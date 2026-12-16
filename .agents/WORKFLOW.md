@@ -6,6 +6,7 @@ Last updated: 2026-12-16
 
 ## Changelog
 
+- 2026-12-16: pruned contradictory auto-merge guidance from `AGENTS.md` and `docs/LOCAL_CHECKS.md` (jathleteb #182): this file owns merge policy (`el-approved` at the gated head SHA plus the Mergify merge queue); other guides point here and use `npm run pr:verify` without merging. Safety stop rules stay explicit in `AGENTS.md`.
 - 2026-12-16: workflow security audit (jathleteb #130): `.github/workflows/zizmor.yml` runs pinned, SHA-256-checked zizmor 1.33.1 on pull requests and pushes to `main` that touch `.github/**`, with a read-only token and `.github/zizmor.yml` baseline that may only shrink. It is path-filtered, so it is not a required check; see `docs/LOCAL_CHECKS.md` for the local command.
 - 2026-12-15: Dependabot grouping: 0.x dependencies, runtime and dev (`@electric-sql/pglite`, `sharp`), are listed in `exclude-patterns` of the `compatible-updates` group in `.github/dependabot.yml`, because 0.x minors are breaking under semver. They get their own PRs, so a 0.x bump that needs review cannot hold back patch and minor updates, including security fixes (jathleteb #126).
 - 2026-12-15: unapprove-on-push gets pull-requests: write and fails loudly when the label removal fails (the Dependabot rebase on #127 hit a 403 that || true hid). Added this file with the merge queue section. The queue (.mergify.yml, #116) now accepts el/* branches or Dependabot PRs, and only once the lead has applied el-approved after the gate.
@@ -51,7 +52,7 @@ flowchart TD
 
 ## Merge queue
 
-Mergify runs the merge queue (.mergify.yml). Nobody merges by hand.
+Mergify runs the merge queue (.mergify.yml). Nobody merges by hand. This section is the single owner of merge policy; other guides point here.
 
 | Rule                | Detail                                                                                                                                                                                           |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
