@@ -97,6 +97,10 @@ test("root vercel.json wires ignoreCommand and keeps the other settings", () => 
   assert.equal(config.outputDirectory, "dist");
   assert.equal(config.framework, "vite");
   assert.deepEqual(config.rewrites, [
+    {
+      source: "/api/:path*",
+      destination: "https://jathleteb-platform.onrender.com/api/:path*",
+    },
     { source: "/learn/:path*", destination: "/learn/index.html" },
   ]);
   assert.deepEqual(
