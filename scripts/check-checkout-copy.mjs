@@ -104,6 +104,7 @@ if (!checkoutAvailable) {
     "Choose a coaching plan",
   ])
     assert.ok(!page.includes(label), `Home page still shows "${label}"`);
+  assert.doesNotMatch(page, /\bBuy\b/, "Home page still shows a Buy button");
   const comingSoon = page.match(/Coming soon/g)?.length ?? 0;
   assert.ok(
     comingSoon >= 3,
