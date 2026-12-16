@@ -44,6 +44,30 @@ Run `npm run test:sweep-ui` against the same local frontend for coach-editor req
 
 Run `npm run test:plan-review-ui`, `npm run test:programme-ui` and `npm run test:trial-ui` against the same local frontend (port 5191) for the training intake, coach plan review, 12-week programme and free-trial views at 393 px and 1280 px. They use intercepted fixtures; the programme check reads the real imported programme content. `npm run test:security-ui` checks the coach authenticator code field (single input, paste and keyboard entry, error association) and primary-button press feedback with and without reduced motion; set `SCREENSHOT_DIR` to save desktop, phone and press-state screenshots.
 
+## Workflow security audit (zizmor)
+
+The `Workflow security audit` workflow (`.github/workflows/zizmor.yml`) runs zizmor 1.33.1 against the repository on pull requests and pushes to `main` that touch `.github/**`. It downloads the pinned release binary and verifies its SHA-256 before use, checks out with `persist-credentials: false`, runs with `contents: read`, and cancels stale pull-request runs. A path-filtered workflow cannot be a required check because pull requests that do not touch `.github/**` never start it.
+
+To run the same audit locally, install the zizmor 1.33.1 release binary for your platform after verifying its SHA-256 against the GitHub release assets, then run:
+
+```sh
+zizmor --version # expect 1.33.1
+zizmor --config .github/zizmor.yml --no-progress .
+```
+
+For example, on macOS arm64 (the CI workflow downloads and verifies `zizmor-x86_64-unknown-linux-gnu.tar.gz` with SHA-256 `3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43`):
+
+```sh
+curl -sSfL -o /tmp/zizmor.tar.gz https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-aarch64-apple-darwin.tar.gz
+echo "68516d45723aac36e9c87c47d56e8418009fcb919c6ceb44514d85b9d0c1c011  /tmp/zizmor.tar.gz" | shasum -a 256 -c -
+tar -xzf /tmp/zizmor.tar.gz -C /tmp zizmor
+/tmp/zizmor --config .github/zizmor.yml --no-progress .
+```
+
+A read-only `GH_TOKEN` enables the online audits (impostor commits and known-vulnerable actions); without it zizmor runs offline. Add `--pedantic` or `--persona auditor` only for a broader local cleanup pass.
+
+The baseline in `.github/zizmor.yml` may only shrink: fix a new finding (pin the action, narrow permissions, set `persist-credentials: false`) instead of adding an ignore. Every ignore entry needs the workflow filename and line plus a written reason, and disabling an audit entirely is not allowed. The baseline also sets zizmor's `dependabot-cooldown` minimum to 2 days; both updaters in `.github/dependabot.yml` already use 7 days.
+
 ## Commit, push and verify
 
 Work on a task branch and run local checks before committing. Push and open a PR against `main`, then:

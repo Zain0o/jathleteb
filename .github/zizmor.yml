@@ -1,0 +1,9 @@
+# zizmor baseline for the Workflow security audit (issue #130). The baseline may only
+# shrink: fix a new finding, or narrow an existing entry, instead of adding an ignore.
+# Every ignore entry needs a written reason and must name the workflow and line.
+rules:
+  dependabot-cooldown:
+    # The kit standard is 2 days (zizmor defaults to 7). Both updaters in
+    # .github/dependabot.yml set cooldown.default-days: 7, which satisfies this minimum.
+    config:
+      days: 2
