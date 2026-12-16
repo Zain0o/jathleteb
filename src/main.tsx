@@ -38,7 +38,7 @@ const tree = (
     ) : (
       <App policy={policy} notFound={!publicPage} />
     )}
-    {import.meta.env.PROD && publicPage && (
+    {import.meta.env.PROD && import.meta.env.VITE_ON_VERCEL && publicPage && (
       <>
         <Analytics
           beforeSend={(event) => ({

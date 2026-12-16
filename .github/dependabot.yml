@@ -5,12 +5,32 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Wait a week before proposing brand-new releases (malicious or unstable
+    # versions are usually pulled quickly). Security updates ignore cooldown.
+    cooldown:
+      default-days: 7
     groups:
       compatible-updates:
         update-types:
           - minor
           - patch
+        # 0.x minors are breaking under semver, so 0.x dependencies, runtime and dev,
+        # stay out of this group and get their own PRs. Otherwise one 0.x bump that
+        # needs review holds back every patch in the group, security fixes included
+        # (jathleteb #126: pglite 0.5 -> 0.6 held back the fastify security fixes).
+        exclude-patterns:
+          - "@electric-sql/pglite"
+          - "sharp"
+      # Majors land as one PR instead of one per package (fewer PRs to gate).
+      major-updates:
+        update-types:
+          - major
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

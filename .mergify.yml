@@ -1,0 +1,22 @@
+# Merge queue (Mergify, free plan, up to 5 users). Docs: https://docs.mergify.com/merge-queue/
+# Only el/* branches and Dependabot PRs can queue, and only once the lead has applied el-approved after the gate.
+# The lead applies the label el-approved after its own review. The label is removed again on every push
+# (.github/workflows/unapprove-on-push.yml), so an approval never covers a later commit.
+# Mergify then builds a batch of up to 4 PRs on top of current main in a draft PR, CI re-tests that exact
+# result, and only then squash-merges each PR. The merge comes from the Mergify app, so push workflows run on main.
+queue_rules:
+  - name: default
+    queue_conditions:
+      - base = main
+      - or:
+          - head ~= ^el/
+          - author = dependabot[bot]
+      - label = el-approved
+      - -draft
+      - -conflict
+    merge_conditions:
+      - check-success = build
+      - check-success = review-static
+    merge_method: squash
+    batch_size: 4
+    batch_max_wait_time: 2 min

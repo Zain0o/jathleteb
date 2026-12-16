@@ -148,6 +148,7 @@ test("registration keeps an unverified account signed in during a mail outage an
     result.data.message,
     "Account created, but we could not send your verification email. Open Account to resend it.",
   );
+  assert.equal(result.data.verificationEmail, "failed");
   assert.ok(user.cookie);
   assert.ok(user.csrf);
   assert.equal(result.data.user.verified, false);
@@ -182,8 +183,43 @@ test("registration keeps an unverified account signed in during a mail outage an
   });
   assert.equal(normal.status, 200);
   assert.equal(normal.data.message, "Check your email to verify your account.");
+  assert.equal(normal.data.verificationEmail, "sent");
   assert.equal(normal.data.user.verified, false);
   assert.equal(delivered.length, 2);
+});
+
+test("verify and reset links with a short or missing token show a friendly message", async (t) => {
+  const f = await fixture(t);
+  const anon = f.client();
+  const invalid = "This link is invalid or has expired. Request a new one.";
+  for (const value of ["bogus", undefined]) {
+    for (const url of ["/api/auth/verify", "/api/auth/reset"]) {
+      const result = await anon.request(url, "POST", {
+        ...(value === undefined ? {} : { token: value }),
+        ...(url.endsWith("/reset")
+          ? { password: "A valid new password!" }
+          : {}),
+      });
+      assert.equal(result.status, 400, `${url} with ${String(value)}`);
+      assert.equal(result.data.error, invalid);
+      assert.doesNotMatch(result.data.error, /token:|Too small/);
+    }
+  }
+  await f.register("link-message@example.test");
+  const forgot = await anon.request("/api/auth/forgot", "POST", {
+    email: "link-message@example.test",
+  });
+  const token = new URL(forgot.data.devLink).searchParams.get("token");
+  const weak = await anon.request("/api/auth/reset", "POST", {
+    token,
+    password: "short",
+  });
+  assert.equal(weak.status, 400);
+  assert.equal(
+    weak.data.error,
+    "Password must be between 12 and 128 characters.",
+  );
+  assert.doesNotMatch(weak.data.error, /password:|Too small/);
 });
 
 test("registration still fails when the verification token cannot be stored", async (t) => {

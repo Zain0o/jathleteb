@@ -242,6 +242,15 @@ for (const engine of [chromium, webkit]) {
       let release;
       let releaseProfile;
       let profileStarted;
+      let signedIn = false,
+        sessionReads = 0;
+      const fixtureUser = {
+        id: "fixture",
+        name: "Session QA",
+        email: "qa@example.invalid",
+        role: "student",
+        verified: true,
+      };
       const profileRequest = new Promise((resolve) => {
         profileStarted = resolve;
       });
@@ -257,17 +266,17 @@ for (const engine of [chromium, webkit]) {
         const path = new URL(route.request().url()).pathname;
         let data;
         if (path === "/api/session") {
-          await snapshot;
-          data = { user: null, csrf: null };
+          if (sessionReads++ === 0) {
+            await snapshot;
+            data = { user: null, csrf: null };
+          } else
+            data = signedIn
+              ? { user: fixtureUser, csrf: "fixture-csrf" }
+              : { user: null, csrf: null };
         } else if (path === `/api/auth/${action}`) {
+          signedIn = true;
           data = {
-            user: {
-              id: "fixture",
-              name: "Session QA",
-              email: "qa@example.invalid",
-              role: "student",
-              verified: true,
-            },
+            user: fixtureUser,
             csrf: "fixture-csrf",
           };
         } else if (path === "/api/profile") {
@@ -282,8 +291,10 @@ for (const engine of [chromium, webkit]) {
               verified: true,
             },
           };
-        } else if (path === "/api/auth/logout") data = { ok: true };
-        else if (path === "/api/courses") data = { courses: [] };
+        } else if (path === "/api/auth/logout") {
+          signedIn = false;
+          data = { ok: true };
+        } else if (path === "/api/courses") data = { courses: [] };
         else if (path === "/api/retests") data = { retests: [] };
         else if (path === "/api/support") data = { requests: [] };
         else if (path === "/api/coaching")
@@ -400,6 +411,332 @@ for (const engine of [chromium, webkit]) {
         releaseProfile();
         await page.close();
       }
+    }
+    const linkPage = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      serviceWorkers: "block",
+    });
+    await restrictFixture(linkPage);
+    const linkErrors = [];
+    const linkWrites = [];
+    linkPage.on("pageerror", (error) => linkErrors.push(error.message));
+    await linkPage.route("**/api/**", async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (request.method() !== "GET") linkWrites.push(path);
+      if (path === "/api/session")
+        return route.fulfill({ json: { user: null, csrf: null } });
+      if (path === "/api/courses")
+        return route.fulfill({ json: { courses: [] } });
+      throw new Error(`Unexpected link fixture request: ${path}`);
+    });
+    try {
+      const invalidLink =
+        "This link is invalid or has expired. Request a new one.";
+      for (const suffix of ["?token=bogus", ""]) {
+        await linkPage.goto(`${origin}/learn/verify${suffix}`);
+        await linkPage
+          .getByRole("button", { name: "Verify email", exact: true })
+          .click();
+        const alert = linkPage.getByRole("alert");
+        await expect(alert).toHaveText(invalidLink);
+        assert.doesNotMatch(await alert.textContent(), /token:|Too small/);
+        await expect(
+          linkPage.getByRole("link", { name: /Resend verification email/ }),
+        ).toHaveAttribute("href", "/learn/account");
+      }
+      for (const suffix of ["?token=bogus", ""]) {
+        await linkPage.goto(`${origin}/learn/reset${suffix}`);
+        await linkPage
+          .getByLabel("Password", { exact: true })
+          .fill("A valid new password!");
+        await linkPage
+          .getByRole("button", { name: "Update password", exact: true })
+          .click();
+        const alert = linkPage.getByRole("alert");
+        await expect(alert).toHaveText(invalidLink);
+        assert.doesNotMatch(await alert.textContent(), /token:|Too small/);
+        await expect(
+          linkPage.getByRole("link", { name: /Request a new reset link/ }),
+        ).toHaveAttribute("href", "/learn/forgot");
+      }
+      assert.deepEqual(linkWrites, [], "Invalid links must not call the API");
+      assert.deepEqual(linkErrors, []);
+      console.log(
+        `PASS ${engine.name()} auth links: short and missing tokens show the friendly message with a new-link path`,
+      );
+    } finally {
+      await linkPage.close();
+    }
+    const accountPage = await browser.newPage({
+      viewport: { width: 1280, height: 900 },
+      serviceWorkers: "block",
+    });
+    await restrictFixture(accountPage);
+    const accountErrors = [];
+    accountPage.on("pageerror", (error) => accountErrors.push(error.message));
+    let registerMode = "failed";
+    const unverifiedUser = {
+      id: "unverified-fixture",
+      name: "Pending Email",
+      email: "pending@example.invalid",
+      role: "student",
+      verified: false,
+    };
+    await accountPage.route("**/api/**", async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (path === "/api/session")
+        return route.fulfill({
+          json: { user: unverifiedUser, csrf: "fixture-csrf" },
+        });
+      if (path === "/api/courses")
+        return route.fulfill({ json: { courses: [] } });
+      if (path === "/api/dashboard")
+        return route.fulfill({
+          json: {
+            courses: [],
+            workouts: [],
+            skills: [],
+            checkins: [],
+            orders: [],
+          },
+        });
+      if (path === "/api/coaching")
+        return route.fulfill({
+          json: { checkout: "not-connected", orders: [] },
+        });
+      if (path === "/api/retests")
+        return route.fulfill({ json: { retests: [] } });
+      if (path === "/api/support")
+        return route.fulfill({ json: { requests: [] } });
+      if (path === "/api/auth/resend")
+        return route.fulfill({
+          json: { message: "A new verification link has been sent." },
+        });
+      if (path === "/api/auth/register" && request.method() === "POST")
+        return route.fulfill({
+          json: {
+            user: unverifiedUser,
+            csrf: "fixture-csrf",
+            message:
+              registerMode === "failed"
+                ? "Account created, but we could not send your verification email. Open Account to resend it."
+                : "Check your email to verify your account.",
+            verificationEmail: registerMode,
+          },
+        });
+      throw new Error(
+        `Unexpected account fixture request: ${request.method()} ${path}`,
+      );
+    });
+    const registerAndOpenAccount = async (mode) => {
+      registerMode = mode;
+      await accountPage.goto(`${origin}/learn/register`);
+      await accountPage
+        .getByLabel("Your name", { exact: true })
+        .fill("Pending Email");
+      await accountPage
+        .getByLabel("Email address", { exact: true })
+        .fill("pending@example.invalid");
+      await accountPage
+        .getByLabel("Password", { exact: true })
+        .fill("Private local fixture password!");
+      await accountPage
+        .getByRole("button", { name: "Create account", exact: true })
+        .click();
+      await expect(
+        accountPage.getByRole("heading", { name: "MAKE EVERY REP COUNT." }),
+      ).toBeVisible();
+      await accountPage
+        .getByRole("navigation", { name: "Learning navigation" })
+        .getByRole("link", { name: "Account", exact: true })
+        .click();
+    };
+    try {
+      await registerAndOpenAccount("failed");
+      await expect(
+        accountPage.getByText(
+          "Account created, but we could not send your verification email.",
+        ),
+      ).toBeVisible();
+      await expect(
+        accountPage.getByText(
+          "We could not send your verification email. Use “Resend verification email” to request a new one.",
+        ),
+      ).toBeVisible();
+      await expect(
+        accountPage.getByText(/Use the link sent when you registered/),
+      ).toHaveCount(0);
+      await expect(
+        accountPage.getByRole("button", {
+          name: "Resend verification email",
+          exact: true,
+        }),
+      ).toBeVisible();
+      await registerAndOpenAccount("sent");
+      await expect(
+        accountPage.getByText(
+          "Email verification is pending. Use the link sent when you registered.",
+        ),
+      ).toBeVisible();
+      await accountPage.reload();
+      await expect(
+        accountPage.getByText(
+          "Email verification is pending. Use “Resend verification email” to request a new one.",
+        ),
+      ).toBeVisible();
+      await expect(
+        accountPage.getByText(/Use the link sent when you registered/),
+      ).toHaveCount(0);
+      assert.deepEqual(accountErrors, []);
+      console.log(
+        `PASS ${engine.name()} account copy: failed, sent and unknown verification states match the server result`,
+      );
+    } finally {
+      await accountPage.close();
+    }
+    const twoTabContext = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      serviceWorkers: "block",
+    });
+    try {
+      let signedIn = true,
+        profileUnauthorized = false;
+      const twoTabUser = {
+        id: "two-tab",
+        name: "Two Tab",
+        email: "two@example.invalid",
+        role: "student",
+        verified: true,
+      };
+      const handle = async (route) => {
+        const request = route.request();
+        const path = new URL(request.url()).pathname;
+        if (path === "/api/session")
+          return route.fulfill({
+            json: signedIn
+              ? { user: twoTabUser, csrf: "fixture-csrf" }
+              : { user: null, csrf: null },
+          });
+        if (path === "/api/auth/logout") {
+          signedIn = false;
+          return route.fulfill({ json: { ok: true } });
+        }
+        if (path === "/api/auth/login") {
+          signedIn = true;
+          return route.fulfill({
+            json: { user: twoTabUser, csrf: "fixture-csrf" },
+          });
+        }
+        if (path === "/api/profile") {
+          if (profileUnauthorized)
+            return route.fulfill({
+              status: 401,
+              json: { error: "Please sign in to continue." },
+            });
+          return route.fulfill({ json: { user: twoTabUser } });
+        }
+        if (path === "/api/courses")
+          return route.fulfill({ json: { courses: [] } });
+        if (path === "/api/dashboard")
+          return route.fulfill({
+            json: {
+              courses: [],
+              workouts: [],
+              skills: [],
+              checkins: [],
+              orders: [],
+            },
+          });
+        if (path === "/api/coaching")
+          return route.fulfill({
+            json: { checkout: "not-connected", orders: [] },
+          });
+        if (path === "/api/retests")
+          return route.fulfill({ json: { retests: [] } });
+        if (path === "/api/support")
+          return route.fulfill({ json: { requests: [] } });
+        throw new Error(`Unexpected two-tab fixture request: ${path}`);
+      };
+      const pageA = await twoTabContext.newPage();
+      const pageB = await twoTabContext.newPage();
+      const twoTabErrors = [];
+      for (const page of [pageA, pageB]) {
+        await restrictFixture(page);
+        await page.route("**/api/**", handle);
+        page.on("pageerror", (error) => twoTabErrors.push(error.message));
+      }
+      await pageA.goto(`${origin}/learn`);
+      await pageB.goto(`${origin}/learn`);
+      await expect(
+        pageA.getByRole("heading", { name: "MAKE EVERY REP COUNT." }),
+      ).toBeVisible();
+      await expect(
+        pageB.getByRole("heading", { name: "MAKE EVERY REP COUNT." }),
+      ).toBeVisible();
+      await pageA
+        .getByRole("button", { name: "Sign out", exact: true })
+        .click();
+      await expect(
+        pageA.getByRole("heading", { name: "WELCOME BACK." }),
+      ).toBeVisible();
+      await expect(
+        pageB.getByRole("heading", { name: "YOUR TRAINING. YOUR SPACE." }),
+      ).toBeVisible();
+      await expect(
+        pageB.getByRole("heading", { name: "MAKE EVERY REP COUNT." }),
+      ).toHaveCount(0);
+      await pageB.goto(`${origin}/learn/login`);
+      await pageB
+        .getByLabel("Email address", { exact: true })
+        .fill("two@example.invalid");
+      await pageB
+        .getByLabel("Password", { exact: true })
+        .fill("Private local fixture password!");
+      await pageB.getByRole("button", { name: "Sign in", exact: true }).click();
+      await expect(
+        pageB.getByRole("heading", { name: "MAKE EVERY REP COUNT." }),
+      ).toBeVisible();
+      // Session ended without a notice: focusing the tab rechecks the session.
+      signedIn = false;
+      await pageB.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await expect(
+        pageB.getByRole("heading", { name: "YOUR TRAINING. YOUR SPACE." }),
+      ).toBeVisible();
+      // A 401 from an authenticated call clears the stale signed-in view.
+      await pageB.goto(`${origin}/learn/login`);
+      await pageB
+        .getByLabel("Email address", { exact: true })
+        .fill("two@example.invalid");
+      await pageB
+        .getByLabel("Password", { exact: true })
+        .fill("Private local fixture password!");
+      await pageB.getByRole("button", { name: "Sign in", exact: true }).click();
+      await expect(
+        pageB.getByRole("heading", { name: "MAKE EVERY REP COUNT." }),
+      ).toBeVisible();
+      await pageB
+        .getByRole("navigation", { name: "Learning navigation" })
+        .getByRole("link", { name: "Account", exact: true })
+        .click();
+      profileUnauthorized = true;
+      await pageB
+        .getByRole("button", { name: "Save profile", exact: true })
+        .click();
+      await expect(
+        pageB.getByRole("heading", { name: "YOUR TRAINING. YOUR SPACE." }),
+      ).toBeVisible();
+      await expect(
+        pageB.getByRole("heading", { name: "YOUR ACCOUNT." }),
+      ).toHaveCount(0);
+      await expect(pageB.getByRole("alert")).toHaveCount(0);
+      assert.deepEqual(twoTabErrors, []);
+      console.log(
+        `PASS ${engine.name()} two-tab sign-out: other tab clears on notice, focus recheck and 401, then can sign in again`,
+      );
+    } finally {
+      await twoTabContext.close();
     }
     const verificationPage = await browser.newPage({
       viewport: { width: 393, height: 852 },

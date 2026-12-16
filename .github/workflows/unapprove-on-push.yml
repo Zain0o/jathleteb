@@ -1,0 +1,27 @@
+name: Unapprove on push
+
+# el-approved covers one commit. When anyone pushes to an approved PR, remove the label so the merge queue
+# (.mergify.yml) cannot merge a commit nobody approved. Reapply the label at the new head after review.
+on:
+  pull_request:
+    types: [synchronize]
+
+permissions: {}
+
+jobs:
+  unapprove:
+    if: contains(github.event.pull_request.labels.*.name, 'el-approved')
+    runs-on: ${{ vars.CI_RUNNER && fromJSON(vars.CI_RUNNER) || 'ubuntu-latest' }}
+    timeout-minutes: 3
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Remove el-approved
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          curl -fsS -X DELETE -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/issues/$PR/labels/el-approved" >/dev/null
