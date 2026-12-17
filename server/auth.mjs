@@ -26,6 +26,10 @@ const linkToken = z.string().min(32).max(100);
 export const SIGN_IN_ACCOUNT_LIMIT = { max: 12, timeWindow: "15 minutes" };
 export const SIGN_IN_ADDRESS_LIMIT = { max: 40, timeWindow: "15 minutes" };
 export async function authRoutes(app, { db, config, sendMail, report }) {
+  const allowedOrigins = new Set([
+    config.origin,
+    ...(config.allowedOrigins ?? []),
+  ]);
   const cookieName = config.production ? "__Host-jathleteb" : "jathleteb";
   const cookieOptions = {
     path: "/",
@@ -113,7 +117,7 @@ export async function authRoutes(app, { db, config, sendMail, report }) {
       request.url === "/api/stripe/webhook"
     )
       return;
-    if (request.headers.origin !== config.origin)
+    if (!allowedOrigins.has(request.headers.origin))
       fail(403, "The request origin is not allowed.");
     if (
       request.user &&
