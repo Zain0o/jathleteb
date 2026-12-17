@@ -113,7 +113,14 @@ export async function authRoutes(app, { db, config, sendMail, report }) {
       request.url === "/api/stripe/webhook"
     )
       return;
-    if (request.headers.origin !== config.origin)
+    const allowedOrigins = new Set([
+      config.origin,
+      ...(config.allowedOrigins ?? []),
+    ]);
+    if (
+      typeof request.headers.origin !== "string" ||
+      !allowedOrigins.has(request.headers.origin)
+    )
       fail(403, "The request origin is not allowed.");
     if (
       request.user &&
