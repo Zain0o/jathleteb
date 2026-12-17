@@ -14,6 +14,10 @@ A hosted copy of the full platform (website, learning workspace and API on one o
 
 All credentials are Render environment settings or ignored local files. None are in Git, the built website or this document. The private coaching WhatsApp destination is one of those server-only settings.
 
+## Exact-origin allowlist for proxied state-changing requests
+
+`APP_ORIGIN` remains the primary allowed origin. `ALLOWED_ORIGINS` is an optional comma-separated list of additional exact origins (scheme://host[:port], no wildcard, path or trailing slash; HTTPS in production), off by default. It exists so a site on another origin that proxies `/api/*` to the API, such as `https://jathleteb-site.vercel.app` proxied to the Render origin, can sign in and register. Requests with an unlisted or missing `Origin` still receive 403, and CSRF and `Sec-Fetch-Site` checks are unchanged.
+
 ## What was verified on the hosted origin
 
 Run on 12 November 2026 against `https://jathleteb-platform.onrender.com` with phone-sized WebKit and Chromium browsers, Stripe-hosted Checkout, the standard test card and Stripe's real signed webhooks. 28 checks passed:

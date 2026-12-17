@@ -1,6 +1,7 @@
 import path from "node:path";
 import { openDatabase } from "./db.mjs";
 import { buildApp } from "./app.mjs";
+import { parseAllowedOrigins } from "./origins.mjs";
 import { seedCourses } from "./seed.mjs";
 const production = process.env.NODE_ENV === "production";
 const origin = process.env.APP_ORIGIN ?? "http://127.0.0.1:5173";
@@ -31,6 +32,9 @@ if (
 const config = {
   production,
   origin,
+  allowedOrigins: parseAllowedOrigins(process.env.ALLOWED_ORIGINS, {
+    production,
+  }),
   serveWebsite: process.env.SERVE_WEBSITE === "1",
   trustCloudflareIp: process.env.TRUST_CLOUDFLARE_IP === "1",
   trustedProxy: process.env.TRUSTED_PROXY_CIDR
