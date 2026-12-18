@@ -87,6 +87,10 @@ jobs:
           done
           cd api-tests
           npx --no-install @usebruno/cli@4.4.0 run --env local
+      - name: Check sign-in rate limits over local HTTP
+        env:
+          DATABASE_URL: postgres://postgres:disposable_ci_only@127.0.0.1:5432/jathleteb_ci
+        run: npm run test:signin-limits
       - run: npm run check:guide-bundle
       - run: npm audit --audit-level=high
       - name: Stop containers
